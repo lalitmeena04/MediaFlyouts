@@ -203,8 +203,9 @@ visualizer. This document describes the features that ship in the app.
 ## Onboarding & updates
 - First-run onboarding wizard. Flyouts and the taskbar widget stay hidden, and
   the native volume OSD is left alone, until you finish it.
-- Update checker against the GitHub releases API, with an optional automatic
-  check and a tray notification when an update is available.
+- Update checker with an optional automatic check and tray notification.
+  Store installs prompt only when Microsoft Store reports the matching package
+  update as available.
 
 ## System integration
 

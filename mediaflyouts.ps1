@@ -10,7 +10,7 @@
       bootstrap   Check / install all prerequisites, then build
       build       CMake configure + compile (quick incremental build)
       test        Run the unit test suite via CTest / Google Test
-      run         Launch MediaFlyouts from bin\ (or -AppDir install)
+      run         Launch MediaFlyouts from bin\ or -AppDir; optionally simulate an install source
       package     Create the installer, MSIX, portable and source archives
       clean       Remove the build and bin output
       help        Show this message
@@ -68,6 +68,14 @@
 
 .PARAMETER AppDir
     (run) Directory holding an installed MediaFlyouts.exe.
+
+.PARAMETER InstallSource
+    (run) Install source to simulate: auto, store, installer, or portable.
+    Default: auto (detect the actual install source).
+
+.PARAMETER StoreUpdateVersion
+    (run) Simulate a Store-offered package version (for example 2.3.0 or 2.3.0.0).
+    Use "none" to simulate no available Store update. Requires -InstallSource store.
 
 .PARAMETER Quiet
     (test) Print only the per-target summary instead of detailed per-test output.
@@ -132,6 +140,9 @@ param(
 
     # -- run ------------------------------------------------------------------
     [string]$AppDir       = "",
+    [ValidateSet('auto', 'store', 'installer', 'portable')]
+    [string]$InstallSource = "auto",
+    [string]$StoreUpdateVersion = "",
 
     # -- test -----------------------------------------------------------------
     [switch]$Quiet,
@@ -265,6 +276,8 @@ function Invoke-ShowHelp {
     Write-Host "    build       CMake configure + compile, then deploy the Qt runtime"
     Write-Host "    test        Run the unit test suite via CTest / Google Test"
     Write-Host "    run         Launch MediaFlyouts from bin\ (or -AppDir)"
+    Write-Host "                -InstallSource <auto|store|installer|portable>  Simulate source"
+    Write-Host "                -StoreUpdateVersion <version|none>  Simulate Store response"
     Write-Host "    package     Create installer, MSIX, portable and source archives"
     Write-Host "    clean       Remove the build and bin output"
     Write-Host "    help        Show this message"
@@ -301,6 +314,9 @@ function Invoke-ShowHelp {
     Write-Host "    .\mediaflyouts.ps1 build -Config release -Clean"
     Write-Host "    .\mediaflyouts.ps1 build -RunTests"
     Write-Host "    .\mediaflyouts.ps1 test -Filter `"HidCollectionsTest.*`""
+    Write-Host "    .\mediaflyouts.ps1 run -InstallSource store"
+    Write-Host "    .\mediaflyouts.ps1 run -InstallSource store -StoreUpdateVersion 2.3.0"
+    Write-Host "    .\mediaflyouts.ps1 run -InstallSource store -StoreUpdateVersion none"
     Write-Host "    .\mediaflyouts.ps1 package -SkipBuild"
     Write-Host "    .\mediaflyouts.ps1 package -SignLocal   # then .\tools\install-local-msix.ps1"
     Write-Host ""
@@ -494,6 +510,17 @@ function Invoke-Package {
 # Command: run
 # ==============================================================================
 function Invoke-Run {
+    if (-not [string]::IsNullOrWhiteSpace($StoreUpdateVersion)) {
+        if ($InstallSource -ne "store") {
+            Write-Err "-StoreUpdateVersion requires -InstallSource store."
+            exit 1
+        }
+        if ($StoreUpdateVersion -ine "none" -and $StoreUpdateVersion -notmatch '^\d+\.\d+\.\d+(\.\d+)?$') {
+            Write-Err "Invalid -StoreUpdateVersion '$StoreUpdateVersion'. Use MAJOR.MINOR.PATCH[.REVISION] or 'none'."
+            exit 1
+        }
+    }
+
     # Prefer explicit -AppDir install. Else use dev bin\ folder.
     if (-not [string]::IsNullOrEmpty($AppDir)) {
         $exePath = Join-Path $AppDir "$AppName.exe"
@@ -512,8 +539,35 @@ function Invoke-Run {
     # Single instance. Second launch signals running instance and exits.
     Stop-RunningApp
     Write-Info "Launching: $exePath"
-    Start-Process -FilePath $exePath -WorkingDirectory (Split-Path $exePath -Parent)
-    Write-Ok "$AppName started."
+    $previousInstallSource = [Environment]::GetEnvironmentVariable("MEDIAFLYOUTS_DEV_INSTALL_SOURCE", "Process")
+    $previousStoreUpdateVersion = [Environment]::GetEnvironmentVariable("MEDIAFLYOUTS_DEV_STORE_UPDATE_VERSION", "Process")
+    try {
+        if ($InstallSource -ne "auto") {
+            $env:MEDIAFLYOUTS_DEV_INSTALL_SOURCE = $InstallSource.ToLowerInvariant()
+            Write-Info "Simulating install source: $InstallSource."
+        } else {
+            Remove-Item Env:\MEDIAFLYOUTS_DEV_INSTALL_SOURCE -ErrorAction SilentlyContinue
+        }
+        if (-not [string]::IsNullOrWhiteSpace($StoreUpdateVersion)) {
+            $env:MEDIAFLYOUTS_DEV_STORE_UPDATE_VERSION = $StoreUpdateVersion
+            Write-Info "Simulating Store update response: $StoreUpdateVersion."
+        } else {
+            Remove-Item Env:\MEDIAFLYOUTS_DEV_STORE_UPDATE_VERSION -ErrorAction SilentlyContinue
+        }
+        Start-Process -FilePath $exePath -WorkingDirectory (Split-Path $exePath -Parent)
+        Write-Ok "$AppName started."
+    } finally {
+        if ($null -eq $previousInstallSource) {
+            Remove-Item Env:\MEDIAFLYOUTS_DEV_INSTALL_SOURCE -ErrorAction SilentlyContinue
+        } else {
+            $env:MEDIAFLYOUTS_DEV_INSTALL_SOURCE = $previousInstallSource
+        }
+        if ($null -eq $previousStoreUpdateVersion) {
+            Remove-Item Env:\MEDIAFLYOUTS_DEV_STORE_UPDATE_VERSION -ErrorAction SilentlyContinue
+        } else {
+            $env:MEDIAFLYOUTS_DEV_STORE_UPDATE_VERSION = $previousStoreUpdateVersion
+        }
+    }
 }
 
 # ==============================================================================

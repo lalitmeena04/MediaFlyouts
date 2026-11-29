@@ -6,9 +6,11 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QMetaObject>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QPointer>
 #include <QRegularExpression>
 #include <QStandardPaths>
 #include <QStringList>
@@ -22,12 +24,25 @@
 #endif
 #include <windows.h>
 #include <shellapi.h>
+
+#include <winrt/Windows.ApplicationModel.h>
+#include <winrt/Windows.Foundation.Collections.h>
+#include <winrt/Windows.Foundation.h>
+#include <winrt/Windows.Services.Store.h>
 #endif
 
 namespace {
 constexpr char kReleasesApi[] = "https://api.github.com/repos/lalitmeena04/MediaFlyouts-Releases/releases/latest";
+constexpr char kReleaseTagApi[] = "https://api.github.com/repos/lalitmeena04/MediaFlyouts-Releases/releases/tags/";
 constexpr char kReleasesPage[] = "https://github.com/lalitmeena04/MediaFlyouts-Releases/releases/latest";
 constexpr char kUserAgent[] = "MediaFlyouts";
+#ifdef Q_OS_WIN
+QString hresultText(const winrt::hresult_error& error) {
+    return QStringLiteral("0x%1: %2")
+        .arg(static_cast<unsigned long>(error.code()), 8, 16, QLatin1Char('0'))
+        .arg(QString::fromWCharArray(error.message().c_str()));
+}
+#endif
 } // namespace
 
 UpdateChecker::UpdateChecker(QObject* parent)
@@ -47,6 +62,40 @@ bool UpdateChecker::isNewerVersion(const QString& current, const QString& latest
             return vb > va;
     }
     return false;
+}
+
+bool UpdateChecker::isUpdateAvailableForInstall(mf::InstallKind kind, bool storeUpdateLive, const QString& current,
+                                                const QString& latest) {
+    if(kind == mf::InstallKind::Store && !storeUpdateLive)
+        return false;
+    return isNewerVersion(current, latest);
+}
+
+QString UpdateChecker::storeReleaseTag(const QString& current, quint16 major, quint16 minor, quint16 build,
+                                       quint16 revision) {
+    if(revision != 0)
+        return {};
+    const QString tag = QStringLiteral("v%1.%2.%3").arg(major).arg(minor).arg(build);
+    return isNewerVersion(current, tag) ? tag : QString();
+}
+
+QString UpdateChecker::storeReleaseTagFromVersion(const QString& storeVersion) {
+    QStringList components = storeVersion.trimmed().split(QLatin1Char('.'));
+    if(components.size() == 3)
+        components.append(QStringLiteral("0"));
+    if(components.size() != 4)
+        return {};
+
+    quint16 version[4]{};
+    for(int i = 0; i < 4; ++i) {
+        bool ok = false;
+        version[i] = components[i].toUShort(&ok);
+        if(!ok)
+            return {};
+    }
+    if(version[3] != 0)
+        return {};
+    return QStringLiteral("v%1.%2.%3").arg(version[0]).arg(version[1]).arg(version[2]);
 }
 
 QString UpdateChecker::status() const {
@@ -114,6 +163,10 @@ UpdateChecker::InstallerAsset UpdateChecker::installerAsset() const {
 
 QString UpdateChecker::releasesApiUrl() {
     return QString::fromLatin1(kReleasesApi);
+}
+
+QString UpdateChecker::releaseApiUrlForTag(const QString& tag) {
+    return QString::fromLatin1(kReleaseTagApi) + QString::fromLatin1(QUrl::toPercentEncoding(tag));
 }
 
 QString UpdateChecker::releasesPageUrl() {
@@ -395,15 +448,153 @@ void UpdateChecker::check() {
     m_status = tr("Checking for updates…");
     emit changed();
 
-    QNetworkRequest request{QUrl(releasesApiUrl())};
+    if(m_installKind == mf::InstallKind::Store) {
+        TRC_INFO("update: checking Microsoft Store availability before GitHub release lookup");
+        checkStoreRelease();
+        return;
+    }
+    checkRelease(releasesApiUrl());
+}
+
+void UpdateChecker::checkStoreRelease() {
+#ifdef Q_OS_WIN
+    const QString simulatedVersion = qEnvironmentVariable("MEDIAFLYOUTS_DEV_STORE_UPDATE_VERSION").trimmed();
+    if(!simulatedVersion.isEmpty()) {
+        if(simulatedVersion.compare(QLatin1String("none"), Qt::CaseInsensitive) == 0) {
+            TRC_INFO("update: no Store app update is available (simulated)");
+            finishStoreCheck(tr("You're on the latest version."));
+            return;
+        }
+
+        const QString tag = storeReleaseTagFromVersion(simulatedVersion);
+        if(tag.isEmpty()) {
+            TRC_WARN("update: invalid simulated Store version: {}", simulatedVersion.toStdString());
+            finishStoreCheck(tr("Couldn't check for updates right now."));
+            return;
+        }
+
+        if(!isNewerVersion(m_current, tag)) {
+            TRC_INFO("update: simulated Store offer {} is not newer than installed {}; skipping GitHub",
+                     tag.toStdString(), m_current.toStdString());
+            finishStoreCheck(tr("You're on the latest version."));
+            return;
+        }
+
+        TRC_INFO("update: simulated Store offers {}; querying GitHub tag {} (not latest)",
+                 simulatedVersion.toStdString(), tag.toStdString());
+        checkRelease(releaseApiUrlForTag(tag), tag);
+        return;
+    }
+
+    TRC_INFO("update: querying Microsoft Store for an available app package update");
+    QString familyName;
+    try {
+        const auto currentPackage = winrt::Windows::ApplicationModel::Package::Current();
+        familyName = QString::fromWCharArray(currentPackage.Id().FamilyName().c_str());
+    } catch(const winrt::hresult_error& e) {
+        TRC_WARN("update: couldn't identify Store package: {}", hresultText(e).toStdString());
+        finishStoreCheck(tr("Couldn't check for updates right now."));
+        return;
+    }
+
+    const QString current = m_current;
+    const QPointer<UpdateChecker> self(this);
+    try {
+        const auto operation =
+            winrt::Windows::Services::Store::StoreContext::GetDefault().GetAppAndOptionalStorePackageUpdatesAsync();
+        operation.Completed([self, familyName, current](const auto& asyncOperation,
+                                                        winrt::Windows::Foundation::AsyncStatus status) {
+            QString tag;
+            QString error;
+            QString offeredVersion;
+            if(status != winrt::Windows::Foundation::AsyncStatus::Completed) {
+                error = QStringLiteral("Store update request ended with status %1").arg(static_cast<int>(status));
+            } else {
+                try {
+                    for(const auto& update : asyncOperation.GetResults()) {
+                        const auto package = update.Package();
+                        const auto packageId = package.Id();
+                        if(QString::fromWCharArray(packageId.FamilyName().c_str()) != familyName)
+                            continue;
+
+                        const auto version = packageId.Version();
+                        offeredVersion = QStringLiteral("%1.%2.%3.%4")
+                                             .arg(version.Major)
+                                             .arg(version.Minor)
+                                             .arg(version.Build)
+                                             .arg(version.Revision);
+                        tag = UpdateChecker::storeReleaseTag(current, version.Major, version.Minor, version.Build,
+                                                             version.Revision);
+                        const QString versionTag =
+                            QStringLiteral("v%1.%2.%3").arg(version.Major).arg(version.Minor).arg(version.Build);
+                        if(tag.isEmpty() && (version.Revision != 0 || isNewerVersion(current, versionTag))) {
+                            error = QStringLiteral("Store returned a package version without a matching stable release: "
+                                                   "%1.%2.%3.%4")
+                                        .arg(version.Major)
+                                        .arg(version.Minor)
+                                        .arg(version.Build)
+                                        .arg(version.Revision);
+                        }
+                        break;
+                    }
+                } catch(const winrt::hresult_error& e) {
+                    error = hresultText(e);
+                }
+            }
+
+            if(!self)
+                return;
+            const bool queued = QMetaObject::invokeMethod(
+                self.data(),
+                [self, tag, error, offeredVersion, current] {
+                    if(!self)
+                        return;
+                    if(!error.isEmpty()) {
+                        TRC_WARN("update: Store update check failed: {}", error.toStdString());
+                        self->finishStoreCheck(self->tr("Couldn't check for updates right now."));
+                    } else if(tag.isEmpty()) {
+                        if(offeredVersion.isEmpty()) {
+                            TRC_INFO("update: Microsoft Store reports no app update; skipping GitHub");
+                        } else {
+                            TRC_INFO("update: Store offer {} is not newer than installed {}; skipping GitHub",
+                                     offeredVersion.toStdString(), current.toStdString());
+                        }
+                        self->finishStoreCheck(self->tr("You're on the latest version."));
+                    } else {
+                        TRC_INFO("update: Store offers {}; querying GitHub tag {} (not latest)",
+                                 offeredVersion.toStdString(), tag.toStdString());
+                        self->checkRelease(UpdateChecker::releaseApiUrlForTag(tag), tag);
+                    }
+                },
+                Qt::QueuedConnection);
+            if(!queued)
+                TRC_WARN("update: couldn't queue Store update result");
+        });
+    } catch(const winrt::hresult_error& e) {
+        TRC_WARN("update: Store update check couldn't start: {}", hresultText(e).toStdString());
+        finishStoreCheck(tr("Couldn't check for updates right now."));
+    }
+#else
+    finishStoreCheck(tr("Couldn't check for updates right now."));
+#endif
+}
+
+void UpdateChecker::checkRelease(const QString& apiUrl, const QString& requiredTag) {
+    QNetworkRequest request{QUrl(apiUrl)};
     request.setHeader(QNetworkRequest::UserAgentHeader, QString::fromLatin1(kUserAgent));
     QNetworkReply* reply = m_net->get(request);
-    connect(reply, &QNetworkReply::finished, this, [this, reply] {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, requiredTag] {
         reply->deleteLater();
         m_checking = false;
 
         if(reply->error() != QNetworkReply::NoError) {
-            TRC_WARN("update: check failed: {}", reply->errorString().toStdString());
+            if(!requiredTag.isEmpty()) {
+                TRC_WARN("update: GitHub check for Store-offered tag {} failed: {}", requiredTag.toStdString(),
+                         reply->errorString().toStdString());
+                finishStoreCheck(tr("Couldn't check for updates right now."));
+                return;
+            }
+            TRC_WARN("update: latest GitHub release check failed: {}", reply->errorString().toStdString());
             m_status = tr("Couldn't check for updates right now.");
             emit changed();
             return;
@@ -413,8 +604,18 @@ void UpdateChecker::check() {
         const QString tag = obj.value(QStringLiteral("tag_name")).toString();
         if(tag.isEmpty()) {
             TRC_WARN("update: release response had no tag_name");
+            if(!requiredTag.isEmpty()) {
+                finishStoreCheck(tr("Couldn't check for updates right now."));
+                return;
+            }
             m_status = tr("No releases found.");
             emit changed();
+            return;
+        }
+        if(!requiredTag.isEmpty() && tag.compare(requiredTag, Qt::CaseInsensitive) != 0) {
+            TRC_WARN("update: Store release tag mismatch: expected={} got={}", requiredTag.toStdString(),
+                     tag.toStdString());
+            finishStoreCheck(tr("Couldn't check for updates right now."));
             return;
         }
 
@@ -422,7 +623,8 @@ void UpdateChecker::check() {
         m_releaseNotes = releaseNotesFromRelease(obj);
         // Only follow a GitHub link. Anything else falls back to the releases index.
         m_releaseUrl = obj.value(QStringLiteral("html_url")).toString();
-        m_available = isNewerVersion(m_current, tag);
+        m_available =
+            isUpdateAvailableForInstall(m_installKind, !requiredTag.isEmpty(), m_current, tag);
         m_status = m_available ? tr("Update available: %1").arg(tag)
                                : tr("You're on the latest version.");
         if(!m_downloading) {
@@ -430,10 +632,30 @@ void UpdateChecker::check() {
             resetDownload();
             emit downloadChanged();
         }
-        TRC_INFO("update: latest={} current={} available={} installer={}", tag.toStdString(), m_current.toStdString(),
-                 m_available, m_asset.valid());
+        if(!requiredTag.isEmpty()) {
+            TRC_INFO("update: checked Store-offered release={} current={} available={}", tag.toStdString(),
+                     m_current.toStdString(), m_available);
+        } else {
+            TRC_INFO("update: checked latest GitHub release={} current={} available={} installer={}",
+                     tag.toStdString(), m_current.toStdString(), m_available, m_asset.valid());
+        }
         emit changed();
         if(m_available)
             emit updateFound(tag);
     });
+}
+
+void UpdateChecker::finishStoreCheck(const QString& status) {
+    m_checking = false;
+    m_available = false;
+    m_latest.clear();
+    m_releaseNotes.clear();
+    m_releaseUrl.clear();
+    m_status = status;
+    if(!m_downloading) {
+        m_asset = {};
+        resetDownload();
+        emit downloadChanged();
+    }
+    emit changed();
 }

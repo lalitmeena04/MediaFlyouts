@@ -1,6 +1,8 @@
 #include <gtest/gtest.h>
 
+#include <QByteArray>
 #include <QString>
+#include <QtGlobal>
 
 #include "InstallSource.h"
 
@@ -53,6 +55,26 @@ TEST(InstallSourceTest, DetectionRunsWithoutCrashing) {
     // The test binary is never packaged.
     EXPECT_FALSE(mf::isPackagedProcess());
 }
+
+#ifdef Q_OS_WIN
+TEST(InstallSourceTest, DevelopmentOverrideCanSimulateEachInstallSource) {
+    const char* variable = "MEDIAFLYOUTS_DEV_INSTALL_SOURCE";
+    const bool wasSet = qEnvironmentVariableIsSet(variable);
+    const QByteArray previous = qgetenv(variable);
+
+    qputenv(variable, QByteArrayLiteral("store"));
+    EXPECT_EQ(mf::detectInstallKind(), InstallKind::Store);
+    qputenv(variable, QByteArrayLiteral("installer"));
+    EXPECT_EQ(mf::detectInstallKind(), InstallKind::Installer);
+    qputenv(variable, QByteArrayLiteral("portable"));
+    EXPECT_EQ(mf::detectInstallKind(), InstallKind::Portable);
+
+    if(wasSet)
+        qputenv(variable, previous);
+    else
+        qunsetenv(variable);
+}
+#endif
 
 namespace {
 const QString kRoaming = QStringLiteral("C:/Users/me/AppData/Roaming");

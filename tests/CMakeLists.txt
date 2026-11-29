@@ -45,9 +45,8 @@ target_link_libraries(mediaflyout_testlib PUBLIC
     Qt6::Widgets
 )
 if(WIN32)
-    # UpdateChecker calls ShellExecuteEx. PUBLIC so every executable that
-    # links this static lib gets shell32 without listing it again.
-    target_link_libraries(mediaflyout_testlib PUBLIC shell32 advapi32)
+    # UpdateChecker uses Win32 shell and Store APIs.
+    target_link_libraries(mediaflyout_testlib PUBLIC shell32 advapi32 WindowsApp.lib)
 endif()
 target_include_directories(mediaflyout_testlib PUBLIC
     ${CMAKE_SOURCE_DIR}/Model

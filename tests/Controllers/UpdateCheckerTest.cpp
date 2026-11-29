@@ -41,6 +41,42 @@ TEST(UpdateCheckerTest, RejectsSameOrOlderVersions) {
     EXPECT_FALSE(UpdateChecker::isNewerVersion("2.0.0", "2"));
 }
 
+TEST(UpdateCheckerTest, StoreUpdatesNeedToBeLiveBeforeTheyCanPrompt) {
+    EXPECT_FALSE(UpdateChecker::isUpdateAvailableForInstall(mf::InstallKind::Store, false, "2.2.0", "2.3.0"));
+    EXPECT_TRUE(UpdateChecker::isUpdateAvailableForInstall(mf::InstallKind::Store, true, "2.2.0", "2.3.0"));
+    EXPECT_TRUE(UpdateChecker::isUpdateAvailableForInstall(mf::InstallKind::Installer, false, "2.2.0", "2.3.0"));
+    EXPECT_FALSE(UpdateChecker::isUpdateAvailableForInstall(mf::InstallKind::Store, true, "2.3.0", "2.3.0"));
+}
+
+TEST(UpdateCheckerTest, StorePackageVersionMapsToOnlyNewStableReleaseTags) {
+    EXPECT_EQ(UpdateChecker::storeReleaseTag("2.1.0", 2, 2, 0, 0), QStringLiteral("v2.2.0"));
+    EXPECT_EQ(UpdateChecker::storeReleaseTag("2.2.0", 2, 3, 0, 0), QStringLiteral("v2.3.0"));
+    EXPECT_TRUE(UpdateChecker::storeReleaseTag("2.3.0", 2, 3, 0, 0).isEmpty());
+    EXPECT_TRUE(UpdateChecker::storeReleaseTag("2.3.0", 2, 2, 9, 0).isEmpty());
+    EXPECT_TRUE(UpdateChecker::storeReleaseTag("2.2.0", 2, 3, 0, 1).isEmpty());
+}
+
+TEST(UpdateCheckerTest, StoreOfferedVersionSelectsItsTagInsteadOfLatestGitHubRelease) {
+    const QString tag = UpdateChecker::storeReleaseTag("2.1.0", 2, 2, 0, 0);
+    ASSERT_EQ(tag, QStringLiteral("v2.2.0"));
+    EXPECT_EQ(UpdateChecker::releaseApiUrlForTag(tag),
+              QStringLiteral("https://api.github.com/repos/lalitmeena04/MediaFlyouts-Releases/releases/tags/v2.2.0"));
+}
+
+TEST(UpdateCheckerTest, SimulatedStoreVersionMapsToTheMatchingStableReleaseTag) {
+    EXPECT_EQ(UpdateChecker::storeReleaseTagFromVersion("2.3.0"), QStringLiteral("v2.3.0"));
+    EXPECT_EQ(UpdateChecker::storeReleaseTagFromVersion("2.3.0.0"), QStringLiteral("v2.3.0"));
+    EXPECT_TRUE(UpdateChecker::storeReleaseTagFromVersion("2.3.0.1").isEmpty());
+    EXPECT_TRUE(UpdateChecker::storeReleaseTagFromVersion("2.3").isEmpty());
+    EXPECT_TRUE(UpdateChecker::storeReleaseTagFromVersion("invalid").isEmpty());
+}
+
+TEST(UpdateCheckerTest, StoreOfferForInstalledVersionDoesNotCountAsAnUpdate) {
+    const QString tag = UpdateChecker::storeReleaseTagFromVersion("2.2.0");
+    ASSERT_EQ(tag, QStringLiteral("v2.2.0"));
+    EXPECT_FALSE(UpdateChecker::isNewerVersion("2.2.0-311.0d5133b", tag));
+}
+
 TEST(UpdateCheckerTest, DefaultState) {
     UpdateChecker u;
     EXPECT_EQ(u.currentVersion(), QStringLiteral(MEDIAFLYOUTS_VERSION));
@@ -61,6 +97,8 @@ TEST(UpdateCheckerTest, UsesReleaseRepository) {
               QStringLiteral("https://api.github.com/repos/lalitmeena04/MediaFlyouts-Releases/releases/latest"));
     EXPECT_EQ(UpdateChecker::releasesPageUrl(),
               QStringLiteral("https://github.com/lalitmeena04/MediaFlyouts-Releases/releases/latest"));
+    EXPECT_EQ(UpdateChecker::releaseApiUrlForTag(QStringLiteral("v2.3.0")),
+              QStringLiteral("https://api.github.com/repos/lalitmeena04/MediaFlyouts-Releases/releases/tags/v2.3.0"));
 }
 
 TEST(UpdateCheckerTest, ReleaseUrlFallsBackToTheReleasesPage) {
