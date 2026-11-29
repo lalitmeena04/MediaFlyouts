@@ -1998,6 +1998,10 @@ Firefox: Firefox चुनें, ब्राउज़र एक्सटें
         <translation>आपके पास संस्करण %1 है। आपकी सेटिंग्स बनी रहती हैं।</translation>
     </message>
     <message>
+        <source>What&apos;s new in %1</source>
+        <translation>%1 में नया क्या है</translation>
+    </message>
+    <message>
         <source>Skip this version</source>
         <translation>यह संस्करण छोड़ें</translation>
     </message>

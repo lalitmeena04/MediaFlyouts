@@ -532,6 +532,12 @@ TEST(QmlContractTest, UpdateDialogSkipsOrDownloadsThenInstalls) {
 
     const QString dialog = loadSource("Views/UpdateDialog.qml");
     expectContains(dialog, QStringLiteral("settings.skippedUpdateVersion = updateChecker.latestVersion"));
+    expectContains(dialog, QStringLiteral("anchors.top: intro.bottom"));
+    expectContains(dialog, QStringLiteral("id: releaseNotesCard"));
+    expectContains(dialog, QStringLiteral("anchors.bottom: status.top"));
+    expectContains(dialog, QStringLiteral("color: theme.card"));
+    expectContains(dialog, QStringLiteral("text: updateChecker.releaseNotes"));
+    expectContains(dialog, QStringLiteral("textFormat: Text.MarkdownText"));
     expectContains(dialog, QStringLiteral("updateChecker.download()"));
     expectContains(dialog, QStringLiteral("updateChecker.install()"));
     expectContains(dialog, QStringLiteral("updateChecker.cancelDownload()"));

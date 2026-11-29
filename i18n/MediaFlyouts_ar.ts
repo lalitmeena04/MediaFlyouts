@@ -1998,6 +1998,10 @@ Firefox: اختر Firefox واضغط تثبيت إضافة المتصفح، ثم
         <translation>لديك الإصدار %1. ستبقى إعداداتك محفوظة.</translation>
     </message>
     <message>
+        <source>What&apos;s new in %1</source>
+        <translation>ما الجديد في %1</translation>
+    </message>
+    <message>
         <source>Skip this version</source>
         <translation>تخطي هذا الإصدار</translation>
     </message>

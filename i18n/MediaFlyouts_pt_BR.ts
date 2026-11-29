@@ -1998,6 +1998,10 @@ A extensão mostra o ícone do site quando a capa está ausente e permite que Pa
         <translation>Você tem a versão %1. Suas configurações são mantidas.</translation>
     </message>
     <message>
+        <source>What&apos;s new in %1</source>
+        <translation>Novidades do %1</translation>
+    </message>
+    <message>
         <source>Skip this version</source>
         <translation>Ignorar esta versão</translation>
     </message>

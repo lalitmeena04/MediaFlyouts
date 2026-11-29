@@ -1998,6 +1998,10 @@ Firefox：Firefox を選んで「ブラウザー拡張機能をインストー�
         <translation>現在のバージョンは %1 です。設定は保持されます。</translation>
     </message>
     <message>
+        <source>What&apos;s new in %1</source>
+        <translation>%1 の新機能</translation>
+    </message>
+    <message>
         <source>Skip this version</source>
         <translation>このバージョンをスキップ</translation>
     </message>

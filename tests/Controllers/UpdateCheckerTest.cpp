@@ -45,6 +45,7 @@ TEST(UpdateCheckerTest, DefaultState) {
     UpdateChecker u;
     EXPECT_EQ(u.currentVersion(), QStringLiteral(MEDIAFLYOUTS_VERSION));
     EXPECT_TRUE(u.latestVersion().isEmpty());
+    EXPECT_TRUE(u.releaseNotes().isEmpty());
     EXPECT_FALSE(u.updateAvailable());
     EXPECT_FALSE(u.checking());
     EXPECT_FALSE(u.installerAvailable());
@@ -109,6 +110,21 @@ TEST(UpdateCheckerTest, PicksTheSetupAssetAndSkipsTheRest) {
     EXPECT_EQ(picked.url, kSetupUrl);
     EXPECT_EQ(picked.size, 4096);
     EXPECT_EQ(picked.sha256, kSha);
+}
+
+TEST(UpdateCheckerTest, ReadsReleaseNotesFromReleaseBody) {
+    const QJsonObject release{{QStringLiteral("body"), QStringLiteral("  ## What's new\n\n- Fixes\n  ")}};
+    EXPECT_EQ(UpdateChecker::releaseNotesFromRelease(release), QStringLiteral("## What's new\n\n- Fixes"));
+    EXPECT_TRUE(UpdateChecker::releaseNotesFromRelease({}).isEmpty());
+}
+
+TEST(UpdateCheckerTest, OmitsDownloadsSectionFromReleaseNotes) {
+    const QJsonObject release{
+        {QStringLiteral("body"),
+         QStringLiteral("## Release notes\n\n### Features\n- Kept\n\n### Downloads\n- Installer link\n"
+                        "\n### Fixed\n- Also kept")}};
+    EXPECT_EQ(UpdateChecker::releaseNotesFromRelease(release),
+              QStringLiteral("## Release notes\n\n### Features\n- Kept\n\n### Fixed\n- Also kept"));
 }
 
 TEST(UpdateCheckerTest, IgnoresSetupAssetsFromUntrustedHosts) {

@@ -1998,6 +1998,10 @@ La extensión muestra el icono del sitio cuando falta la carátula y permite que
         <translation>Tienes la versión %1. Tus ajustes se conservan.</translation>
     </message>
     <message>
+        <source>What&apos;s new in %1</source>
+        <translation>Novedades de %1</translation>
+    </message>
+    <message>
         <source>Skip this version</source>
         <translation>Omitir esta versión</translation>
     </message>

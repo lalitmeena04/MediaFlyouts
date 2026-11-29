@@ -11,6 +11,7 @@
 #include <QNetworkRequest>
 #include <QRegularExpression>
 #include <QStandardPaths>
+#include <QStringList>
 #include <QUrl>
 
 #include "Logging.h"
@@ -56,6 +57,9 @@ QString UpdateChecker::currentVersion() const {
 }
 QString UpdateChecker::latestVersion() const {
     return m_latest;
+}
+QString UpdateChecker::releaseNotes() const {
+    return m_releaseNotes;
 }
 bool UpdateChecker::updateAvailable() const {
     return m_available;
@@ -151,6 +155,32 @@ UpdateChecker::InstallerAsset UpdateChecker::pickInstallerAsset(const QJsonArray
         return asset;
     }
     return {};
+}
+
+QString UpdateChecker::releaseNotesFromRelease(const QJsonObject& release) {
+    QStringList lines = release.value(QStringLiteral("body")).toString().replace(QStringLiteral("\r\n"),
+                                                                                  QStringLiteral("\n"))
+                            .split(QLatin1Char('\n'));
+    static const QRegularExpression heading(QStringLiteral(R"(^(#{1,6})\s+.+?\s*#*\s*$)"));
+    static const QRegularExpression downloadsHeading(QStringLiteral(R"(^(#{1,6})\s+Downloads\s*#*\s*$)"),
+                                                      QRegularExpression::CaseInsensitiveOption);
+    for(int i = 0; i < lines.size();) {
+        const QRegularExpressionMatch downloads = downloadsHeading.match(lines.at(i).trimmed());
+        if(!downloads.hasMatch()) {
+            ++i;
+            continue;
+        }
+
+        const int level = downloads.captured(1).size();
+        int end = i + 1;
+        for(; end < lines.size(); ++end) {
+            const QRegularExpressionMatch next = heading.match(lines.at(end).trimmed());
+            if(next.hasMatch() && next.captured(1).size() <= level)
+                break;
+        }
+        lines.remove(i, end - i);
+    }
+    return lines.join(QLatin1Char('\n')).trimmed();
 }
 
 bool UpdateChecker::matchesAsset(const InstallerAsset& asset, qint64 size, const QString& sha256) {
@@ -389,6 +419,7 @@ void UpdateChecker::check() {
         }
 
         m_latest = tag;
+        m_releaseNotes = releaseNotesFromRelease(obj);
         // Only follow a GitHub link. Anything else falls back to the releases index.
         m_releaseUrl = obj.value(QStringLiteral("html_url")).toString();
         m_available = isNewerVersion(m_current, tag);

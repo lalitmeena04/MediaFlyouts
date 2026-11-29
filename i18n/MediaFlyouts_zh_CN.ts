@@ -1998,6 +1998,10 @@ Firefox：选择 Firefox 并点击“安装浏览器扩展”，然后在 Mozill
         <translation>当前版本为 %1。您的设置将被保留。</translation>
     </message>
     <message>
+        <source>What&apos;s new in %1</source>
+        <translation>%1 的新内容</translation>
+    </message>
+    <message>
         <source>Skip this version</source>
         <translation>跳过此版本</translation>
     </message>
