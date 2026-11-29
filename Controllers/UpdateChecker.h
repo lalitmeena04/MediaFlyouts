@@ -9,6 +9,7 @@
 #include "Version.h"
 
 class QJsonArray;
+class QJsonObject;
 class QNetworkAccessManager;
 class QNetworkReply;
 
@@ -17,6 +18,7 @@ class UpdateChecker : public QObject {
         Q_PROPERTY(QString status READ status NOTIFY changed)
         Q_PROPERTY(QString currentVersion READ currentVersion CONSTANT)
         Q_PROPERTY(QString latestVersion READ latestVersion NOTIFY changed)
+        Q_PROPERTY(QString releaseNotes READ releaseNotes NOTIFY changed)
         Q_PROPERTY(bool updateAvailable READ updateAvailable NOTIFY changed)
         Q_PROPERTY(bool checking READ checking NOTIFY changed)
         Q_PROPERTY(QString releaseUrl READ releaseUrl NOTIFY changed)
@@ -43,6 +45,7 @@ class UpdateChecker : public QObject {
         QString status() const;
         QString currentVersion() const;
         QString latestVersion() const;
+        QString releaseNotes() const;
         bool updateAvailable() const;
         bool checking() const;
         QString releaseUrl() const;
@@ -67,6 +70,7 @@ class UpdateChecker : public QObject {
         static bool isTrustedReleaseUrl(const QString& url);
 
         static InstallerAsset pickInstallerAsset(const QJsonArray& assets);
+        static QString releaseNotesFromRelease(const QJsonObject& release);
         static bool isInstallerName(const QString& name);
         static QString sha256FromDigest(const QString& digest);
         static bool matchesAsset(const InstallerAsset& asset, qint64 size, const QString& sha256);
@@ -104,6 +108,7 @@ class UpdateChecker : public QObject {
         QString m_status = QStringLiteral("Not checked yet.");
         QString m_current = QStringLiteral(MEDIAFLYOUTS_VERSION);
         QString m_latest;
+        QString m_releaseNotes;
         QString m_releaseUrl;
         InstallerAsset m_asset;
         mf::InstallKind m_installKind = mf::InstallKind::Unknown;

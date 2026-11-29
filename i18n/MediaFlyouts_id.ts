@@ -1998,6 +1998,10 @@ Ekstensi menampilkan ikon situs saat artwork media tidak tersedia dan memungkink
         <translation>Anda memiliki versi %1. Pengaturan Anda tetap tersimpan.</translation>
     </message>
     <message>
+        <source>What&apos;s new in %1</source>
+        <translation>Yang baru di %1</translation>
+    </message>
+    <message>
         <source>Skip this version</source>
         <translation>Lewati versi ini</translation>
     </message>

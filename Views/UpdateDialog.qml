@@ -5,10 +5,10 @@ import MediaFlyouts
 
 Window {
     id: root
-    width: 460
-    height: 280
-    minimumWidth: 420
-    minimumHeight: 260
+    width: 540
+    height: 500
+    minimumWidth: 460
+    minimumHeight: 460
     title: qsTr("Update available")
     color: theme.window
     flags: Qt.Dialog
@@ -71,7 +71,7 @@ Window {
         anchors.margins: 24
 
         Column {
-            id: body
+            id: intro
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
@@ -110,6 +110,72 @@ Window {
                 color: theme.textTertiary
                 font.pixelSize: 12
             }
+        }
+
+        Rectangle {
+            id: releaseNotesCard
+            visible: updateChecker.releaseNotes !== ""
+            anchors.top: intro.bottom
+            anchors.topMargin: 12
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: status.top
+            anchors.bottomMargin: 12
+            radius: 10
+            color: theme.card
+            border.color: theme.border
+            border.width: 1
+
+            Column {
+                id: notesContent
+                anchors.fill: parent
+                anchors.margins: 12
+                spacing: 8
+
+                Text {
+                    id: notesHeading
+                    width: parent.width
+                    text: qsTr("What's new in %1").arg(updateChecker.latestVersion)
+                    color: theme.accent
+                    font.pixelSize: 14
+                    font.bold: true
+                }
+
+                Flickable {
+                    id: releaseNotes
+                    width: parent.width
+                    height: Math.max(0, notesContent.height - notesHeading.implicitHeight - notesContent.spacing)
+                    contentWidth: width
+                    contentHeight: releaseNotesText.implicitHeight
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+
+                    Text {
+                        id: releaseNotesText
+                        width: releaseNotes.width - 12
+                        text: updateChecker.releaseNotes
+                        textFormat: Text.MarkdownText
+                        wrapMode: Text.WordWrap
+                        color: theme.textSecondary
+                        font.pixelSize: 13
+                        lineHeight: 1.2
+                    }
+
+                    ScrollBar.vertical: ScrollBar {
+                        policy: releaseNotes.contentHeight > releaseNotes.height
+                                ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
+                    }
+                }
+            }
+        }
+
+        Column {
+            id: status
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: buttons.top
+            anchors.bottomMargin: 12
+            spacing: 12
 
             Rectangle {
                 id: progressBar
@@ -138,6 +204,7 @@ Window {
         }
 
         Row {
+            id: buttons
             anchors.bottom: parent.bottom
             anchors.right: parent.right
             spacing: 8

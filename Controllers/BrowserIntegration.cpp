@@ -166,21 +166,39 @@ QString BrowserIntegration::nativeHostRegistryPath(const QString& browser) {
     return QStringLiteral("Software\\%1\\NativeMessagingHosts\\%2").arg(vendor, kHostName);
 }
 
+QString BrowserIntegration::extensionSetupFolderPath(const QString& browser) {
+    if(browser != QStringLiteral("firefox") && !isChromiumBrowser(browser))
+        return {};
+
+    const QString programData = QDir::fromNativeSeparators(qEnvironmentVariable("ProgramData"));
+    if(programData.isEmpty()) {
+        TRC_WARN("browser extension setup: ProgramData path is unavailable");
+        return {};
+    }
+
+    const QString kind = browser == QStringLiteral("firefox") ? QStringLiteral("firefox")
+                                                               : QStringLiteral("chromium");
+    return QDir(programData).filePath(QStringLiteral("MediaFlyouts/browser-extensions/%1").arg(kind));
+}
+
 QString BrowserIntegration::prepareExtensionSetupFolder(const QString& browser) {
     const bool firefox = browser == QStringLiteral("firefox");
     if(!firefox && !isChromiumBrowser(browser))
         return {};
 
-    const QString kind = firefox ? QStringLiteral("firefox") : QStringLiteral("chromium");
     const QString source = QDir(QCoreApplication::applicationDirPath())
-                               .filePath(QStringLiteral("browser-extensions/%1").arg(kind));
-    const QString base = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
-    if(base.isEmpty())
+                               .filePath(QStringLiteral("browser-extensions/%1")
+                                             .arg(firefox ? QStringLiteral("firefox") : QStringLiteral("chromium")));
+    const QString destination = extensionSetupFolderPath(browser);
+    if(destination.isEmpty())
         return {};
 
-    const QString destination = QDir(base).filePath(QStringLiteral("browser-extensions/%1").arg(kind));
     QDir(destination).removeRecursively();
-    if(!QDir().mkpath(destination) || !copyDirectoryContents(source, destination))
+    if(!QDir().mkpath(destination)) {
+        TRC_WARN("browser extension setup: could not create ProgramData folder: {}", destination.toStdString());
+        return {};
+    }
+    if(!copyDirectoryContents(source, destination))
         return {};
     return destination;
 }

@@ -1998,6 +1998,10 @@ Die Erweiterung zeigt das Website-Symbol, wenn das Mediencover fehlt, und kann m
         <translation>Installiert ist Version %1. Die Einstellungen bleiben erhalten.</translation>
     </message>
     <message>
+        <source>What&apos;s new in %1</source>
+        <translation>Neu in %1</translation>
+    </message>
+    <message>
         <source>Skip this version</source>
         <translation>Diese Version überspringen</translation>
     </message>

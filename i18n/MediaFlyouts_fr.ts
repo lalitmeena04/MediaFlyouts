@@ -1998,6 +1998,10 @@ L’extension affiche l’icône du site quand la pochette est absente et permet
         <translation>Vous avez la version %1. Vos paramètres sont conservés.</translation>
     </message>
     <message>
+        <source>What&apos;s new in %1</source>
+        <translation>Nouveautés de %1</translation>
+    </message>
+    <message>
         <source>Skip this version</source>
         <translation>Ignorer cette version</translation>
     </message>

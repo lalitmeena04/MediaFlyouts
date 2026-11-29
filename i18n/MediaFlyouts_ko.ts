@@ -1998,6 +1998,10 @@ Firefox: Firefox를 선택하고 브라우저 확장 프로그램 설치를 누�
         <translation>현재 버전은 %1입니다. 설정은 유지됩니다.</translation>
     </message>
     <message>
+        <source>What&apos;s new in %1</source>
+        <translation>%1의 새로운 기능</translation>
+    </message>
+    <message>
         <source>Skip this version</source>
         <translation>이 버전 건너뛰기</translation>
     </message>

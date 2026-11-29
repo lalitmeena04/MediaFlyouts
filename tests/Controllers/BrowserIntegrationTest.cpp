@@ -5,6 +5,7 @@
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QScopeGuard>
 #include <QTemporaryDir>
 
 #include "BrowserIntegration.h"
@@ -51,11 +52,31 @@ TEST(BrowserIntegrationTest, ManualSetupIsAvailableOnlyForChromiumBrowsers) {
     EXPECT_FALSE(integration.manualSetupAvailable(QStringLiteral("unknown")));
 }
 
-TEST(BrowserIntegrationTest, SetupFolderIsCopiedIntoWritableAppData) {
+TEST(BrowserIntegrationTest, SetupFolderPathUsesProgramData) {
     EXPECT_TRUE(BrowserIntegration::prepareExtensionSetupFolder(QStringLiteral("unknown")).isEmpty());
+    QTemporaryDir programData;
+    ASSERT_TRUE(programData.isValid());
+    const QByteArray previousProgramData = qgetenv("ProgramData");
+    const bool hadProgramData = qEnvironmentVariableIsSet("ProgramData");
+    const auto restoreProgramData = qScopeGuard([&previousProgramData, hadProgramData] {
+        if(hadProgramData)
+            qputenv("ProgramData", previousProgramData);
+        else
+            qunsetenv("ProgramData");
+    });
+    qunsetenv("ProgramData");
+    EXPECT_TRUE(BrowserIntegration::extensionSetupFolderPath(QStringLiteral("chrome")).isEmpty());
+    ASSERT_TRUE(qputenv("ProgramData", programData.path().toLocal8Bit()));
+    const QString expectedFolder = QDir(programData.path()).filePath(
+        QStringLiteral("MediaFlyouts/browser-extensions/chromium"));
+    EXPECT_EQ(QDir::cleanPath(BrowserIntegration::extensionSetupFolderPath(QStringLiteral("chrome"))),
+              QDir::cleanPath(expectedFolder));
+    EXPECT_TRUE(BrowserIntegration::extensionSetupFolderPath(QStringLiteral("unknown")).isEmpty());
     const QString folder = BrowserIntegration::prepareExtensionSetupFolder(QStringLiteral("chrome"));
     if(folder.isEmpty())
         return;
+    EXPECT_TRUE(QDir::fromNativeSeparators(folder).startsWith(
+        QDir::fromNativeSeparators(programData.path()) + QStringLiteral("/MediaFlyouts/browser-extensions/")));
     EXPECT_TRUE(folder.contains(QStringLiteral("browser-extensions/chromium")));
     EXPECT_TRUE(QFileInfo::exists(QDir(folder).filePath(QStringLiteral("manifest.json"))));
 }
