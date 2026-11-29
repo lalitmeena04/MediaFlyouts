@@ -63,9 +63,15 @@ class UpdateChecker : public QObject {
         InstallerAsset installerAsset() const;
 
         static QString releasesApiUrl();
+        static QString releaseApiUrlForTag(const QString& tag);
         static QString releasesPageUrl();
 
         static bool isNewerVersion(const QString& current, const QString& latest);
+        static bool isUpdateAvailableForInstall(mf::InstallKind kind, bool storeUpdateLive, const QString& current,
+                                                const QString& latest);
+        static QString storeReleaseTag(const QString& current, quint16 major, quint16 minor, quint16 build,
+                                       quint16 revision);
+        static QString storeReleaseTagFromVersion(const QString& storeVersion);
 
         static bool isTrustedReleaseUrl(const QString& url);
 
@@ -98,6 +104,9 @@ class UpdateChecker : public QObject {
     private:
         void finishDownload();
         void failDownload(const QString& message);
+        void checkStoreRelease();
+        void checkRelease(const QString& apiUrl, const QString& requiredTag = QString());
+        void finishStoreCheck(const QString& status);
         void resetDownload();
         bool storeChunk(const QByteArray& chunk);
 

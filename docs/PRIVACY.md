@@ -107,15 +107,22 @@ the situations described here:
   Buying Pro opens the Microsoft Store purchase dialog; Microsoft
   handles the payment and the developer receives no personal or payment data.
 - **Update check and download** — when "check for updates" is enabled (or
-  triggered manually from the dashboard), the app sends an HTTPS `GET` to
+  triggered manually from the dashboard), installer and portable copies send
+  an HTTPS `GET` to
   `https://api.github.com/repos/lalitmeena04/MediaFlyouts-Releases/releases/latest`
-  to compare version numbers. If you installed with the setup program and then
-  choose **Download & install**, the app downloads the installer file listed in
-  that release from `github.com` over HTTPS, verifies its checksum, and starts
-  it when you click **Install**. Store installs are updated by the Microsoft
-  Store and the app only offers to open it; portable copies are pointed to the
-  release page. To tell these apart the app reads its own package identity and
-  the installer's uninstall registry entry; neither is sent anywhere.
+  to compare version numbers. Store installs first ask Microsoft Store whether
+  an app-package update is available; only then does the app request that
+  version's GitHub release for its notes. If the Store update is not available,
+  no update prompt is shown. Windows handles the Store request under the
+  [Microsoft Privacy Statement](https://privacy.microsoft.com/privacystatement).
+  If you installed with the setup program and then choose **Download & install**,
+  the app downloads the installer file listed in that release from `github.com`
+  over HTTPS, verifies its checksum, and starts it when you click **Install**.
+  Store installs are updated by the Microsoft Store and the app only offers to
+  open it; portable copies are pointed to the release page. To choose the
+  right update source, the app reads its own package identity and the
+  installer's uninstall registry entry. The app sends neither in its GitHub
+  requests.
   These requests carry the user agent `MediaFlyouts` and the standard
   connection information any web request exposes (your IP address). They are
   handled by GitHub under the

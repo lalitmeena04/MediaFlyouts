@@ -52,8 +52,12 @@ Ensures a single running instance (via a local server); a second launch signals
 the primary, which surfaces its dashboard only if the tray icon is hidden.
 
 ### UpdateChecker
-Queries the GitHub releases API and exposes `updateAvailable`, `latestVersion`,
-etc. `isNewerVersion(current, latest)` does the dotted-numeric comparison. The
+Checks GitHub releases and exposes `updateAvailable`, `latestVersion`, etc.
+Installer and portable installs query the latest release. Store installs first
+ask `StoreContext` for an available app-package update, then query only that
+version's GitHub release. This prevents a GitHub release from prompting Store
+users before Microsoft has made that package available.
+`isNewerVersion(current, latest)` does the dotted-numeric comparison. The
 running version comes from `MEDIAFLYOUTS_VERSION`. A newer release emits
 `updateFound(version)`; `Views/UpdateDialog.qml` offers **Skip this version**
 (stored in `settings.skippedUpdateVersion`) or **Download & install**.

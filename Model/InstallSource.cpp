@@ -84,6 +84,22 @@ bool isPackagedProcess() {
 
 InstallKind detectInstallKind() {
 #ifdef Q_OS_WIN
+    const QString override = qEnvironmentVariable("MEDIAFLYOUTS_DEV_INSTALL_SOURCE").trimmed().toLower();
+    if(!override.isEmpty()) {
+        if(override == QLatin1String("store")) {
+            TRC_INFO("install source: using development override '{}'", override.toStdString());
+            return InstallKind::Store;
+        }
+        if(override == QLatin1String("installer")) {
+            TRC_INFO("install source: using development override '{}'", override.toStdString());
+            return InstallKind::Installer;
+        }
+        if(override == QLatin1String("portable")) {
+            TRC_INFO("install source: using development override '{}'", override.toStdString());
+            return InstallKind::Portable;
+        }
+        TRC_WARN("install source: ignoring invalid development override '{}'", override.toStdString());
+    }
     return classifyInstall(runningPackaged(), innoInstallLocation(), QCoreApplication::applicationDirPath());
 #else
     return InstallKind::Unknown;
