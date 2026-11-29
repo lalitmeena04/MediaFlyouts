@@ -21,13 +21,15 @@ class MakeListingCsvTest(unittest.TestCase):
         screenshot = self.root / "screenshots" / "showcase" / "en" / "01-overview.png"
         screenshot.parent.mkdir(parents=True)
         screenshot.write_bytes(b"test image")
+        (self.root / "screenshots" / "dashboard-en.png").write_bytes(b"old dashboard")
 
         self.export = self.root / "export.csv"
         header = ["Field", "ID", "Type (Type)", "default"] + LANGS
         rows = [
             ["ReleaseNotes", "1", "Text", ""] + [f"old {lang}" for lang in LANGS],
             ["DesktopScreenshot1", "2", "Image", ""] + [""] + ["https://example.test/old.png"] * (len(LANGS) - 1),
-            ["DesktopScreenshot10", "3", "Image", ""] + ["https://example.test/old.png"] * len(LANGS),
+            ["DesktopScreenshot9", "3", "Image", ""] + ["https://example.test/dashboard.png"] * len(LANGS),
+            ["DesktopScreenshot10", "4", "Image", ""] + ["https://example.test/old.png"] * len(LANGS),
         ]
         with self.export.open("w", encoding="utf-8-sig", newline="") as file:
             writer = csv.writer(file, lineterminator="\r\n")
@@ -60,6 +62,8 @@ class MakeListingCsvTest(unittest.TestCase):
         self.assertIn("تحديثات أوضح.", rows["ReleaseNotes"]["ar"])
         self.assertEqual(rows["DesktopScreenshot1"]["en-us"], "en-us/showcase-en-01-overview.png")
         self.assertTrue(all(not rows["DesktopScreenshot1"][lang] for lang in LANGS if lang != "en-us"))
+        self.assertTrue(all(not rows["DesktopScreenshot9"][lang] for lang in LANGS))
+        self.assertFalse(any("dashboard" in path.name for path in package.iterdir()))
         self.assertEqual(rows["DesktopScreenshot10"]["en-us"], "https://example.test/old.png")
         self.assertTrue(all(not rows["DesktopScreenshot10"][lang] for lang in LANGS if lang != "en-us"))
 
@@ -70,6 +74,9 @@ class MakeListingCsvTest(unittest.TestCase):
         self.assertEqual({path.name for path in output.iterdir()}, set(LANGS))
         for lang in LANGS:
             self.assertTrue((output / lang / "listing-import.csv").is_file())
+            with (output / lang / "listing-import.csv").open(encoding="utf-8-sig", newline="") as file:
+                rows = {row["Field"]: row for row in csv.DictReader(file)}
+            self.assertTrue(all(not rows["DesktopScreenshot9"][code] for code in LANGS))
 
 
 if __name__ == "__main__":

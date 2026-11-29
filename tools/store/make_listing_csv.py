@@ -10,10 +10,8 @@ only that language's screenshot files. Upload one language folder at a time.
     python tools\\store\\make_listing_csv.py listingData-<app>-<submission>.csv --screenshots-only
     python tools\\store\\make_listing_csv.py listingData-<app>-<submission>.csv --language de-de
 
-Each language gets the same screenshot slots (SCREENSHOTS below): its marketing
-posters from make-screenshots.ps1, then its dashboard capture from
-capture-dashboard.ps1. Image cells include the package folder name
-("de-de/dashboard-de.png"); a bare file name fails the import.
+Each language gets the same eight localized showcase screenshots. Image cells include the
+package folder name; a bare file name fails the import.
 
 A normal run rewrites the text fields and fills only the screenshot slots
 that hold no image yet for the selected language; a URL means the image is
@@ -73,8 +71,8 @@ SCREENSHOTS = [
     POSTER_DIR + "/{lang}/06-peripherals.png",
     POSTER_DIR + "/{lang}/07-now-playing.png",
     POSTER_DIR + "/{lang}/08-personalize.png",
-    "dashboard-{lang}.png",
 ]
+DASHBOARD_SCREENSHOT_INDEX = 8
 # App language code -> poster name -> headline, subtitle.
 POSTER_TEXT = json.loads((HERE / "showcase" / "captions.json").read_text(encoding="utf-8"))
 
@@ -89,9 +87,7 @@ def caption_for(index: int, lang: str) -> str:
     if index >= len(SCREENSHOTS):
         return ""
     shot = Path(SCREENSHOTS[index])
-    if shot.parts[0] == POSTER_DIR:
-        return POSTER_TEXT[SHOT_LANG[lang]][shot.stem]["headline"]
-    return T[lang]["DashboardCaption"]
+    return POSTER_TEXT[SHOT_LANG[lang]][shot.stem]["headline"]
 
 # ---------------------------------------------------------------- content ---
 # One entry per language. Lists keep the same order as English.
@@ -147,7 +143,6 @@ The app is free. Five features are Pro: the audio visualizer, the per-app volume
         "Eleven languages, switched without a restart",
         "No account, no telemetry, no ads",
     ],
-    DashboardCaption="Dashboard home",
     SearchTerms=["media flyout", "volume flyout", "now playing", "taskbar widget", "audio visualizer", "battery monitor", "volume mixer"],
 )
 
@@ -200,7 +195,6 @@ Die App ist kostenlos. Fünf Funktionen sind Pro: der Audio-Visualizer, der Laut
         "Elf Sprachen, Wechsel ohne Neustart",
         "Kein Konto, keine Telemetrie, keine Werbung",
     ],
-    DashboardCaption="Dashboard-Startseite",
     SearchTerms=["medien flyout", "lautstärke flyout", "now playing", "taskleisten widget", "audio visualizer", "akku anzeige", "lautstärkemixer"],
 )
 
@@ -253,7 +247,6 @@ L'application est gratuite. Cinq fonctions sont Pro : le visualiseur audio, le m
         "Onze langues, changement sans redémarrage",
         "Pas de compte, pas de télémétrie, pas de publicité",
     ],
-    DashboardCaption="Accueil du tableau de bord",
     SearchTerms=["flyout média", "flyout volume", "en lecture", "widget barre des tâches", "visualiseur audio", "batterie périphérique", "mixeur volume"],
 )
 
@@ -306,7 +299,6 @@ La aplicación es gratuita. Cinco funciones son Pro: el visualizador de audio, e
         "Once idiomas, cambio sin reiniciar",
         "Sin cuenta, sin telemetría, sin anuncios",
     ],
-    DashboardCaption="Inicio del panel",
     SearchTerms=["flyout multimedia", "flyout volumen", "reproduciendo", "widget barra de tareas", "visualizador audio", "batería periféricos", "mezclador volumen"],
 )
 
@@ -359,7 +351,6 @@ O app é gratuito. Cinco recursos são Pro: o visualizador de áudio, o mixer de
         "Onze idiomas, troca sem reiniciar",
         "Sem conta, sem telemetria, sem anúncios",
     ],
-    DashboardCaption="Início do painel",
     SearchTerms=["flyout de mídia", "flyout de volume", "tocando agora", "widget barra de tarefas", "visualizador de áudio", "bateria periféricos", "mixer de volume"],
 )
 
@@ -412,7 +403,6 @@ Aplikasi ini gratis. Lima fitur adalah Pro: visualizer audio, mixer volume per a
         "Sebelas bahasa, berganti tanpa mulai ulang",
         "Tanpa akun, tanpa telemetri, tanpa iklan",
     ],
-    DashboardCaption="Beranda dasbor",
     SearchTerms=["flyout media", "flyout volume", "sedang diputar", "widget taskbar", "visualizer audio", "monitor baterai", "mixer volume"],
 )
 
@@ -465,7 +455,6 @@ Media Flyouts はトレイに常駐し、必要なら Windows と一緒に起動
         "11 言語、再起動なしで切り替え",
         "アカウント不要、テレメトリなし、広告なし",
     ],
-    DashboardCaption="ダッシュボードのホーム",
     SearchTerms=["メディア フライアウト", "音量 フライアウト", "再生中", "タスクバー ウィジェット", "オーディオ ビジュアライザー", "バッテリー モニター", "音量ミキサー"],
 )
 
@@ -518,7 +507,6 @@ Media Flyouts는 트레이에서 실행되며 원하면 Windows와 함께 시작
         "11개 언어, 다시 시작 없이 전환",
         "계정 없음, 원격 분석 없음, 광고 없음",
     ],
-    DashboardCaption="대시보드 홈",
     SearchTerms=["미디어 플라이아웃", "볼륨 플라이아웃", "지금 재생 중", "작업 표시줄 위젯", "오디오 시각화", "배터리 모니터", "볼륨 믹서"],
 )
 
@@ -571,7 +559,6 @@ Media Flyouts 常驻托盘，可随 Windows 启动。通过托盘图标打开仪
         "十一种语言，无需重启即可切换",
         "无账户、无遥测、无广告",
     ],
-    DashboardCaption="仪表板主页",
     SearchTerms=["媒体弹窗", "音量弹窗", "正在播放", "任务栏小组件", "音频可视化", "电量监视", "音量混音器"],
 )
 
@@ -624,7 +611,6 @@ Media Flyouts ट्रे में चलता है और चाहें 
         "ग्यारह भाषाएँ, बिना रीस्टार्ट के बदलें",
         "कोई खाता नहीं, कोई टेलीमेट्री नहीं, कोई विज्ञापन नहीं",
     ],
-    DashboardCaption="डैशबोर्ड होम",
     SearchTerms=["मीडिया फ्लाईआउट", "वॉल्यूम फ्लाईआउट", "नाउ प्लेइंग", "टास्कबार विजेट", "ऑडियो विज़ुअलाइज़र", "बैटरी मॉनिटर", "वॉल्यूम मिक्सर"],
 )
 
@@ -677,7 +663,6 @@ T["ar"] = dict(
         "إحدى عشرة لغة، تبديل دون إعادة تشغيل",
         "لا حساب ولا قياس عن بُعد ولا إعلانات",
     ],
-    DashboardCaption="الصفحة الرئيسية للوحة التحكم",
     SearchTerms=["نافذة وسائط", "نافذة صوت", "قيد التشغيل", "أداة شريط المهام", "مصوّر صوتي", "مراقب البطارية", "خلاط الصوت"],
 )
 
@@ -766,6 +751,10 @@ for lang in SELECTED_LANGS:
                     # Empty image cells keep other languages out of this import.
                     row[col[image_lang]] = ""
             index = int(slot.group(1)) - 1
+            if index == DASHBOARD_SCREENSHOT_INDEX:
+                for image_lang in LANGS:
+                    row[col[image_lang]] = ""
+                continue
             if index >= len(SCREENSHOTS):
                 continue
             # A URL is an image already on Partner Center. It stays unless replacing.
@@ -796,7 +785,7 @@ for lang in SELECTED_LANGS:
 if shots_missing:
     names = "\n  ".join(f"{lang}: {shot.relative_to(HERE)}" for lang, shot in sorted(shots_missing))
     sys.exit(f"screenshot files missing, nothing written:\n  {names}\n"
-             "Run tools\\store\\make-screenshots.ps1 and tools\\store\\capture-dashboard.ps1 first.")
+             "Run tools\\store\\make-screenshots.ps1 first.")
 
 OUT_ROOT.mkdir(exist_ok=True)
 legacy_csv = OUT_ROOT / "listing-import.csv"

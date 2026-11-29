@@ -90,11 +90,10 @@ release:
    Keep each translation aligned with the release highlights and within
    Partner Center's 1500-character limit. Update titles, descriptions, or
    feature bullets if the release makes the existing listing inaccurate.
-3. If the UI or screenshots changed, refresh the dashboard and showcase
+3. If the UI or showcase screenshots changed, refresh the localized showcase
    screenshots first:
 
    ```powershell
-   .\tools\store\capture-dashboard.ps1
    .\tools\store\make-screenshots.ps1
    ```
 

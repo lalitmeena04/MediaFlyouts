@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Captures the Dashboard home page in every shipped language for the Store listing.
+  Captures Dashboard images for internal review. Store listing imports omit them.
 
 .DESCRIPTION
   For each language the script writes a scratch settings file (language pinned,
