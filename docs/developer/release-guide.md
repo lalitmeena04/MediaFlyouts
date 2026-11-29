@@ -107,9 +107,10 @@ release:
    python tools\store\make_listing_csv.py <export>.csv --replace-screenshots
    ```
 
-4. Review the generated `tools/store/import/` folder and commit it with the
-   version and release-note changes. This checked-in package is the fallback
-   for the Partner Center listing.
+4. Review the generated language folders under `tools/store/import/` and
+   commit them with the version and release-note changes. Upload each language
+   folder separately in Partner Center to keep each import small. These
+   checked-in packages are the fallback for the Partner Center listing.
 
 ## 3. Write the release notes
 
@@ -232,12 +233,12 @@ Then do by hand:
    [`packaging/README.md`](../../packaging/README.md#microsoft-store-submission).
    Paste `WHATS_NEW.md` (without the `Version` line if you prefer) into
    **What's new in this version**.
-5. Upload the prepared Store listing from `tools/store/import/` (**Import
-   listings → Upload folder**, select the folder itself). The folder contains
-   the CSV and any screenshot assets required by the import; image cells use
-   paths rooted at `import/`, as Partner Center requires. The localized listing
-   source and generated folder should already be committed during release
-   preparation. See
+5. Upload each prepared language listing from its folder under
+   `tools/store/import/` (**Import listings → Upload folder**, select one
+   language folder at a time). Each folder contains its CSV and only that
+   language's screenshot assets; image cells use paths rooted at that language
+   folder, as Partner Center requires. The localized listing source and
+   generated folders should already be committed during release preparation. See
    [`packaging/README.md`](../../packaging/README.md#store-listing-text-and-screenshots).
 
 ## 7. Pro add-on, cutover and donations
