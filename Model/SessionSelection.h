@@ -1,10 +1,28 @@
 #pragma once
 
+#include <atomic>
+
 #include <QList>
 #include <QString>
 #include <QStringList>
+#include <QtGlobal>
 
 namespace mf {
+
+// Counts session hooks. Async work started for an older hook is stale:
+// its session was replaced or closed, so its result must not be published.
+class SessionEpoch {
+    public:
+        quint64 advance() {
+            return ++m_value;
+        }
+        bool isCurrent(quint64 epoch) const {
+            return m_value.load() == epoch;
+        }
+
+    private:
+        std::atomic<quint64> m_value{0};
+};
 
 int normalizedSessionCount(int sessionCount);
 

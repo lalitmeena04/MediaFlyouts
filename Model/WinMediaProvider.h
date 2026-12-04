@@ -12,6 +12,7 @@
 #include <winrt/Windows.Media.Control.h>
 
 #include "PlaybackController.h"
+#include "SessionSelection.h"
 #include "TrackInfo.h"
 
 class WinMediaProvider : public QObject, public mf::IPlaybackController {
@@ -50,9 +51,9 @@ class WinMediaProvider : public QObject, public mf::IPlaybackController {
 
         winrt::fire_and_forget initAsync();
         void hookSession(Session session);
-        void publishNoSession();
-        void queueRefresh(Session session);
-        winrt::fire_and_forget refresh(Session session, int attempt = 0);
+        void publishNoSession(quint64 epoch);
+        void queueRefresh(Session session, quint64 epoch);
+        winrt::fire_and_forget refresh(Session session, quint64 epoch, int attempt = 0);
         Session currentSession();
         void refreshSessionMeta();
         void watchAllSessions();
@@ -62,6 +63,7 @@ class WinMediaProvider : public QObject, public mf::IPlaybackController {
 
         SessionManager m_manager{nullptr};
         Session m_session{nullptr};
+        mf::SessionEpoch m_epoch;
         winrt::event_token m_currentChangedToken{};
         winrt::event_token m_sessionsChangedToken{};
         winrt::event_token m_mediaPropsToken{};
