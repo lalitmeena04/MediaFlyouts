@@ -98,10 +98,9 @@ Window {
                                 size: 16
                                 color: modelData.muted ? theme.textMuted : theme.accent
                                 anchors.verticalCenter: parent.verticalCenter
-                                MouseArea {
+                                ClickArea {
                                     anchors.fill: parent
                                     anchors.margins: -6
-                                    cursorShape: Qt.PointingHandCursor
                                     onClicked: volumeMixer.setSessionMute(modelData.index, !modelData.muted)
                                 }
                             }

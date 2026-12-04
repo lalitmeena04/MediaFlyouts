@@ -30,7 +30,6 @@ taskbar widgets for Windows, built with Qt 6 / C++ / QML.
 
 ### Releases
 - **[Release Notes](RELEASE_NOTES.md)** — version history (v2.3.0)
-- **[Changelog](../CHANGELOG.md)** — concise change log
 
 ## 🚀 Quick start
 

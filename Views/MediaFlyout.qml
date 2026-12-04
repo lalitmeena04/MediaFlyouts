@@ -72,12 +72,11 @@ FlyoutBase {
             anchors.right: parent.right
             anchors.topMargin: 9
             anchors.rightMargin: 11
-            MouseArea {
+            ClickArea {
                 id: closeArea
                 anchors.fill: parent
                 anchors.margins: -6
                 hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
                 onClicked: root.hideFlyout()
             }
         }
@@ -155,37 +154,39 @@ FlyoutBase {
                         anchors.horizontalCenter: settings.centerTitleArtist ? parent.horizontalCenter : undefined
                         spacing: 16
 
-                        IconLabel {
+                        TransportButton {
                             visible: settings.shuffleEnabled && nowPlaying.canShuffle
                             glyph: Fluent.shuffle
                             size: root.compact ? 14 : 16
-                            color: nowPlaying.shuffle ? root.accentColor : theme.textSecondary
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: nowPlaying.toggleShuffle() }
+                            active: nowPlaying.shuffle
+                            activeColor: root.accentColor
+                            onClicked: nowPlaying.toggleShuffle()
                         }
-                        IconLabel {
+                        TransportButton {
                             glyph: Fluent.previous
                             size: root.compact ? 16 : 18
-                            color: previousArea.containsMouse ? theme.textPrimary : theme.textSecondary
-                            MouseArea { id: previousArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: nowPlaying.previous() }
+                            hoverColor: theme.textPrimary
+                            onClicked: nowPlaying.previous()
                         }
-                        IconLabel {
+                        TransportButton {
                             glyph: nowPlaying.isPlaying ? Fluent.pause : Fluent.play
                             size: root.compact ? 18 : 20
-                            color: theme.textPrimary
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: nowPlaying.playPause() }
+                            idleColor: theme.textPrimary
+                            onClicked: nowPlaying.playPause()
                         }
-                        IconLabel {
+                        TransportButton {
                             glyph: Fluent.next
                             size: root.compact ? 16 : 18
-                            color: nextArea.containsMouse ? theme.textPrimary : theme.textSecondary
-                            MouseArea { id: nextArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: nowPlaying.next() }
+                            hoverColor: theme.textPrimary
+                            onClicked: nowPlaying.next()
                         }
-                        IconLabel {
+                        TransportButton {
                             visible: settings.repeatEnabled && nowPlaying.canRepeat
                             glyph: nowPlaying.repeatMode === 1 ? Fluent.repeatOne : Fluent.repeatAll
                             size: root.compact ? 14 : 16
-                            color: nowPlaying.repeatMode !== 0 ? root.accentColor : theme.textSecondary
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: nowPlaying.cycleRepeat() }
+                            active: nowPlaying.repeatMode !== 0
+                            activeColor: root.accentColor
+                            onClicked: nowPlaying.cycleRepeat()
                         }
                     }
                 }

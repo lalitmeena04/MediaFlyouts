@@ -42,13 +42,12 @@
 namespace {
 
 template<typename Source>
-void bindCapability(Source* source, bool (Source::*available)() const,
-                     void (Capabilities::*setAvailable)(bool), void (Source::*availabilityChanged)(),
-                     Capabilities* capabilities) {
-    (capabilities->*setAvailable)((source->*available)());
-    QObject::connect(source, availabilityChanged, capabilities, [=] {
-        (capabilities->*setAvailable)((source->*available)());
-    });
+void bindCapability(Source* source, void (Capabilities::*setAvailable)(bool), Capabilities* capabilities) {
+    const auto update = [source, setAvailable, capabilities] {
+        (capabilities->*setAvailable)(source->available());
+    };
+    update();
+    QObject::connect(source, &Source::availabilityChanged, capabilities, update);
 }
 
 } // namespace
@@ -213,13 +212,11 @@ void MainControllerClass::buildPlatformSubsystems() {
     QObject::connect(m_provider.get(), &WinMediaProvider::sessionsChanged, m_nowPlaying.get(),
                      &NowPlaying::noteSessionsChanged);
     m_provider->start();
-    bindCapability(m_provider.get(), &WinMediaProvider::available, &Capabilities::setMediaSessionAvailable,
-                   &WinMediaProvider::availabilityChanged, m_capabilities.get());
+    bindCapability(m_provider.get(), &Capabilities::setMediaSessionAvailable, m_capabilities.get());
 
     m_volumeController = std::make_unique<VolumeController>();
     m_volumeController->start();
-    bindCapability(m_volumeController.get(), &VolumeController::available, &Capabilities::setAudioAvailable,
-                   &VolumeController::availabilityChanged, m_capabilities.get());
+    bindCapability(m_volumeController.get(), &Capabilities::setAudioAvailable, m_capabilities.get());
 
     m_nativeSuppressor = std::make_unique<NativeFlyoutSuppressor>();
     if(m_settings->overrideNativeOsd() && m_settings->onboardingCompleted() && !m_settings->focusMode())
@@ -243,8 +240,7 @@ void MainControllerClass::buildPlatformSubsystems() {
 
     m_lockKeys = std::make_unique<LockKeysController>();
     m_lockKeys->start();
-    bindCapability(m_lockKeys.get(), &LockKeysController::available, &Capabilities::setLockKeysAvailable,
-                   &LockKeysController::availabilityChanged, m_capabilities.get());
+    bindCapability(m_lockKeys.get(), &Capabilities::setLockKeysAvailable, m_capabilities.get());
 
     m_startup = std::make_unique<StartupController>();
     m_startup->setEnabled(m_settings->launchOnStartup());
@@ -272,8 +268,7 @@ void MainControllerClass::buildPlatformSubsystems() {
                      &NowPlaying::noteMediaKey);
     QObject::connect(m_mediaKeys.get(), &MediaKeyController::volumeKeyPressed, m_volumeController.get(),
                      &VolumeController::handleVolumeKey);
-    bindCapability(m_mediaKeys.get(), &MediaKeyController::available, &Capabilities::setMediaKeysAvailable,
-                   &MediaKeyController::availabilityChanged, m_capabilities.get());
+    bindCapability(m_mediaKeys.get(), &Capabilities::setMediaKeysAvailable, m_capabilities.get());
 
     m_globalShortcuts = std::make_unique<GlobalShortcutController>(m_settings.get());
     QObject::connect(m_globalShortcuts.get(), &GlobalShortcutController::actionTriggered, m_globalShortcuts.get(),
@@ -306,8 +301,7 @@ void MainControllerClass::buildPlatformSubsystems() {
 
     m_powerStatus = std::make_unique<PowerStatusController>();
     m_powerStatus->start();
-    bindCapability(m_powerStatus.get(), &PowerStatusController::available, &Capabilities::setChargerAvailable,
-                   &PowerStatusController::availabilityChanged, m_capabilities.get());
+    bindCapability(m_powerStatus.get(), &Capabilities::setChargerAvailable, m_capabilities.get());
 }
 #endif
 

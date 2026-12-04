@@ -114,9 +114,8 @@ DockableWidget {
             id: hover
         }
 
-        MouseArea {
+        ClickArea {
             anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
             property real pressX: 0
             property bool swiped: false
             onPressed: (mouse) => { pressX = mouse.x; swiped = false }

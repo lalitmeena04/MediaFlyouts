@@ -23,8 +23,35 @@
 #include "WiredPeripheralRules.h"
 #include "Win32Util.h"
 
+namespace {
+
+struct FakeComInterface {
+    int* releaseCount;
+
+    void Release() {
+        ++*releaseCount;
+        delete this;
+    }
+};
+
+} // namespace
+
 TEST(Win32ControllersTest, WindowRectToleratesNullWindow) {
     EXPECT_TRUE(mf::windowRect(nullptr).isNull());
+}
+
+TEST(Win32ControllersTest, ComPtrReleasesOwnedInterface) {
+    int releaseCount = 0;
+    {
+        mf::ComPtr<FakeComInterface> pointer(new FakeComInterface{&releaseCount});
+        EXPECT_NE(pointer.get(), nullptr);
+    }
+    EXPECT_EQ(releaseCount, 1);
+}
+
+TEST(Win32ControllersTest, ScopedHandleTreatsNullAsInvalid) {
+    mf::ScopedHandle handle(nullptr);
+    EXPECT_FALSE(handle.valid());
 }
 
 TEST(Win32ControllersTest, AudioCaptureStartsSilentAndInactive) {

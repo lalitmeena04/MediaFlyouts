@@ -183,9 +183,6 @@ jobs:
           Copy-Item "${{ github.workspace }}\docs" docs -Recurse -Force
           # Extra files the README links to. Copy when present so older tags
           # that lack them still build.
-          if (Test-Path "${{ github.workspace }}\CHANGELOG.md") {
-            Copy-Item "${{ github.workspace }}\CHANGELOG.md" CHANGELOG.md -Force
-          }
           if (Test-Path "${{ github.workspace }}\packaging\README.md") {
             New-Item -ItemType Directory -Force packaging | Out-Null
             Copy-Item "${{ github.workspace }}\packaging\README.md" packaging\README.md -Force

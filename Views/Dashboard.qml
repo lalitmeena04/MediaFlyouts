@@ -226,10 +226,8 @@ Window {
                     placeholderText: qsTr("Search settings…")
                     color: theme.textPrimary
                     placeholderTextColor: theme.textMuted
-                    background: Rectangle {
+                    background: Card {
                         radius: 6
-                        color: theme.card
-                        border.color: theme.border
                     }
                     onTextChanged: dash.searchQuery = text
                 }
@@ -250,11 +248,10 @@ Window {
                         size: 16
                         color: theme.textSecondary
                     }
-                    MouseArea {
+                    ClickArea {
                         id: sidebarSearchMouse
                         anchors.fill: parent
                         hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             dash.sidebarSearchOpen = !dash.sidebarSearchOpen
                             if(dash.sidebarSearchOpen) {
@@ -309,11 +306,10 @@ Window {
                                     font.pixelSize: 10
                                 }
                             }
-                            MouseArea {
+                            ClickArea {
                                 id: resMouse
                                 anchors.fill: parent
                                 hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
                                 onClicked: {
                                     dash.openSettings(modelData.page, modelData.section)
                                     searchField.text = ""
@@ -368,11 +364,10 @@ Window {
                             }
                         }
 
-                        MouseArea {
+                        ClickArea {
                             id: navMouse
                             anchors.fill: parent
                             hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
                             onClicked: dash.currentIndex = index
                             InfoTooltip {
                                 text: modelData.name
@@ -414,11 +409,10 @@ Window {
                     color: theme.textMuted
                     font.pixelSize: 12
                 }
-                MouseArea {
+                ClickArea {
                     id: collapseMouse
                     anchors.fill: parent
                     hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
                     InfoTooltip {
                         text: qsTr("Expand")
                         hovered: sidebar.collapsed && collapseMouse.containsMouse
@@ -451,10 +445,8 @@ Window {
             dash.sidebarSearchOpen = false
             dash.searchQuery = ""
         }
-        background: Rectangle {
+        background: Card {
             radius: 8
-            color: theme.card
-            border.color: theme.border
         }
         contentItem: Column {
             spacing: 8
@@ -502,11 +494,10 @@ Window {
                                     font.pixelSize: 10
                                 }
                             }
-                            MouseArea {
+                            ClickArea {
                                 id: popupResultMouse
                                 anchors.fill: parent
                                 hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
                                 onClicked: {
                                     dash.openSettings(modelData.page, modelData.section)
                                     sidebarSearchPopup.close()
@@ -646,12 +637,10 @@ Window {
                             return false
                         }
 
-                        Rectangle {
+                        Card {
                             width: parent.width
                             height: 176
                             radius: 12
-                            color: theme.card
-                            border.color: theme.border
 
                             Row {
                                 anchors.fill: parent
@@ -769,41 +758,24 @@ Window {
                                         spacing: 22
                                         topPadding: 8
                                         visible: nowPlaying.hasMedia
-                                        IconLabel {
+                                        TransportButton {
                                             glyph: Fluent.previous
                                             size: 18
-                                            color: prevMa.containsMouse ? theme.textPrimary : theme.textSecondary
-                                            MouseArea {
-                                                id: prevMa
-                                                anchors.fill: parent
-                                                hoverEnabled: true
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: nowPlaying.previous()
-                                            }
+                                            hoverColor: theme.textPrimary
+                                            onClicked: nowPlaying.previous()
                                         }
-                                        IconLabel {
+                                        TransportButton {
                                             glyph: nowPlaying.isPlaying ? Fluent.pause : Fluent.play
                                             size: 22
-                                            color: playMa.containsMouse ? theme.textPrimary : theme.accent
-                                            MouseArea {
-                                                id: playMa
-                                                anchors.fill: parent
-                                                hoverEnabled: true
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: nowPlaying.playPause()
-                                            }
+                                            idleColor: theme.accent
+                                            hoverColor: theme.textPrimary
+                                            onClicked: nowPlaying.playPause()
                                         }
-                                        IconLabel {
+                                        TransportButton {
                                             glyph: Fluent.next
                                             size: 18
-                                            color: nextMa.containsMouse ? theme.textPrimary : theme.textSecondary
-                                            MouseArea {
-                                                id: nextMa
-                                                anchors.fill: parent
-                                                hoverEnabled: true
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: nowPlaying.next()
-                                            }
+                                            hoverColor: theme.textPrimary
+                                            onClicked: nowPlaying.next()
                                         }
                                     }
                                 }
@@ -874,11 +846,10 @@ Window {
                                             }
                                         }
                                     }
-                                    MouseArea {
+                                    ClickArea {
                                         id: cardMa
                                         anchors.fill: parent
                                         hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
                                         onClicked: dash.openSettings(modelData.page, modelData.section)
                                     }
                                 }
@@ -915,14 +886,12 @@ Window {
 
                                     Repeater {
                                         model: modelData.devices
-                                        delegate: Rectangle {
+                                        delegate: Card {
                                     required property var modelData
                                     readonly property bool hasBattery: DeviceIcons.hasBattery(modelData.connectionKind, modelData.percent)
                                     width: 108
                                     height: modelData.components.length > 1 ? 168 : (hasBattery ? 128 : 112)
                                     radius: 12
-                                    color: theme.card
-                                    border.color: theme.border
 
                                     Column {
                                         anchors.centerIn: parent
@@ -1525,14 +1494,12 @@ Window {
                         onTriggered: taskbarWidgetPage.verticalTaskbar = !taskbar.widgetFits(settings.taskbarWidgetMonitor)
                     }
 
-                    Rectangle {
+                    Card {
                         visible: taskbarWidgetPage.verticalTaskbar
                         width: parent.width
                         height: verticalNote.implicitHeight + 20
                         radius: 8
-                        color: theme.card
                         border.width: 1
-                        border.color: theme.border
                         Text {
                             id: verticalNote
                             anchors.fill: parent
@@ -1864,10 +1831,8 @@ Window {
                                 : qsTr("App name (e.g. Spotify, chrome)")
                             color: theme.textPrimary
                             placeholderTextColor: theme.textMuted
-                            background: Rectangle {
+                            background: Card {
                                 radius: 6
-                                color: theme.card
-                                border.color: theme.border
                             }
                             onAccepted: { settings.addFilterEntry(text); text = "" }
                         }
@@ -1900,13 +1865,11 @@ Window {
 
                         Repeater {
                             model: settings.filterList
-                            delegate: Rectangle {
+                            delegate: Card {
                                 required property string modelData
                                 width: parent.width
                                 height: 40
                                 radius: 8
-                                color: theme.card
-                                border.color: theme.border
 
                                 Text {
                                     anchors.left: parent.left
@@ -1923,12 +1886,11 @@ Window {
                                     glyph: Fluent.dismiss
                                     size: 14
                                     color: rmArea.containsMouse ? theme.textPrimary : theme.textTertiary
-                                    MouseArea {
+                                    ClickArea {
                                         id: rmArea
                                         anchors.fill: parent
                                         anchors.margins: -8
                                         hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
                                         onClicked: settings.removeFilterEntry(modelData)
                                     }
                                 }
@@ -2418,11 +2380,10 @@ Window {
                             smooth: true
                             mipmap: true
                         }
-                        MouseArea {
+                        ClickArea {
                             id: repoHover
                             anchors.fill: parent
                             hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
                             onClicked: Qt.openUrlExternally("https://github.com/lalitmeena04/MediaFlyouts-Releases")
                         }
                     }
@@ -2462,10 +2423,8 @@ Window {
         focus: true
         padding: 20
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
-        background: Rectangle {
+        background: Card {
             radius: 8
-            color: theme.card
-            border.color: theme.border
         }
         contentItem: Column {
             spacing: 12
@@ -2512,10 +2471,8 @@ Window {
         focus: true
         padding: 20
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
-        background: Rectangle {
+        background: Card {
             radius: 8
-            color: theme.card
-            border.color: theme.border
         }
         contentItem: Column {
             spacing: 12
@@ -2580,10 +2537,8 @@ Window {
         focus: true
         padding: 20
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
-        background: Rectangle {
+        background: Card {
             radius: 8
-            color: theme.card
-            border.color: theme.border
         }
         contentItem: Column {
             spacing: 12

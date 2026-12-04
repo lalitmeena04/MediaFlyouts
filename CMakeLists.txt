@@ -278,6 +278,7 @@ qt_add_executable(MediaFlyouts WIN32
     Model/QrCode.h
     Model/Settings.cpp
     Model/Settings.h
+    Model/SettingsSchema.h
 )
 
 target_include_directories(MediaFlyouts PRIVATE
@@ -327,7 +328,9 @@ qt_add_qml_module(MediaFlyouts
         Views/AppLogo.qml
         Views/BatteryIcon.qml
         Views/BatteryRing.qml
+        Views/Card.qml
         Views/ChargerFlyout.qml
+        Views/ClickArea.qml
         Views/Dashboard.qml
         Views/DeviceIcons.qml
         Views/DockableWidget.qml
@@ -355,6 +358,7 @@ qt_add_qml_module(MediaFlyouts
         Views/SupportPage.qml
         Views/TaskbarVisualizer.qml
         Views/TaskbarWidget.qml
+        Views/TransportButton.qml
         Views/UpdateDialog.qml
         Views/UpgradeCard.qml
         Views/VolumeFlyout.qml

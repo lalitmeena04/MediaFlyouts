@@ -1,6 +1,7 @@
 #pragma once
 
 #include <windows.h>
+#include <objbase.h>
 
 #include <memory>
 
@@ -28,11 +29,19 @@ struct ComRelease {
 template<typename T>
 using ComPtr = std::unique_ptr<T, ComRelease<T>>;
 
+template<typename T>
+ComPtr<T> comCreate(REFCLSID classId, DWORD context = CLSCTX_INPROC_SERVER) {
+    T* pointer = nullptr;
+    if(FAILED(CoCreateInstance(classId, nullptr, context, __uuidof(T), reinterpret_cast<void**>(&pointer))))
+        return {};
+    return ComPtr<T>(pointer);
+}
+
 class ScopedHandle {
     public:
         explicit ScopedHandle(HANDLE handle = INVALID_HANDLE_VALUE) : m_handle(handle) {}
         ~ScopedHandle() {
-            if(m_handle != INVALID_HANDLE_VALUE)
+            if(valid())
                 CloseHandle(m_handle);
         }
 
@@ -43,7 +52,7 @@ class ScopedHandle {
             return m_handle;
         }
         bool valid() const {
-            return m_handle != INVALID_HANDLE_VALUE;
+            return m_handle && m_handle != INVALID_HANDLE_VALUE;
         }
 
     private:

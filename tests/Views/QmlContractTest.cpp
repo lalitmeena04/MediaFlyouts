@@ -60,6 +60,28 @@ TEST(QmlContractTest, DashboardCompilesWithoutQmlErrors) {
     ASSERT_TRUE(component.isReady()) << component.errorString().toStdString();
 }
 
+TEST(QmlContractTest, SharedClickAndTransportComponentsReplaceInlineControls) {
+    const char* clickConsumers[] = {
+        "Views/Dashboard.qml",
+        "Views/MediaFlyout.qml",
+        "Views/TaskbarWidget.qml",
+        "Views/VolumeFlyout.qml",
+        "Views/PeripheralRow.qml",
+        "Views/VolumeMixerWindow.qml",
+    };
+    for(const char* path : clickConsumers) {
+        const QString source = loadSource(path);
+        EXPECT_TRUE(source.contains(QStringLiteral("ClickArea {"))) << path;
+        EXPECT_FALSE(source.contains(QStringLiteral("cursorShape: Qt.PointingHandCursor"))) << path;
+    }
+
+    EXPECT_TRUE(loadSource("Views/MediaFlyout.qml").contains(QStringLiteral("TransportButton {")));
+    const QString dashboard = loadSource("Views/Dashboard.qml");
+    EXPECT_TRUE(dashboard.contains(QStringLiteral("TransportButton {")));
+    EXPECT_TRUE(dashboard.contains(QStringLiteral("Card {")));
+    EXPECT_TRUE(loadSource("Views/WidgetButton.qml").contains(QStringLiteral("TransportButton {")));
+}
+
 TEST(QmlContractTest, SectionSeparatesExpansionFromItsMasterToggleAndRespectsLocks) {
     QQmlPropertyMap palette;
     palette.insert(QStringLiteral("card"), QColor("#232323"));
@@ -1082,13 +1104,14 @@ TEST(QmlContractTest, WidgetTransitionsSlideAndFade) {
 }
 
 TEST(QmlContractTest, TaskbarWidgetButtonsHaveTooltips) {
-    const QString button = loadSource("Views/WidgetButton.qml");
+    const QString button = loadSource("Views/TransportButton.qml");
     expectContains(button, QStringLiteral("property string tooltip"));
     expectContains(button, QStringLiteral("property var tip"));
     expectContains(button, QStringLiteral("button.tip.showAt("));
     expectContains(button, QStringLiteral("button.tip.hide()"));
     expectContains(button, QStringLiteral("onTooltipChanged: refreshTip()"));
 
+    expectContains(loadSource("Views/WidgetButton.qml"), QStringLiteral("TransportButton {"));
     const QString widget = loadSource("Views/TaskbarWidget.qml");
     expectContains(widget, QStringLiteral("WidgetTooltip {"));
     expectContains(widget, QStringLiteral("tooltip: qsTr(\"Previous\")"));

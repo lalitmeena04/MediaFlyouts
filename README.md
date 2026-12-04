@@ -29,8 +29,7 @@ a live audio visualizer.
   for unavailable Windows subsystems, settings **backup/restore**, a first-run
   **onboarding** wizard, launch on startup and an **update checker**.
 
-See [docs/FEATURES.md](docs/FEATURES.md) for the full list, and
-[CHANGELOG.md](CHANGELOG.md) for release notes.
+See [docs/FEATURES.md](docs/FEATURES.md) for the full list.
 
 ## Documentation
 
