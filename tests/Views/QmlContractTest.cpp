@@ -20,6 +20,10 @@
 #include <QUrl>
 
 #include "AppIcon.h"
+#include "NowPlaying.h"
+#include "Settings.h"
+#include "TestSupport/IsolatedSettings.h"
+#include "ThemeController.h"
 
 namespace {
 
@@ -58,6 +62,161 @@ TEST(QmlContractTest, DashboardCompilesWithoutQmlErrors) {
                             QUrl::fromLocalFile(QStringLiteral(MEDIAFLYOUTS_SOURCE_DIR "/Views/Dashboard.qml")),
                             QQmlComponent::PreferSynchronous);
     ASSERT_TRUE(component.isReady()) << component.errorString().toStdString();
+}
+
+TEST(QmlContractTest, MediaEventsSwitchOneFlyoutAndRespectTriggerSettings) {
+    mftest::clearUserSettings();
+    Settings settings;
+    settings.setOnboardingCompleted(true);
+    settings.setReduceMotion(false);
+    NowPlaying player;
+    ThemeController theme(&settings, &player);
+    SourceUrls sourceUrls;
+    QQmlEngine engine;
+    engine.addUrlInterceptor(&sourceUrls);
+    engine.addImportPath(QStringLiteral(MEDIAFLYOUTS_QML_IMPORT_DIR));
+    QQmlComponent platform(&engine);
+    platform.setData(R"(import QtQuick
+        QtObject {
+            property bool mediaSessionAvailable: true
+            property int nextUpStyle: 1
+            function shouldBlock(enabled, monitor) { return false }
+        })", QUrl());
+    std::unique_ptr<QObject> platformObject(platform.create());
+    ASSERT_TRUE(platformObject) << platform.errorString().toStdString();
+    for(const char* name : {"capabilities", "fullscreen", "pro"})
+        engine.rootContext()->setContextProperty(QString::fromLatin1(name), platformObject.get());
+    engine.rootContext()->setContextProperty(QStringLiteral("settings"), &settings);
+    engine.rootContext()->setContextProperty(QStringLiteral("nowPlaying"), &player);
+    engine.rootContext()->setContextProperty(QStringLiteral("theme"), &theme);
+    QQmlComponent component(&engine);
+    component.setData(R"(import QtQuick
+        import MediaFlyouts
+        MediaFlyout {
+            property int presentations: 0
+            property bool cardLeftWindow: false
+            function present() { visible = true; presentations++ }
+            onMorphChanged: if(frameWidth > windowWidth || frameHeight > windowHeight) cardLeftWindow = true
+        })", QUrl::fromLocalFile(QStringLiteral(MEDIAFLYOUTS_SOURCE_DIR "/tests/MediaTest.qml")));
+    std::unique_ptr<QObject> flyout(component.create());
+    ASSERT_TRUE(flyout) << component.errorString().toStdString();
+    auto* window = qobject_cast<QQuickWindow*>(flyout.get());
+    ASSERT_TRUE(window);
+    auto* card = flyout->findChild<QQuickItem*>(QStringLiteral("card"));
+    auto* cover = flyout->findChild<QQuickItem*>(QStringLiteral("cover"));
+    ASSERT_TRUE(card);
+    ASSERT_TRUE(cover);
+    flyout->setProperty("anchorY", 1.0);
+    const auto morphing = [&flyout] { return flyout->property("morphing").toBool(); };
+    player.applyTrack({});
+    mf::TrackInfo track;
+    track.title = QStringLiteral("First");
+    track.sourceApp = QStringLiteral("Player.exe");
+    track.state = mf::PlaybackState::Playing;
+    player.applyTrack(track);
+    EXPECT_TRUE(flyout->property("showingNowPlaying").toBool());
+    EXPECT_EQ(flyout->property("height").toInt(), 64);
+    EXPECT_FALSE(morphing());
+    EXPECT_EQ(cover->width(), 36);
+    EXPECT_GT(cover->x(), 14);
+    ASSERT_TRUE(QTest::qWaitForWindowExposed(window));
+    player.seekDetected();
+    EXPECT_EQ(flyout->property("presentations").toInt(), 1);
+    track.state = mf::PlaybackState::Paused;
+    player.applyTrack(track);
+    EXPECT_FALSE(flyout->property("showingNowPlaying").toBool());
+    // The window takes both sizes at once. The card starts as the pill and keeps its bottom edge.
+    EXPECT_TRUE(morphing());
+    EXPECT_EQ(window->width(), 380);
+    EXPECT_GE(window->height(), 150);
+    EXPECT_EQ(card->height(), 48);
+    EXPECT_EQ(card->y() + card->height(), window->height() - 8);
+    ASSERT_TRUE(QTest::qWaitFor([&morphing] { return !morphing(); }, 2000));
+    EXPECT_EQ(flyout->property("morph").toDouble(), 1.0);
+    EXPECT_EQ(cover->x(), 14);
+    EXPECT_EQ(cover->width(), 76);
+    ASSERT_TRUE(QTest::qWaitFor([window] { return window->contentItem()->size() == QSizeF(window->size()); }, 2000));
+    auto* mediaDetails = flyout->findChild<QQuickItem*>(QStringLiteral("mediaDetails"));
+    ASSERT_TRUE(mediaDetails);
+    ASSERT_TRUE(QTest::qWaitFor([mediaDetails] { return mediaDetails->isVisible() && mediaDetails->height() > 0; }, 2000));
+    const auto detailsBounds = mediaDetails->mapRectToScene(mediaDetails->boundingRect());
+    EXPECT_GE(detailsBounds.top(), 22);
+    EXPECT_LE(detailsBounds.bottom(), window->height() - 22);
+    track.title = QStringLiteral("Second");
+    track.state = mf::PlaybackState::Playing;
+    player.applyTrack(track);
+    EXPECT_TRUE(flyout->property("showingNowPlaying").toBool());
+    EXPECT_TRUE(morphing());
+    EXPECT_GE(window->height(), 150);
+    ASSERT_TRUE(QTest::qWaitFor([window] { return window->height() == 64; }, 2000));
+    EXPECT_EQ(cover->width(), 36);
+    EXPECT_FALSE(flyout->property("cardLeftWindow").toBool());
+    settings.setMediaFlyoutOnPlayback(false);
+    player.trackUpdated();
+    EXPECT_TRUE(flyout->property("showingNowPlaying").toBool());
+    settings.setMediaFlyoutOnSeek(true);
+    player.seekDetected();
+    EXPECT_FALSE(flyout->property("showingNowPlaying").toBool());
+    settings.setMediaFlyoutAlwaysDisplay(true);
+    player.nextUpRequested();
+    EXPECT_FALSE(flyout->property("showingNowPlaying").toBool());
+    EXPECT_EQ(flyout->property("presentations").toInt(), 5);
+}
+
+TEST(QmlContractTest, ResizingFlyoutKeepsItsScreenEdge) {
+    const QString app = loadSource("Views/App.qml");
+    const int start = app.indexOf(QStringLiteral("function anchorFor(posIndex)"));
+    const int end = app.indexOf(QStringLiteral("function restack()"), start);
+    ASSERT_GE(start, 0);
+    ASSERT_GT(end, start);
+    QJSEngine js;
+    const QJSValue setup = js.evaluate(
+        QStringLiteral("var Qt = { point: function(x, y) { return [x, y]; } };") + app.mid(start, end - start));
+    ASSERT_FALSE(setup.isError()) << setup.toString().toStdString();
+    const QStringList anchors{QStringLiteral("0,0"), QStringLiteral("0.5,0"), QStringLiteral("1,0"),
+                               QStringLiteral("0,1"), QStringLiteral("0.5,1"), QStringLiteral("1,1"),
+                               QStringLiteral("0.5,1")};
+    for(int position = 0; position < anchors.size(); ++position)
+        EXPECT_EQ(js.evaluate(QStringLiteral("anchorFor(%1).join()").arg(position)).toString(), anchors[position]);
+    expectContains(app, QStringLiteral("f.anchorX = edge.x"));
+    expectContains(app, QStringLiteral("f.anchorY = edge.y"));
+
+    mftest::clearUserSettings();
+    Settings settings;
+    settings.setReduceMotion(false);
+    SourceUrls sourceUrls;
+    QQmlEngine engine;
+    engine.addUrlInterceptor(&sourceUrls);
+    engine.addImportPath(QStringLiteral(MEDIAFLYOUTS_QML_IMPORT_DIR));
+    engine.rootContext()->setContextProperty(QStringLiteral("settings"), &settings);
+    QQmlComponent component(&engine);
+    component.setData(R"(import QtQuick
+        import MediaFlyouts
+        FlyoutBase {
+            width: 100
+            height: 100
+            snapOnResize: true
+            function move(height, top) {
+                base.height = height
+                placeAt(10, top)
+                positioned = true
+                return y
+            }
+            id: base
+        })", QUrl::fromLocalFile(QStringLiteral(MEDIAFLYOUTS_SOURCE_DIR "/tests/BaseTest.qml")));
+    std::unique_ptr<QObject> flyout(component.create());
+    ASSERT_TRUE(flyout) << component.errorString().toStdString();
+    const auto move = [&flyout](int height, int top) {
+        QVariant y;
+        QMetaObject::invokeMethod(flyout.get(), "move", Q_RETURN_ARG(QVariant, y), Q_ARG(QVariant, height),
+                                  Q_ARG(QVariant, top));
+        return y.toInt();
+    };
+    EXPECT_EQ(move(100, 500), 500);
+    // Same size: the stack moved it, so it slides.
+    EXPECT_NE(move(100, 300), 300);
+    // Own resize: no slide, the anchored edge must not move.
+    EXPECT_EQ(move(200, 200), 200);
 }
 
 TEST(QmlContractTest, SharedClickAndTransportComponentsReplaceInlineControls) {
@@ -249,7 +408,7 @@ TEST(QmlContractTest, RegistersAndStacksThePeripheralFlyout) {
     const QString source = loadSource("Views/App.qml");
 
     expectContains(source, QStringLiteral("property PeripheralFlyout peripheralFlyout"));
-    expectContains(source, QStringLiteral("flyoutStack: [flyout, volumeFlyout, lockKeysFlyout, nextUpFlyout, peripheralFlyout, chargerFlyout]"));
+    expectContains(source, QStringLiteral("flyoutStack: [flyout, volumeFlyout, lockKeysFlyout, peripheralFlyout, chargerFlyout]"));
     expectContains(source, QStringLiteral("settings.peripheralFlyoutPosition"));
     expectContains(source, QStringLiteral("settings.peripheralFlyoutMonitor"));
 }
@@ -838,7 +997,6 @@ TEST(QmlContractTest, FlyoutsGateOnPlatformCapabilities) {
         {"Views/VolumeFlyout.qml", "capabilities.audioAvailable"},
         {"Views/MediaFlyout.qml", "capabilities.mediaSessionAvailable"},
         {"Views/LockKeysFlyout.qml", "capabilities.lockKeysAvailable"},
-        {"Views/NowPlayingFlyout.qml", "capabilities.mediaSessionAvailable"},
     };
     for(const auto& c : cases) {
         const QString source = loadSource(c.path);
@@ -873,7 +1031,7 @@ TEST(QmlContractTest, FlyoutBaseOwnsSharedWindowChromeAndTiming) {
 
 TEST(QmlContractTest, FlyoutsDeriveFromFlyoutBaseWithoutDuplicatingChrome) {
     for(const char* path : {"Views/MediaFlyout.qml", "Views/VolumeFlyout.qml", "Views/LockKeysFlyout.qml",
-                            "Views/NowPlayingFlyout.qml", "Views/PeripheralFlyout.qml"}) {
+                            "Views/PeripheralFlyout.qml"}) {
         const QString source = loadSource(path);
         expectContains(source, QStringLiteral("FlyoutBase {"));
         EXPECT_FALSE(source.contains(QStringLiteral("flags: Qt.FramelessWindowHint")))
@@ -1189,7 +1347,7 @@ TEST(QmlContractTest, FlyoutBaseFlingsTheWindowOnSwipe) {
     const int fade = base.indexOf(QStringLiteral("id: fadeOut"));
     EXPECT_GT(base.indexOf(QStringLiteral("base.resetSwipe()"), fade), fade);
     for(const char* path : {"Views/MediaFlyout.qml", "Views/VolumeFlyout.qml", "Views/LockKeysFlyout.qml",
-                            "Views/NowPlayingFlyout.qml", "Views/PeripheralFlyout.qml", "Views/ChargerFlyout.qml"}) {
+                            "Views/PeripheralFlyout.qml", "Views/ChargerFlyout.qml"}) {
         EXPECT_FALSE(loadSource(path).contains(QStringLiteral("swipe."))) << path;
     }
 }
@@ -1208,7 +1366,7 @@ TEST(QmlContractTest, DashboardExposesSwipeDismissSetting) {
 }
 
 TEST(QmlContractTest, FlyoutsUsePeekAreaInsteadOfInlineHoverHandling) {
-    for(const char* path : {"Views/MediaFlyout.qml", "Views/VolumeFlyout.qml", "Views/NowPlayingFlyout.qml",
+    for(const char* path : {"Views/MediaFlyout.qml", "Views/VolumeFlyout.qml",
                             "Views/PeripheralFlyout.qml", "Views/ChargerFlyout.qml"}) {
         const QString source = loadSource(path);
         expectContains(source, QStringLiteral("PeekArea {"));
@@ -1221,7 +1379,7 @@ TEST(QmlContractTest, FlyoutsUsePeekAreaInsteadOfInlineHoverHandling) {
 TEST(QmlContractTest, AllFlyoutsRestackOnSizeChange) {
     const QString app = loadSource("Views/App.qml");
     for(const char* name : {"MediaFlyout flyout", "VolumeFlyout volumeFlyout", "LockKeysFlyout lockKeysFlyout",
-                            "NowPlayingFlyout nextUpFlyout", "PeripheralFlyout peripheralFlyout",
+                            "PeripheralFlyout peripheralFlyout",
                             "ChargerFlyout chargerFlyout"}) {
         const int start = app.indexOf(QString::fromLatin1(name));
         ASSERT_GT(start, 0) << name;

@@ -104,6 +104,27 @@ TEST(NowPlayingTest, PlayPauseStateChangeRaisesTrackUpdated) {
     EXPECT_EQ(trackUpdated.count(), 1);
 }
 
+TEST(NowPlayingTest, TimelineDistinguishesSeeksFromProgressAtThePlayersRate) {
+    NowPlaying np;
+    auto track = makeTrack(QStringLiteral("Song"), QStringLiteral("Band"));
+    track.playbackRate = 2.0;
+    track.timelineUpdatedMs = 100;
+    QSignalSpy seeks(&np, &NowPlaying::seekDetected);
+    np.applyTrack(track);
+    track.timelineUpdatedMs += 5000;
+    track.positionMs += 10000;
+    np.applyTrack(track);
+    EXPECT_EQ(seeks.count(), 0);
+    track.positionMs -= 6000;
+    np.applyTrack(track);
+    np.applyTrack(track);
+    EXPECT_EQ(seeks.count(), 1);
+    track.title = QStringLiteral("New song");
+    track.positionMs = 0;
+    np.applyTrack(track);
+    EXPECT_EQ(seeks.count(), 1);
+}
+
 TEST(NowPlayingTest, StoppingRaisesTrackUpdatedNotNextUp) {
     NowPlaying np;
     np.applyTrack(makeTrack(QStringLiteral("Song"), QStringLiteral("Band")));

@@ -440,6 +440,8 @@ winrt::fire_and_forget WinMediaProvider::refresh(Session session, int attempt) {
         }
 
         auto controls = info.Controls();
+        if(auto rate = info.PlaybackRate())
+            track.playbackRate = rate.Value();
         track.canSeek = controls.IsPlaybackPositionEnabled();
         track.canRepeat = controls.IsRepeatEnabled();
         track.canShuffle = controls.IsShuffleEnabled();
@@ -461,6 +463,8 @@ winrt::fire_and_forget WinMediaProvider::refresh(Session session, int attempt) {
             std::chrono::duration_cast<std::chrono::milliseconds>(timeline.EndTime() - timeline.StartTime()).count();
         track.positionMs =
             std::chrono::duration_cast<std::chrono::milliseconds>(timeline.Position() - timeline.StartTime()).count();
+        track.timelineUpdatedMs =
+            std::chrono::duration_cast<std::chrono::milliseconds>(timeline.LastUpdatedTime().time_since_epoch()).count();
     } catch(...) {
     }
 

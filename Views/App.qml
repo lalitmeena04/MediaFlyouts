@@ -19,11 +19,6 @@ QtObject {
         onHeightChanged: app.restack()
         onWidthChanged: app.restack()
     }
-    property NowPlayingFlyout nextUpFlyout: NowPlayingFlyout {
-        onVisibleChanged: app.restack()
-        onHeightChanged: app.restack()
-        onWidthChanged: app.restack()
-    }
     property PeripheralFlyout peripheralFlyout: PeripheralFlyout {
         onVisibleChanged: app.restack()
         onHeightChanged: app.restack()
@@ -80,7 +75,7 @@ QtObject {
         }
     }
 
-    readonly property var flyoutStack: [flyout, volumeFlyout, lockKeysFlyout, nextUpFlyout, peripheralFlyout, chargerFlyout]
+    readonly property var flyoutStack: [flyout, volumeFlyout, lockKeysFlyout, peripheralFlyout, chargerFlyout]
 
     function positionIndexFor(f) {
         if(f === volumeFlyout)
@@ -101,6 +96,13 @@ QtObject {
         return settings.flyoutMonitor
     }
 
+    // Edge a flyout keeps when it resizes. 0 = left or top, 0.5 = center, 1 = right or bottom.
+    function anchorFor(posIndex) {
+        if(posIndex === 6)
+            return Qt.point(0.5, 1)
+        return Qt.point((posIndex % 3) / 2, posIndex <= 2 ? 0 : 1)
+    }
+
     function restack() {
         var gap = 10
         var used = ({})
@@ -118,6 +120,9 @@ QtObject {
             var cumulative = used[key] || 0
             var aboveWidget = posIndex === 6 // Dock above taskbar widget.
             var topAligned = posIndex <= 2 // 0..2 are the top positions
+            var edge = anchorFor(posIndex)
+            f.anchorX = edge.x
+            f.anchorY = edge.y
 
             if(aboveWidget) {
                 var anchor = taskbar.widgetPosition(settings.taskbarWidgetMonitor, settings.taskbarWidgetSide,

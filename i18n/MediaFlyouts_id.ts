@@ -202,6 +202,14 @@ Tidak tersedia: %1</translation>
         <translation>Info aplikasi, pembaruan, dan laporan kesalahan.</translation>
     </message>
     <message>
+        <source>Show controls on play, pause or skip</source>
+        <translation>Tampilkan kontrol saat memutar, menjeda, atau melewati trek</translation>
+    </message>
+    <message>
+        <source>Show controls after seeking</source>
+        <translation>Tampilkan kontrol setelah mengubah posisi pemutaran</translation>
+    </message>
+    <message>
         <source>Seekbar</source>
         <translation>Bilah pencarian</translation>
     </message>

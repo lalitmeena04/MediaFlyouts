@@ -113,8 +113,11 @@ Toggling Caps / Num / Scroll / Insert shows a brief indicator. Enable or disable
 each key, the duration, and the bold style in Settings.
 
 ### Now Playing
-When a track auto-advances, a compact flyout shows what started playing. Choose
-the **card** or **compact pill** style in Settings.
+When a track auto-advances, the media flyout switches to **Now Playing** in your
+chosen **card** or **compact pill** style. Play, pause or manually skip to switch
+the same window back to controls. Under **Media Flyout**, you can turn off either
+trigger or opt in to showing controls after a detected seek. Seeking is silent
+by default. **Always display** keeps the controls visible across track changes.
 
 ## Taskbar widget
 

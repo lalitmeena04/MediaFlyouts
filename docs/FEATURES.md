@@ -37,7 +37,8 @@ visualizer. This document describes the features that ship in the app.
 
 ## Now Playing flyout
 
-- Pops when the track changes so it reflects the newly started track.
+- Shares one window with the media controls. Automatic track changes show Now
+  Playing; playback activity brings back the controls. Seek alerts are opt-in.
 - Two user-selectable styles: a "now playing" card or a compact "Now Playing:" pill.
 - Sizes itself to the track text; configurable stay duration.
 

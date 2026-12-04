@@ -1075,6 +1075,18 @@ Window {
 
                             SettingRow {
                                 width: parent.width
+                                label: qsTr("Show controls on play, pause or skip")
+                                value: settings.mediaFlyoutOnPlayback
+                                onToggled: settings.mediaFlyoutOnPlayback = value
+                            }
+                            SettingRow {
+                                width: parent.width
+                                label: qsTr("Show controls after seeking")
+                                value: settings.mediaFlyoutOnSeek
+                                onToggled: settings.mediaFlyoutOnSeek = value
+                            }
+                            SettingRow {
+                                width: parent.width
                                 label: qsTr("Seekbar")
                                 description: qsTr("Show the progress bar and elapsed / total time.")
                                 value: settings.seekbarEnabled

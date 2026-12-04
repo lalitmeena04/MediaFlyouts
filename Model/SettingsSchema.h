@@ -2,6 +2,8 @@
 
 #define MF_BOOL_SETTINGS(X) \
     X(mediaFlyoutEnabled, setMediaFlyoutEnabled, true) \
+    X(mediaFlyoutOnPlayback, setMediaFlyoutOnPlayback, true) \
+    X(mediaFlyoutOnSeek, setMediaFlyoutOnSeek, false) \
     X(seekbarEnabled, setSeekbarEnabled, true) \
     X(seekbarInteractive, setSeekbarInteractive, true) \
     X(mediaFlyoutAlwaysDisplay, setMediaFlyoutAlwaysDisplay, false) \

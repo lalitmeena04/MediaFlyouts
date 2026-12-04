@@ -11,6 +11,8 @@
 class Settings : public QObject {
         Q_OBJECT
         Q_PROPERTY(bool mediaFlyoutEnabled READ mediaFlyoutEnabled WRITE setMediaFlyoutEnabled NOTIFY changed)
+        Q_PROPERTY(bool mediaFlyoutOnPlayback READ mediaFlyoutOnPlayback WRITE setMediaFlyoutOnPlayback NOTIFY changed)
+        Q_PROPERTY(bool mediaFlyoutOnSeek READ mediaFlyoutOnSeek WRITE setMediaFlyoutOnSeek NOTIFY changed)
         Q_PROPERTY(bool seekbarEnabled READ seekbarEnabled WRITE setSeekbarEnabled NOTIFY changed)
         Q_PROPERTY(bool seekbarInteractive READ seekbarInteractive WRITE setSeekbarInteractive NOTIFY changed)
         Q_PROPERTY(bool mediaFlyoutAlwaysDisplay READ mediaFlyoutAlwaysDisplay WRITE setMediaFlyoutAlwaysDisplay NOTIFY

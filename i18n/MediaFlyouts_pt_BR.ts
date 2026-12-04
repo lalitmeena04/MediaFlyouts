@@ -202,6 +202,14 @@ Indisponível: %1</translation>
         <translation>Informações do app, atualizações e relatórios de erro.</translation>
     </message>
     <message>
+        <source>Show controls on play, pause or skip</source>
+        <translation>Mostrar controles ao reproduzir, pausar ou pular uma faixa</translation>
+    </message>
+    <message>
+        <source>Show controls after seeking</source>
+        <translation>Mostrar controles após alterar a posição de reprodução</translation>
+    </message>
+    <message>
         <source>Seekbar</source>
         <translation>Barra de progresso</translation>
     </message>

@@ -202,6 +202,14 @@ No disponible: %1</translation>
         <translation>Información de la aplicación, actualizaciones e informes de errores.</translation>
     </message>
     <message>
+        <source>Show controls on play, pause or skip</source>
+        <translation>Mostrar los controles al reproducir, pausar o saltar de pista</translation>
+    </message>
+    <message>
+        <source>Show controls after seeking</source>
+        <translation>Mostrar los controles al cambiar la posición de reproducción</translation>
+    </message>
+    <message>
         <source>Seekbar</source>
         <translation>Barra de progreso</translation>
     </message>

@@ -202,6 +202,14 @@ Unavailable: %1</source>
         <translation>ऐप जानकारी, अपडेट और त्रुटि रिपोर्ट।</translation>
     </message>
     <message>
+        <source>Show controls on play, pause or skip</source>
+        <translation>चलाने, रोकने या ट्रैक बदलने पर नियंत्रण दिखाएँ</translation>
+    </message>
+    <message>
+        <source>Show controls after seeking</source>
+        <translation>ट्रैक में आगे या पीछे जाने पर नियंत्रण दिखाएँ</translation>
+    </message>
+    <message>
         <source>Seekbar</source>
         <translation>सीकबार</translation>
     </message>
