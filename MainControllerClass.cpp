@@ -23,6 +23,7 @@
 #include "InstallSource.h"
 #include "Logging.h"
 #include "MonitorMapper.h"
+#include "MediaSourceRouter.h"
 #include "NowPlaying.h"
 #include "ProBuildConfig.h"
 #include "ProGate.h"
@@ -145,6 +146,19 @@ void MainControllerClass::buildCoreSubsystems() {
                      &NowPlaying::clearBrowserArtwork);
     QObject::connect(m_nowPlaying.get(), &NowPlaying::pauseAllBrowsersRequested, m_browserArtwork.get(),
                      &BrowserArtworkBridge::pauseAllBrowserTabs);
+    // Muted browser playback has no system media session. The router adds it as one more source.
+    m_mediaRouter = std::make_unique<MediaSourceRouter>();
+    m_mediaRouter->setBrowserController(m_browserArtwork.get());
+    m_nowPlaying->setController(m_mediaRouter.get());
+    QObject::connect(m_mediaRouter.get(), &MediaSourceRouter::trackChanged, m_nowPlaying.get(),
+                     &NowPlaying::applyTrack);
+    QObject::connect(m_mediaRouter.get(), &MediaSourceRouter::artChanged, m_nowPlaying.get(), &NowPlaying::applyArt);
+    QObject::connect(m_mediaRouter.get(), &MediaSourceRouter::sessionsChanged, m_nowPlaying.get(),
+                     &NowPlaying::noteSessionsChanged);
+    QObject::connect(m_browserArtwork.get(), &BrowserArtworkBridge::mediaChanged, m_mediaRouter.get(),
+                     &MediaSourceRouter::applyBrowserMedia);
+    QObject::connect(m_browserArtwork.get(), &BrowserArtworkBridge::mediaCleared, m_mediaRouter.get(),
+                     &MediaSourceRouter::clearBrowserMedia);
     m_browserArtwork->start();
     m_browserIntegration = std::make_unique<BrowserIntegration>();
     m_settings = std::make_unique<Settings>();
@@ -206,11 +220,13 @@ void MainControllerClass::buildPlatformSubsystems() {
     m_entitlement->setGateway(m_storeLicensing.get());
 
     m_provider = std::make_unique<WinMediaProvider>();
-    m_nowPlaying->setController(m_provider.get());
-    QObject::connect(m_provider.get(), &WinMediaProvider::trackChanged, m_nowPlaying.get(), &NowPlaying::applyTrack);
-    QObject::connect(m_provider.get(), &WinMediaProvider::artChanged, m_nowPlaying.get(), &NowPlaying::applyArt);
-    QObject::connect(m_provider.get(), &WinMediaProvider::sessionsChanged, m_nowPlaying.get(),
-                     &NowPlaying::noteSessionsChanged);
+    m_mediaRouter->setSystemController(m_provider.get());
+    QObject::connect(m_provider.get(), &WinMediaProvider::trackChanged, m_mediaRouter.get(),
+                     &MediaSourceRouter::applySystemTrack);
+    QObject::connect(m_provider.get(), &WinMediaProvider::artChanged, m_mediaRouter.get(),
+                     &MediaSourceRouter::applySystemArt);
+    QObject::connect(m_provider.get(), &WinMediaProvider::sessionsChanged, m_mediaRouter.get(),
+                     &MediaSourceRouter::sessionsChanged);
     m_provider->start();
     bindCapability(m_provider.get(), &Capabilities::setMediaSessionAvailable, m_capabilities.get());
 

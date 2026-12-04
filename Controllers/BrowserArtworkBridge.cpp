@@ -1,18 +1,39 @@
 #include "BrowserArtworkBridge.h"
 
 #include <QBuffer>
+#include <QDateTime>
 #include <QImageReader>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLocalSocket>
 #include <QTimer>
 
+#include "BrowserArtwork.h"
 #include "Logging.h"
 
 namespace {
 constexpr int kMaxMessageBytes = 128 * 1024;
 constexpr int kMaxImageDimension = 512;
 constexpr int kClientTimeoutMs = 90000;
+constexpr double kMaxMediaSeconds = 1000000.0;
+
+// False for data that is not a small valid image. Empty text is valid and gives no image.
+bool decodeImage(const QString& encoded, QImage& image) {
+    if(encoded.isEmpty())
+        return true;
+    const auto bytes = QByteArray::fromBase64Encoding(encoded.toLatin1(), QByteArray::AbortOnBase64DecodingErrors);
+    if(!bytes)
+        return false;
+    QBuffer buffer;
+    buffer.setData(bytes.decoded);
+    buffer.open(QIODevice::ReadOnly);
+    QImageReader reader(&buffer);
+    const QSize size = reader.size();
+    if(!size.isValid() || size.width() > kMaxImageDimension || size.height() > kMaxImageDimension)
+        return false;
+    image = reader.read();
+    return !image.isNull();
+}
 }
 
 BrowserArtworkBridge::BrowserArtworkBridge(QObject* parent) : QObject(parent) {
@@ -58,6 +79,8 @@ void BrowserArtworkBridge::acceptConnections() {
             readMessages(socket);
         });
         connect(socket, &QLocalSocket::disconnected, this, [this, socket] {
+            if(socket == m_mediaSocket)
+                clearMedia();
             const QString browser = socket->property("browser").toString();
             if(m_clients.contains(browser)) {
                 m_clients[browser].remove(socket);
@@ -111,22 +134,14 @@ bool BrowserArtworkBridge::handleMessage(QLocalSocket* socket, const QByteArray&
         return false;
 
     QImage image;
-    const QString encoded = object.value(QStringLiteral("icon")).toString();
-    if(!encoded.isEmpty()) {
-        const auto bytes = QByteArray::fromBase64Encoding(encoded.toLatin1(), QByteArray::AbortOnBase64DecodingErrors);
-        if(!bytes)
-            return false;
-        QBuffer buffer;
-        buffer.setData(bytes.decoded);
-        buffer.open(QIODevice::ReadOnly);
-        QImageReader reader(&buffer);
-        const QSize size = reader.size();
-        if(!size.isValid() || size.width() > kMaxImageDimension || size.height() > kMaxImageDimension)
-            return false;
-        image = reader.read();
-        if(image.isNull())
-            return false;
-    }
+    if(!decodeImage(object.value(QStringLiteral("icon")).toString(), image))
+        return false;
+    bool hasMedia = false;
+    mf::TrackInfo mediaTrack;
+    QString mediaArtEncoded;
+    QImage mediaArt;
+    if(!parseMedia(object.value(QStringLiteral("media")), browser, hasMedia, mediaTrack, mediaArtEncoded, mediaArt))
+        return false;
     socket->setProperty("browser", browser);
     m_clients[browser].insert(socket);
     TRC_DEBUG("browser artwork: browser={} audible={} image={} clients={}", browser.toStdString(), count,
@@ -135,7 +150,96 @@ bool BrowserArtworkBridge::handleMessage(QLocalSocket* socket, const QByteArray&
         emit artworkReceived(browser, title, count, image);
     else
         emit browserDisconnected(browser);
+
+    if(hasMedia) {
+        if(m_mediaSocket != socket)
+            TRC_DEBUG("browser media: muted playback reported by {}", browser.toStdString());
+        m_mediaSocket = socket;
+        m_mediaArtEncoded = mediaArtEncoded;
+        m_mediaArt = mediaArt;
+        emit mediaChanged(mediaTrack, m_mediaArt);
+    } else if(socket == m_mediaSocket) {
+        clearMedia();
+    }
     return true;
+}
+
+bool BrowserArtworkBridge::parseMedia(const QJsonValue& value, const QString& browser, bool& present,
+                                      mf::TrackInfo& track, QString& encodedArt, QImage& art) const {
+    present = false;
+    if(value.isUndefined() || value.isNull())
+        return true;
+    if(!value.isObject())
+        return false;
+    const QJsonObject media = value.toObject();
+    mf::BrowserMediaSample sample;
+    sample.title = media.value(QStringLiteral("title")).toString();
+    sample.artist = media.value(QStringLiteral("artist")).toString();
+    sample.album = media.value(QStringLiteral("album")).toString();
+    sample.playing = media.value(QStringLiteral("playing")).toBool();
+    sample.positionSeconds = media.value(QStringLiteral("position")).toDouble();
+    sample.durationSeconds = media.value(QStringLiteral("duration")).toDouble();
+    sample.rate = media.value(QStringLiteral("rate")).toDouble(1.0);
+    sample.sampledAtMs = static_cast<qint64>(media.value(QStringLiteral("sampledAt")).toDouble());
+    if(sample.title.size() > 2048 || sample.artist.size() > 1024 || sample.album.size() > 1024)
+        return false;
+    if(!(sample.positionSeconds >= 0 && sample.positionSeconds <= kMaxMediaSeconds) ||
+       !(sample.durationSeconds >= 0 && sample.durationSeconds <= kMaxMediaSeconds) ||
+       !(sample.rate > 0 && sample.rate <= 16))
+        return false;
+
+    encodedArt = media.value(QStringLiteral("art")).toString();
+    if(encodedArt == m_mediaArtEncoded)
+        art = m_mediaArt;
+    else if(!decodeImage(encodedArt, art))
+        return false;
+
+    // Nothing to show without a title or artist.
+    present = !sample.title.isEmpty() || !sample.artist.isEmpty();
+    track = mf::browserMediaTrack(browser, sample, QDateTime::currentMSecsSinceEpoch());
+    return true;
+}
+
+void BrowserArtworkBridge::clearMedia() {
+    TRC_DEBUG("browser media: muted playback ended");
+    m_mediaSocket = nullptr;
+    m_mediaArtEncoded.clear();
+    m_mediaArt = QImage();
+    emit mediaCleared();
+}
+
+void BrowserArtworkBridge::sendMediaCommand(const QString& action, double positionSeconds) {
+    if(!m_mediaSocket || m_mediaSocket->state() != QLocalSocket::ConnectedState) {
+        TRC_DEBUG("browser media: no muted playback for command {}", action.toStdString());
+        return;
+    }
+    QJsonObject command{{QStringLiteral("command"), QStringLiteral("media")}, {QStringLiteral("action"), action}};
+    if(positionSeconds >= 0)
+        command.insert(QStringLiteral("position"), positionSeconds);
+    if(m_mediaSocket->write(QJsonDocument(command).toJson(QJsonDocument::Compact) + '\n') < 0)
+        TRC_WARN("browser media: could not send command {}", action.toStdString());
+    else
+        TRC_DEBUG("browser media: sent command {}", action.toStdString());
+}
+
+void BrowserArtworkBridge::play() {
+    sendMediaCommand(QStringLiteral("play"));
+}
+
+void BrowserArtworkBridge::pause() {
+    sendMediaCommand(QStringLiteral("pause"));
+}
+
+void BrowserArtworkBridge::next() {
+    sendMediaCommand(QStringLiteral("next"));
+}
+
+void BrowserArtworkBridge::previous() {
+    sendMediaCommand(QStringLiteral("previous"));
+}
+
+void BrowserArtworkBridge::seek(qint64 positionMs) {
+    sendMediaCommand(QStringLiteral("seek"), qMax<qint64>(0, positionMs) / 1000.0);
 }
 
 BrowserArtworkBridge::~BrowserArtworkBridge() {

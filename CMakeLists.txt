@@ -235,6 +235,8 @@ qt_add_executable(MediaFlyouts WIN32
     Controllers/NowPlaying.h
     Controllers/BrowserArtworkBridge.cpp
     Controllers/BrowserArtworkBridge.h
+    Controllers/MediaSourceRouter.cpp
+    Controllers/MediaSourceRouter.h
     Controllers/BrowserArtworkImage.cpp
     Controllers/BrowserArtworkImage.h
     Controllers/BrowserIntegration.cpp
@@ -296,7 +298,9 @@ if(WIN32)
     target_link_libraries(MediaFlyoutsBrowserHost PRIVATE Qt6::Core Qt6::Network)
     set_target_properties(MediaFlyoutsBrowserHost PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/bin)
     foreach(browser chromium firefox)
-        configure_file(browser-extension/background.js ${CMAKE_SOURCE_DIR}/bin/browser-extensions/${browser}/background.js COPYONLY)
+        foreach(script background media-hooks media-probe)
+            configure_file(browser-extension/${script}.js ${CMAKE_SOURCE_DIR}/bin/browser-extensions/${browser}/${script}.js COPYONLY)
+        endforeach()
         configure_file(browser-extension/manifest.${browser}.json ${CMAKE_SOURCE_DIR}/bin/browser-extensions/${browser}/manifest.json COPYONLY)
         foreach(size 16 32 48 96 128)
             configure_file(browser-extension/icons/icon-${size}.png ${CMAKE_SOURCE_DIR}/bin/browser-extensions/${browser}/icons/icon-${size}.png COPYONLY)

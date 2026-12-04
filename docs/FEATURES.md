@@ -71,6 +71,9 @@ visualizer. This document describes the features that ship in the app.
   "Play all" whenever every source is paused, and resumes them.
 - Optional browser extension that supplies a browser tab's website icon when
   its media session has no album art.
+- With the extension, playback that is muted in the browser is shown and can
+  be controlled too. Browsers give Windows no media session for it, so it
+  would otherwise be invisible. It appears as one more switchable source.
 
 ## Peripheral battery
 
