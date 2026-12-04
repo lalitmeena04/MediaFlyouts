@@ -352,6 +352,7 @@ void WinMediaProvider::cancelPauseSweep() {
 }
 
 void WinMediaProvider::hookSession(Session session) {
+    quint64 epoch = 0;
     {
         std::lock_guard<std::mutex> lock(m_mutex);
         if(m_session) {
@@ -369,21 +370,30 @@ void WinMediaProvider::hookSession(Session session) {
             m_timelineToken = {};
         }
         m_session = session;
+        epoch = m_epoch.advance();
     }
 
     if(!session) {
-        publishNoSession();
+        TRC_DEBUG("media: no session left (epoch {})", epoch);
+        publishNoSession(epoch);
         return;
     }
 
-    m_mediaPropsToken = session.MediaPropertiesChanged([this](Session s, auto&&) { queueRefresh(s); });
-    m_playbackToken = session.PlaybackInfoChanged([this](Session s, auto&&) { queueRefresh(s); });
-    m_timelineToken = session.TimelinePropertiesChanged([this](Session s, auto&&) { queueRefresh(s); });
+    std::string appId;
+    try {
+        appId = winrt::to_string(session.SourceAppUserModelId());
+    } catch(...) {
+    }
+    TRC_DEBUG("media: hooked session app={} (epoch {})", appId, epoch);
 
-    refresh(session);
+    m_mediaPropsToken = session.MediaPropertiesChanged([this, epoch](Session s, auto&&) { queueRefresh(s, epoch); });
+    m_playbackToken = session.PlaybackInfoChanged([this, epoch](Session s, auto&&) { queueRefresh(s, epoch); });
+    m_timelineToken = session.TimelinePropertiesChanged([this, epoch](Session s, auto&&) { queueRefresh(s, epoch); });
+
+    refresh(session, epoch);
 }
 
-void WinMediaProvider::publishNoSession() {
+void WinMediaProvider::publishNoSession(quint64 epoch) {
     {
         std::lock_guard<std::mutex> lock(m_lastMutex);
         m_lastTrack = mf::TrackInfo();
@@ -391,19 +401,21 @@ void WinMediaProvider::publishNoSession() {
     }
     QMetaObject::invokeMethod(
         this,
-        [this] {
+        [this, epoch] {
+            if(!m_epoch.isCurrent(epoch))
+                return;
             emit trackChanged(mf::TrackInfo());
             emit artChanged(QImage());
         },
         Qt::QueuedConnection);
 }
 
-void WinMediaProvider::queueRefresh(Session session) {
-    QMetaObject::invokeMethod(this, [this, session] { refresh(session); }, Qt::QueuedConnection);
+void WinMediaProvider::queueRefresh(Session session, quint64 epoch) {
+    QMetaObject::invokeMethod(this, [this, session, epoch] { refresh(session, epoch); }, Qt::QueuedConnection);
 }
 
-winrt::fire_and_forget WinMediaProvider::refresh(Session session, int attempt) {
-    if(!session)
+winrt::fire_and_forget WinMediaProvider::refresh(Session session, quint64 epoch, int attempt) {
+    if(!session || !m_epoch.isCurrent(epoch))
         co_return;
 
     mf::TrackInfo track;
@@ -440,6 +452,8 @@ winrt::fire_and_forget WinMediaProvider::refresh(Session session, int attempt) {
         }
 
         auto controls = info.Controls();
+        if(auto rate = info.PlaybackRate())
+            track.playbackRate = rate.Value();
         track.canSeek = controls.IsPlaybackPositionEnabled();
         track.canRepeat = controls.IsRepeatEnabled();
         track.canShuffle = controls.IsShuffleEnabled();
@@ -461,6 +475,8 @@ winrt::fire_and_forget WinMediaProvider::refresh(Session session, int attempt) {
             std::chrono::duration_cast<std::chrono::milliseconds>(timeline.EndTime() - timeline.StartTime()).count();
         track.positionMs =
             std::chrono::duration_cast<std::chrono::milliseconds>(timeline.Position() - timeline.StartTime()).count();
+        track.timelineUpdatedMs =
+            std::chrono::duration_cast<std::chrono::milliseconds>(timeline.LastUpdatedTime().time_since_epoch()).count();
     } catch(...) {
     }
 
@@ -501,6 +517,12 @@ winrt::fire_and_forget WinMediaProvider::refresh(Session session, int attempt) {
     // Streaming apps can report empty metadata during buffering. Keep the last good one.
     {
         std::lock_guard<std::mutex> lock(m_lastMutex);
+        // The session closed or changed while this refresh ran. Its result
+        // must not replace the newer state.
+        if(!m_epoch.isCurrent(epoch)) {
+            TRC_DEBUG("media: dropped stale refresh app={} (epoch {})", track.sourceApp.toStdString(), epoch);
+            co_return;
+        }
         const bool lastHadMeta =
             !(m_lastTrack.title.isEmpty() && m_lastTrack.artist.isEmpty() && m_lastTrack.album.isEmpty());
         if(freshEmpty && active && lastHadMeta && !track.sourceApp.isEmpty() &&
@@ -524,7 +546,9 @@ winrt::fire_and_forget WinMediaProvider::refresh(Session session, int attempt) {
 
     QMetaObject::invokeMethod(
         this,
-        [this, track, art] {
+        [this, track, art, epoch] {
+            if(!m_epoch.isCurrent(epoch))
+                return;
             emit trackChanged(track);
             emit artChanged(art);
         },
@@ -533,15 +557,7 @@ winrt::fire_and_forget WinMediaProvider::refresh(Session session, int attempt) {
     // Some apps send metadata after playback starts. Re-poll a few times.
     if(freshEmpty && active && attempt < 3) {
         co_await winrt::resume_after(std::chrono::milliseconds(500));
-        QString stillApp;
-        if(const Session cur = currentSession()) {
-            try {
-                stillApp = QString::fromWCharArray(cur.SourceAppUserModelId().c_str());
-            } catch(...) {
-            }
-        }
-        if(!track.sourceApp.isEmpty() && stillApp == track.sourceApp)
-            refresh(session, attempt + 1);
+        refresh(session, epoch, attempt + 1);
     }
 }
 

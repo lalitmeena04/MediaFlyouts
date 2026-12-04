@@ -90,11 +90,10 @@ Item {
             size: 13
             color: row.renamed ? theme.accent : theme.textSecondary
         }
-        MouseArea {
+        ClickArea {
             id: renameMouse
             anchors.fill: parent
             hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
             onClicked: {
                 if(row.editing) {
                     row.commit(nameField.text)

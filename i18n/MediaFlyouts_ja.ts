@@ -202,6 +202,14 @@ Unavailable: %1</source>
         <translation>アプリ情報、更新、エラーレポート。</translation>
     </message>
     <message>
+        <source>Show controls on play, pause or skip</source>
+        <translation>再生、一時停止、スキップ時に操作ボタンを表示</translation>
+    </message>
+    <message>
+        <source>Show controls after seeking</source>
+        <translation>再生位置の変更後に操作ボタンを表示</translation>
+    </message>
+    <message>
         <source>Seekbar</source>
         <translation>シークバー</translation>
     </message>

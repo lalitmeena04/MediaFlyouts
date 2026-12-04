@@ -6,9 +6,13 @@
 #include <QUrl>
 #include <QVariantMap>
 
+#include "SettingsSchema.h"
+
 class Settings : public QObject {
         Q_OBJECT
         Q_PROPERTY(bool mediaFlyoutEnabled READ mediaFlyoutEnabled WRITE setMediaFlyoutEnabled NOTIFY changed)
+        Q_PROPERTY(bool mediaFlyoutOnPlayback READ mediaFlyoutOnPlayback WRITE setMediaFlyoutOnPlayback NOTIFY changed)
+        Q_PROPERTY(bool mediaFlyoutOnSeek READ mediaFlyoutOnSeek WRITE setMediaFlyoutOnSeek NOTIFY changed)
         Q_PROPERTY(bool seekbarEnabled READ seekbarEnabled WRITE setSeekbarEnabled NOTIFY changed)
         Q_PROPERTY(bool seekbarInteractive READ seekbarInteractive WRITE setSeekbarInteractive NOTIFY changed)
         Q_PROPERTY(bool mediaFlyoutAlwaysDisplay READ mediaFlyoutAlwaysDisplay WRITE setMediaFlyoutAlwaysDisplay NOTIFY
@@ -143,36 +147,24 @@ class Settings : public QObject {
         Q_INVOKABLE void resetToDefaults();
         Q_INVOKABLE QString configDir() const;
 
-        bool mediaFlyoutEnabled() const;
-        bool seekbarEnabled() const;
-        bool seekbarInteractive() const;
-        bool mediaFlyoutAlwaysDisplay() const;
-        bool centerTitleArtist() const;
-        bool compactLayout() const;
-        bool playerInfoEnabled() const;
-        bool repeatEnabled() const;
-        bool shuffleEnabled() const;
-        bool volumeFlyoutEnabled() const;
-        bool volumeFlyoutMixerEnabled() const;
-        bool overrideNativeOsd() const;
-        bool lockKeysEnabled() const;
-        bool lockKeysCapsEnabled() const;
-        bool lockKeysNumEnabled() const;
-        bool lockKeysScrollEnabled() const;
-        bool lockKeysInsertEnabled() const;
-        bool lockKeysBoldUi() const;
-        int lockKeysDuration() const;
-        bool nextUpEnabled() const;
-        bool disableOnFullscreen() const;
-        bool flyoutSwipeDismissEnabled() const;
-        bool launchOnStartup() const;
-        bool trayIconHidden() const;
-        bool trayLeftClickShowsFlyout() const;
-        bool focusMode() const;
-        bool reduceMotion() const;
-        bool taskbarWidgetEnabled() const;
-        bool taskbarWidgetControlsEnabled() const;
+#define MF_DECLARE_BOOL_SETTING(name, setter, defaultValue) \
+        bool name() const; \
+        void setter(bool value);
+        MF_BOOL_SETTINGS(MF_DECLARE_BOOL_SETTING)
+#undef MF_DECLARE_BOOL_SETTING
+
+#define MF_DECLARE_INT_SETTING(name, setter, defaultValue) \
+        int name() const; \
+        void setter(int value);
+        MF_INT_SETTINGS(MF_DECLARE_INT_SETTING)
+#undef MF_DECLARE_INT_SETTING
+
         int taskbarWidgetSize() const;
+        int taskbarWidgetSide() const;
+        int volumeFlyoutMonitor() const;
+        int peripheralFlyoutMonitor() const;
+        int chargerFlyoutMonitor() const;
+
         QString shortcutPlayPause() const;
         QString shortcutNext() const;
         QString shortcutToggleMute() const;
@@ -180,99 +172,20 @@ class Settings : public QObject {
         QString shortcutToggleWidget() const;
         QString shortcutTogglePeripheralsWidget() const;
         QString shortcutToggleFocusMode() const;
-        int flyoutPosition() const;
-        int flyoutMonitor() const;
-        bool flyoutMonitorOverrideEnabled() const;
-        int volumeFlyoutPosition() const;
-        int volumeFlyoutMonitor() const;
-        int flyoutDuration() const;
-        int flyoutAnimationSpeed() const;
         int flyoutAnimationMs() const;
-        int flyoutAnimationEasingStyle() const;
-        int volumeFlyoutDuration() const;
-        int nextUpDuration() const;
-        int nextUpStyle() const;
-        int taskbarWidgetOffset() const;
-        int taskbarWidgetSide() const;
-        int taskbarWidgetMonitor() const;
-        int taskbarWidgetLayout() const;
-        bool taskbarWidgetShowPauseOverlay() const;
-        bool taskbarWidgetScrollingEnabled() const;
-        bool taskbarWidgetAdaptiveColors() const;
-        bool taskbarWidgetPauseAllEnabled() const;
-        bool taskbarWidgetPlayAllEnabled() const;
-        bool taskbarVisualizerEnabled() const;
-        bool taskbarVisualizerCentered() const;
-        int visualizerStyle() const;
-        int proIconStyle() const;
-        bool peripheralsWidgetEnabled() const;
-        bool peripheralsWidgetWiredEnabled() const;
         QStringList peripheralsWidgetExcluded() const;
         Q_INVOKABLE bool peripheralSelected(const QString& name) const;
         Q_INVOKABLE void setPeripheralSelected(const QString& name, bool selected);
         QVariantMap peripheralNames() const;
         Q_INVOKABLE QString peripheralDisplayName(const QString& name) const;
         Q_INVOKABLE void setPeripheralDisplayName(const QString& name, const QString& custom);
-        bool batteryRingUseAccent() const;
-        bool peripheralFlyoutEnabled() const;
-        int peripheralFlyoutDuration() const;
-        int peripheralFlyoutPosition() const;
-        int peripheralFlyoutMonitor() const;
-        bool peripheralFlyoutOnConnect() const;
-        bool peripheralFlyoutOnDisconnect() const;
-        bool peripheralFlyoutOnLowBattery() const;
-        bool peripheralFlyoutOnCharging() const;
-        bool peripheralFlyoutOnWired() const;
-        bool peripheralLowBatteryToast() const;
-        bool chargerFlyoutEnabled() const;
-        bool chargerFlyoutOnPlug() const;
-        bool chargerFlyoutOnUnplug() const;
-        int chargerFlyoutDuration() const;
-        int chargerFlyoutPosition() const;
-        int chargerFlyoutMonitor() const;
-        bool onboardingCompleted() const;
-        bool accentFromArt() const;
-        bool accentFromArtAppWide() const;
-        int accentMode() const;
         QString customAccent() const;
-        int appTheme() const;
-        int filterMode() const;
         QStringList filterList() const;
-        bool autoCheckUpdates() const;
         QString skippedUpdateVersion() const;
         QString lastSeenVersion() const;
         QString language() const;
         Q_INVOKABLE bool playerAllowed(const QString& player) const;
 
-        void setMediaFlyoutEnabled(bool v);
-        void setSeekbarEnabled(bool v);
-        void setSeekbarInteractive(bool v);
-        void setMediaFlyoutAlwaysDisplay(bool v);
-        void setCenterTitleArtist(bool v);
-        void setCompactLayout(bool v);
-        void setPlayerInfoEnabled(bool v);
-        void setRepeatEnabled(bool v);
-        void setShuffleEnabled(bool v);
-        void setVolumeFlyoutEnabled(bool v);
-        void setVolumeFlyoutMixerEnabled(bool v);
-        void setOverrideNativeOsd(bool v);
-        void setLockKeysEnabled(bool v);
-        void setLockKeysCapsEnabled(bool v);
-        void setLockKeysNumEnabled(bool v);
-        void setLockKeysScrollEnabled(bool v);
-        void setLockKeysInsertEnabled(bool v);
-        void setLockKeysBoldUi(bool v);
-        void setLockKeysDuration(int v);
-        void setNextUpEnabled(bool v);
-        void setDisableOnFullscreen(bool v);
-        void setFlyoutSwipeDismissEnabled(bool v);
-        void setLaunchOnStartup(bool v);
-        void setTrayIconHidden(bool v);
-        void setTrayLeftClickShowsFlyout(bool v);
-        void setFocusMode(bool v);
-        void setReduceMotion(bool v);
-        void setTaskbarWidgetEnabled(bool v);
-        void setTaskbarWidgetControlsEnabled(bool v);
         void setTaskbarWidgetSize(int v);
         void setShortcutPlayPause(const QString& v);
         void setShortcutNext(const QString& v);
@@ -281,57 +194,11 @@ class Settings : public QObject {
         void setShortcutToggleWidget(const QString& v);
         void setShortcutTogglePeripheralsWidget(const QString& v);
         void setShortcutToggleFocusMode(const QString& v);
-        void setFlyoutPosition(int v);
-        void setFlyoutMonitor(int v);
-        void setFlyoutMonitorOverrideEnabled(bool v);
-        void setVolumeFlyoutPosition(int v);
         void setVolumeFlyoutMonitor(int v);
-        void setFlyoutDuration(int v);
-        void setFlyoutAnimationSpeed(int v);
-        void setFlyoutAnimationEasingStyle(int v);
-        void setVolumeFlyoutDuration(int v);
-        void setNextUpDuration(int v);
-        void setNextUpStyle(int v);
-        void setTaskbarWidgetOffset(int v);
         void setTaskbarWidgetSide(int v);
-        void setTaskbarWidgetMonitor(int v);
-        void setTaskbarWidgetLayout(int v);
-        void setTaskbarWidgetShowPauseOverlay(bool v);
-        void setTaskbarWidgetScrollingEnabled(bool v);
-        void setTaskbarWidgetAdaptiveColors(bool v);
-        void setTaskbarWidgetPauseAllEnabled(bool v);
-        void setTaskbarWidgetPlayAllEnabled(bool v);
-        void setTaskbarVisualizerEnabled(bool v);
-        void setTaskbarVisualizerCentered(bool v);
-        void setVisualizerStyle(int v);
-        void setProIconStyle(int v);
-        void setPeripheralsWidgetEnabled(bool v);
-        void setPeripheralsWidgetWiredEnabled(bool v);
-        void setBatteryRingUseAccent(bool v);
-        void setPeripheralFlyoutEnabled(bool v);
-        void setPeripheralFlyoutDuration(int v);
-        void setPeripheralFlyoutPosition(int v);
         void setPeripheralFlyoutMonitor(int v);
-        void setPeripheralFlyoutOnConnect(bool v);
-        void setPeripheralFlyoutOnDisconnect(bool v);
-        void setPeripheralFlyoutOnLowBattery(bool v);
-        void setPeripheralFlyoutOnCharging(bool v);
-        void setPeripheralFlyoutOnWired(bool v);
-        void setPeripheralLowBatteryToast(bool v);
-        void setChargerFlyoutEnabled(bool v);
-        void setChargerFlyoutOnPlug(bool v);
-        void setChargerFlyoutOnUnplug(bool v);
-        void setChargerFlyoutDuration(int v);
-        void setChargerFlyoutPosition(int v);
         void setChargerFlyoutMonitor(int v);
-        void setOnboardingCompleted(bool v);
-        void setAccentFromArt(bool v);
-        void setAccentFromArtAppWide(bool v);
-        void setAccentMode(int v);
         void setCustomAccent(const QString& v);
-        void setAppTheme(int v);
-        void setFilterMode(int v);
-        void setAutoCheckUpdates(bool v);
         void setSkippedUpdateVersion(const QString& v);
         void setLastSeenVersion(const QString& v);
         void setLanguage(const QString& v);
@@ -342,42 +209,26 @@ class Settings : public QObject {
         void changed();
 
     private:
-        void assign(const char* key, bool& field, bool v);
-        void assignInt(const char* key, int& field, int v);
+        template <typename T>
+        void assign(const char* key, T& field, const T& value);
         void assignString(const char* key, QString& field, const QString& v);
         void reload();
 
         QSettings m_store;
-        bool m_mediaFlyoutEnabled;
-        bool m_seekbarEnabled;
-        bool m_seekbarInteractive;
-        bool m_mediaFlyoutAlwaysDisplay;
-        bool m_centerTitleArtist;
-        bool m_compactLayout;
-        bool m_playerInfoEnabled;
-        bool m_repeatEnabled;
-        bool m_shuffleEnabled;
-        bool m_volumeFlyoutEnabled;
-        bool m_volumeFlyoutMixerEnabled;
-        bool m_overrideNativeOsd;
-        bool m_lockKeysEnabled;
-        bool m_lockKeysCapsEnabled;
-        bool m_lockKeysNumEnabled;
-        bool m_lockKeysScrollEnabled;
-        bool m_lockKeysInsertEnabled;
-        bool m_lockKeysBoldUi;
-        int m_lockKeysDuration;
-        bool m_nextUpEnabled;
-        bool m_disableOnFullscreen;
-        bool m_flyoutSwipeDismissEnabled;
-        bool m_launchOnStartup;
-        bool m_trayIconHidden;
-        bool m_trayLeftClickShowsFlyout;
-        bool m_focusMode;
-        bool m_reduceMotion;
-        bool m_taskbarWidgetEnabled;
-        bool m_taskbarWidgetControlsEnabled;
+#define MF_DECLARE_BOOL_MEMBER(name, setter, defaultValue) bool m_##name;
+        MF_BOOL_SETTINGS(MF_DECLARE_BOOL_MEMBER)
+#undef MF_DECLARE_BOOL_MEMBER
+
+#define MF_DECLARE_INT_MEMBER(name, setter, defaultValue) int m_##name;
+        MF_INT_SETTINGS(MF_DECLARE_INT_MEMBER)
+#undef MF_DECLARE_INT_MEMBER
+
         int m_taskbarWidgetSize;
+        int m_taskbarWidgetSide;
+        int m_volumeFlyoutMonitor;
+        int m_peripheralFlyoutMonitor;
+        int m_chargerFlyoutMonitor;
+
         QString m_shortcutPlayPause;
         QString m_shortcutNext;
         QString m_shortcutToggleMute;
@@ -385,60 +236,10 @@ class Settings : public QObject {
         QString m_shortcutToggleWidget;
         QString m_shortcutTogglePeripheralsWidget;
         QString m_shortcutToggleFocusMode;
-        int m_flyoutPosition;
-        int m_flyoutMonitor;
-        bool m_flyoutMonitorOverrideEnabled;
-        int m_volumeFlyoutPosition;
-        int m_volumeFlyoutMonitor;
-        int m_flyoutDuration;
-        int m_flyoutAnimationSpeed;
-        int m_flyoutAnimationEasingStyle;
-        int m_volumeFlyoutDuration;
-        int m_nextUpDuration;
-        int m_nextUpStyle;
-        int m_taskbarWidgetOffset;
-        int m_taskbarWidgetSide;
-        int m_taskbarWidgetMonitor;
-        int m_taskbarWidgetLayout;
-        bool m_taskbarWidgetShowPauseOverlay;
-        bool m_taskbarWidgetScrollingEnabled;
-        bool m_taskbarWidgetAdaptiveColors;
-        bool m_taskbarWidgetPauseAllEnabled;
-        bool m_taskbarWidgetPlayAllEnabled;
-        bool m_taskbarVisualizerEnabled;
-        bool m_taskbarVisualizerCentered;
-        int m_visualizerStyle;
-        int m_proIconStyle;
-        bool m_peripheralsWidgetEnabled;
-        bool m_peripheralsWidgetWiredEnabled;
         QStringList m_peripheralsWidgetExcluded;
         QVariantMap m_peripheralNames;
-        bool m_batteryRingUseAccent;
-        bool m_peripheralFlyoutEnabled;
-        int m_peripheralFlyoutDuration;
-        int m_peripheralFlyoutPosition;
-        int m_peripheralFlyoutMonitor;
-        bool m_peripheralFlyoutOnConnect;
-        bool m_peripheralFlyoutOnDisconnect;
-        bool m_peripheralFlyoutOnLowBattery;
-        bool m_peripheralFlyoutOnCharging;
-        bool m_peripheralFlyoutOnWired;
-        bool m_peripheralLowBatteryToast;
-        bool m_chargerFlyoutEnabled;
-        bool m_chargerFlyoutOnPlug;
-        bool m_chargerFlyoutOnUnplug;
-        int m_chargerFlyoutDuration;
-        int m_chargerFlyoutPosition;
-        int m_chargerFlyoutMonitor;
-        bool m_onboardingCompleted;
-        bool m_accentFromArt;
-        bool m_accentFromArtAppWide;
-        int m_accentMode;
         QString m_customAccent;
-        int m_appTheme;
-        int m_filterMode;
         QStringList m_filterList;
-        bool m_autoCheckUpdates;
         QString m_skippedUpdateVersion;
         QString m_lastSeenVersion;
         QString m_language;

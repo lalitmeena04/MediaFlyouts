@@ -202,6 +202,14 @@ Nicht verfügbar: %1</translation>
         <translation>App-Info, Updates und Fehlerberichte.</translation>
     </message>
     <message>
+        <source>Show controls on play, pause or skip</source>
+        <translation>Steuerung bei Wiedergabe, Pause oder manuellem Titelwechsel anzeigen</translation>
+    </message>
+    <message>
+        <source>Show controls after seeking</source>
+        <translation>Steuerung nach einem Positionswechsel anzeigen</translation>
+    </message>
+    <message>
         <source>Seekbar</source>
         <translation>Fortschrittsleiste</translation>
     </message>

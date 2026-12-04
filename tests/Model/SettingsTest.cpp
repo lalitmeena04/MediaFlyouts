@@ -226,6 +226,46 @@ TEST_F(SettingsTest, EachToggleIsIndependent) {
     EXPECT_TRUE(s.overrideNativeOsd());
 }
 
+TEST_F(SettingsTest, SchemaBackedSettingsPersistAndReload) {
+    QVariantMap expected;
+    {
+        Settings first;
+#define CHANGE_BOOL_SETTING(name, setter, defaultValue) \
+    { \
+        const bool value = !first.name(); \
+        first.setter(value); \
+        expected.insert(QStringLiteral(#name), value); \
+    }
+        MF_BOOL_SETTINGS(CHANGE_BOOL_SETTING)
+#undef CHANGE_BOOL_SETTING
+
+#define CHANGE_INT_SETTING(name, setter, defaultValue) \
+    { \
+        const int value = first.name() + 1; \
+        first.setter(value); \
+        expected.insert(QStringLiteral(#name), value); \
+    }
+        MF_INT_SETTINGS(CHANGE_INT_SETTING)
+#undef CHANGE_INT_SETTING
+    }
+
+    QSettings store(QSettings::IniFormat, QSettings::UserScope, QStringLiteral("MediaFlyouts"),
+                    QStringLiteral("MediaFlyouts"));
+    for(auto it = expected.cbegin(); it != expected.cend(); ++it)
+        EXPECT_TRUE(store.contains(it.key())) << it.key().toStdString();
+
+    Settings restored;
+#define CHECK_BOOL_SETTING(name, setter, defaultValue) \
+    EXPECT_EQ(restored.name(), expected.value(QStringLiteral(#name)).toBool());
+    MF_BOOL_SETTINGS(CHECK_BOOL_SETTING)
+#undef CHECK_BOOL_SETTING
+
+#define CHECK_INT_SETTING(name, setter, defaultValue) \
+    EXPECT_EQ(restored.name(), expected.value(QStringLiteral(#name)).toInt());
+    MF_INT_SETTINGS(CHECK_INT_SETTING)
+#undef CHECK_INT_SETTING
+}
+
 TEST_F(SettingsTest, FlyoutMonitorOverrideUsesCommonMonitor) {
     Settings s;
     s.setVolumeFlyoutMonitor(1);

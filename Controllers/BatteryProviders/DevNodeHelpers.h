@@ -17,6 +17,8 @@ QString devNodeStringProperty(DEVINST devInst, const DEVPROPKEY& key);
 
 QString devNodeContainerId(DEVINST devInst);
 
+QString formatDevNodeContainerId(const GUID& containerId);
+
 bool devNodeIsActive(DEVINST devInst);
 
 bool parseBluetoothAddressHex(const QString& hex, quint64& out);

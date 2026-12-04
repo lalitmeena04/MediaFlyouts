@@ -60,6 +60,112 @@ TEST(BrowserArtworkBridgeTest, SendsPauseCommandToConnectedExtension) {
     EXPECT_EQ(command.value(QStringLiteral("command")).toString(), QStringLiteral("pauseAudibleTabs"));
 }
 
+TEST(BrowserArtworkBridgeTest, MutedPlaybackIsPublishedControlledAndCleared) {
+    BrowserArtworkBridge bridge;
+    const QString name = QStringLiteral("MediaFlyouts.test.") + QUuid::createUuid().toString(QUuid::Id128);
+    ASSERT_TRUE(bridge.start(name));
+    QList<mf::TrackInfo> tracks;
+    QList<QImage> arts;
+    QObject::connect(&bridge, &BrowserArtworkBridge::mediaChanged, &bridge,
+                     [&](const mf::TrackInfo& track, const QImage& art) {
+                         tracks << track;
+                         arts << art;
+                     });
+    QSignalSpy cleared(&bridge, &BrowserArtworkBridge::mediaCleared);
+    QSignalSpy artwork(&bridge, &BrowserArtworkBridge::artworkReceived);
+    QLocalSocket client;
+    client.connectToServer(name);
+    ASSERT_TRUE(client.waitForConnected(1000));
+
+    // No muted playback yet: commands have nowhere to go.
+    bridge.pause();
+
+    QImage cover(4, 4, QImage::Format_ARGB32);
+    cover.fill(Qt::green);
+    QByteArray coverBytes;
+    QBuffer buffer(&coverBytes);
+    ASSERT_TRUE(buffer.open(QIODevice::WriteOnly));
+    ASSERT_TRUE(cover.save(&buffer, "PNG"));
+    QJsonObject media{{"playing", true}, {"title", "Muted song"}, {"artist", "Artist"}, {"album", "Album"},
+                      {"position", 12.5}, {"duration", 200.0}, {"rate", 1.0},
+                      {"art", QString::fromLatin1(coverBytes.toBase64())}};
+    QJsonObject message{{"browser", "brave"}, {"title", "Tab"}, {"audibleCount", 0}, {"icon", ""}, {"media", media}};
+    const auto send = [&client, &message] {
+        client.write(QJsonDocument(message).toJson(QJsonDocument::Compact) + '\n');
+        client.flush();
+    };
+    send();
+    QTRY_COMPARE_WITH_TIMEOUT(tracks.size(), 1, 1000);
+    EXPECT_EQ(tracks.at(0).title, QStringLiteral("Muted song"));
+    EXPECT_EQ(tracks.at(0).artist, QStringLiteral("Artist"));
+    EXPECT_EQ(tracks.at(0).sourceApp, QStringLiteral("brave.exe"));
+    EXPECT_EQ(tracks.at(0).state, mf::PlaybackState::Playing);
+    EXPECT_EQ(tracks.at(0).positionMs, 12500);
+    EXPECT_EQ(tracks.at(0).durationMs, 200000);
+    EXPECT_TRUE(tracks.at(0).canSeek);
+    EXPECT_EQ(arts.at(0).pixelColor(0, 0), QColor(Qt::green));
+    // The tab artwork part of the same message still arrives.
+    EXPECT_EQ(artwork.size(), 1);
+
+    // The same cover again is the same image, so it does not look like new art.
+    media.insert(QStringLiteral("playing"), false);
+    message.insert(QStringLiteral("media"), media);
+    send();
+    QTRY_COMPARE_WITH_TIMEOUT(tracks.size(), 2, 1000);
+    EXPECT_EQ(tracks.at(1).state, mf::PlaybackState::Paused);
+    EXPECT_EQ(arts.at(1).cacheKey(), arts.at(0).cacheKey());
+
+    bridge.seek(42500);
+    bridge.next();
+    QByteArray received;
+    QTRY_VERIFY_WITH_TIMEOUT((received += client.readAll()).count('\n') == 2, 1000);
+    const QList<QByteArray> lines = received.trimmed().split('\n');
+    const QJsonObject seek = QJsonDocument::fromJson(lines.at(0)).object();
+    EXPECT_EQ(seek.value(QStringLiteral("command")).toString(), QStringLiteral("media"));
+    EXPECT_EQ(seek.value(QStringLiteral("action")).toString(), QStringLiteral("seek"));
+    EXPECT_DOUBLE_EQ(seek.value(QStringLiteral("position")).toDouble(), 42.5);
+    const QJsonObject next = QJsonDocument::fromJson(lines.at(1)).object();
+    EXPECT_EQ(next.value(QStringLiteral("action")).toString(), QStringLiteral("next"));
+    EXPECT_FALSE(next.contains(QStringLiteral("position")));
+
+    // A message without media means the playback became audible or went away.
+    message.remove(QStringLiteral("media"));
+    send();
+    ASSERT_TRUE(cleared.wait(1000));
+    EXPECT_EQ(cleared.size(), 1);
+
+    // It also ends when the browser disconnects.
+    message.insert(QStringLiteral("media"), media);
+    send();
+    QTRY_COMPARE_WITH_TIMEOUT(tracks.size(), 3, 1000);
+    client.disconnectFromServer();
+    QTRY_COMPARE_WITH_TIMEOUT(cleared.size(), 2, 1000);
+}
+
+TEST(BrowserArtworkBridgeTest, RejectsInvalidMutedPlayback) {
+    const QList<QByteArray> invalid{
+        R"({"browser":"chrome","audibleCount":0,"media":"song"})",
+        R"({"browser":"chrome","audibleCount":0,"media":{"title":"Song","position":-1}})",
+        R"({"browser":"chrome","audibleCount":0,"media":{"title":"Song","duration":1e12}})",
+        R"({"browser":"chrome","audibleCount":0,"media":{"title":"Song","rate":0}})",
+        R"({"browser":"chrome","audibleCount":0,"media":{"title":"Song","art":"not base64!"}})",
+    };
+    for(const QByteArray& message : invalid) {
+        BrowserArtworkBridge bridge;
+        const QString name = QStringLiteral("MediaFlyouts.test.") + QUuid::createUuid().toString(QUuid::Id128);
+        ASSERT_TRUE(bridge.start(name));
+        int published = 0;
+        QObject::connect(&bridge, &BrowserArtworkBridge::mediaChanged, &bridge, [&published] { ++published; });
+        QLocalSocket client;
+        client.connectToServer(name);
+        ASSERT_TRUE(client.waitForConnected(1000));
+        QSignalSpy disconnected(&client, &QLocalSocket::disconnected);
+        client.write(message + '\n');
+        client.flush();
+        ASSERT_TRUE(disconnected.wait(1000)) << message.constData();
+        EXPECT_EQ(published, 0) << message.constData();
+    }
+}
 TEST(BrowserArtworkBridgeTest, RejectsInvalidBrowser) {
     BrowserArtworkBridge bridge;
     const QString name = QStringLiteral("MediaFlyouts.test.") + QUuid::createUuid().toString(QUuid::Id128);

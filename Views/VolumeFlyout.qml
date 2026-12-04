@@ -97,9 +97,8 @@ FlyoutBase {
                     size: 22
                     color: theme.textPrimary
                     anchors.verticalCenter: parent.verticalCenter
-                    MouseArea {
+                    ClickArea {
                         anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
                         onClicked: volumeController.toggleMute()
                     }
                 }
@@ -153,12 +152,11 @@ FlyoutBase {
                     width: 20
                     horizontalAlignment: Text.AlignHCenter
                     anchors.verticalCenter: parent.verticalCenter
-                    MouseArea {
+                    ClickArea {
                         id: chevronArea
                         anchors.fill: parent
                         anchors.margins: -6
                         hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
                         onClicked: root.toggleMixer()
                     }
                 }
@@ -219,10 +217,9 @@ FlyoutBase {
                                 size: 16
                                 color: modelData.muted ? theme.textMuted : theme.accent
                             }
-                            MouseArea {
+                            ClickArea {
                                 anchors.fill: parent
                                 anchors.margins: -4
-                                cursorShape: Qt.PointingHandCursor
                                 onClicked: volumeMixer.setSessionMute(modelData.index, !modelData.muted)
                             }
                         }

@@ -40,4 +40,29 @@ bool matchesBrowserArtwork(const TrackInfo& track, const QString& browser, const
     return !title.isEmpty() && tabTitle.simplified().contains(title, Qt::CaseInsensitive);
 }
 
+TrackInfo browserMediaTrack(const QString& browser, const BrowserMediaSample& sample, qint64 nowMs) {
+    // The page reports again every 15 s while it plays. An older sample is not trusted further.
+    constexpr qint64 kMaxSampleAgeMs = 60000;
+
+    TrackInfo track;
+    track.title = sample.title;
+    track.artist = sample.artist;
+    track.album = sample.album;
+    // Same form as a browser's own session, so player filters and tab artwork treat it alike.
+    track.sourceApp = browser + QStringLiteral(".exe");
+    track.state = sample.playing ? PlaybackState::Playing : PlaybackState::Paused;
+    track.durationMs = qRound64(sample.durationSeconds * 1000.0);
+    track.playbackRate = sample.rate > 0 ? sample.rate : 1.0;
+    track.canSeek = track.durationMs > 0;
+
+    qint64 position = qRound64(sample.positionSeconds * 1000.0);
+    if(sample.playing && sample.sampledAtMs > 0 && nowMs > sample.sampledAtMs)
+        position += qRound64(qMin(nowMs - sample.sampledAtMs, kMaxSampleAgeMs) * track.playbackRate);
+    if(track.durationMs > 0)
+        position = qMin(position, track.durationMs);
+    track.positionMs = qMax<qint64>(0, position);
+    track.timelineUpdatedMs = nowMs;
+    return track;
+}
+
 }

@@ -69,3 +69,20 @@ TEST(SessionSelectionTest, SweepHandlesMismatchedListSizes) {
     EXPECT_EQ(pauseSweepTargets(appIds, playing, swept), (QList<int>{0}));
     EXPECT_TRUE(pauseSweepTargets({}, {}, swept).isEmpty());
 }
+
+TEST(SessionSelectionTest, WorkForAClosedOrReplacedSessionIsStale) {
+    SessionEpoch epoch;
+    // Nothing hooked yet: no refresh may publish.
+    EXPECT_FALSE(epoch.isCurrent(1));
+    const quint64 player = epoch.advance();
+    EXPECT_TRUE(epoch.isCurrent(player));
+    // The player closes. A refresh that started for it finishes late.
+    const quint64 noSession = epoch.advance();
+    EXPECT_FALSE(epoch.isCurrent(player));
+    EXPECT_TRUE(epoch.isCurrent(noSession));
+    // The same player opens again. Its old refresh stays stale.
+    const quint64 reopened = epoch.advance();
+    EXPECT_FALSE(epoch.isCurrent(player));
+    EXPECT_FALSE(epoch.isCurrent(noSession));
+    EXPECT_TRUE(epoch.isCurrent(reopened));
+}

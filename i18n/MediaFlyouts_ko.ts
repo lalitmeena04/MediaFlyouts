@@ -202,6 +202,14 @@ Unavailable: %1</source>
         <translation>앱 정보, 업데이트, 오류 보고서입니다.</translation>
     </message>
     <message>
+        <source>Show controls on play, pause or skip</source>
+        <translation>재생, 일시 정지 또는 곡 건너뛰기 시 컨트롤 표시</translation>
+    </message>
+    <message>
+        <source>Show controls after seeking</source>
+        <translation>재생 위치를 변경한 후 컨트롤 표시</translation>
+    </message>
+    <message>
         <source>Seekbar</source>
         <translation>탐색 막대</translation>
     </message>

@@ -202,6 +202,14 @@ Indisponible : %1</translation>
         <translation>Informations sur l&apos;application, mises à jour et rapports d&apos;erreur.</translation>
     </message>
     <message>
+        <source>Show controls on play, pause or skip</source>
+        <translation>Afficher les commandes à la lecture, à la pause ou au changement manuel de piste</translation>
+    </message>
+    <message>
+        <source>Show controls after seeking</source>
+        <translation>Afficher les commandes après un déplacement dans la piste</translation>
+    </message>
+    <message>
         <source>Seekbar</source>
         <translation>Barre de progression</translation>
     </message>

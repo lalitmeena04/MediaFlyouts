@@ -19,9 +19,18 @@ Window {
     x: base.homeX + base.swipeDx
     y: base.homeY + base.swipeDy
     Behavior on y {
-        enabled: base.positioned && !base.swiping
+        enabled: base.positioned && !base.swiping && !base.snapping
         NumberAnimation { duration: Anim.moveMs; easing.type: Easing.OutQuad }
     }
+
+    // Edge that stays put when the window resizes. 0 = left or top, 0.5 = center, 1 = right or bottom.
+    property real anchorX: 0
+    property real anchorY: 0
+    // True: content animates inside the window. A resize must then move the window at once.
+    property bool snapOnResize: false
+    property bool snapping: false
+    property real placedWidth: 0
+    property real placedHeight: 0
 
     default property alias content: slot.data
     property bool swiping: false
@@ -45,11 +54,19 @@ Window {
     }
 
     function placeAt(px, py) {
+        base.snapping = base.snapOnResize && (base.width !== base.placedWidth || base.height !== base.placedHeight)
+        base.placedWidth = base.width
+        base.placedHeight = base.height
         base.homeX = px
         base.homeY = py
+        base.snapping = false
     }
 
     function present() {
+        if(fadeOut.running) {
+            fadeOut.stop()
+            base.resetSwipe()
+        }
         hideTimer.restart()
         base.visible = true
         log.debug("FlyoutBase.present size=" + base.width + "x" + base.height + " at=" + base.x + "," + base.y

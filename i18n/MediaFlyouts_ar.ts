@@ -202,6 +202,14 @@ Unavailable: %1</source>
         <translation>معلومات التطبيق والتحديثات وتقارير الأخطاء.</translation>
     </message>
     <message>
+        <source>Show controls on play, pause or skip</source>
+        <translation>إظهار عناصر التحكم عند التشغيل أو الإيقاف المؤقت أو تخطي المقطع</translation>
+    </message>
+    <message>
+        <source>Show controls after seeking</source>
+        <translation>إظهار عناصر التحكم بعد تغيير موضع التشغيل</translation>
+    </message>
+    <message>
         <source>Seekbar</source>
         <translation>شريط التقدم</translation>
     </message>

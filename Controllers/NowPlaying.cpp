@@ -147,13 +147,17 @@ void NowPlaying::playPause() {
 }
 
 void NowPlaying::next() {
-    if(m_controller)
+    if(m_controller) {
+        noteMediaKey();
         m_controller->next();
+    }
 }
 
 void NowPlaying::previous() {
-    if(m_controller)
+    if(m_controller) {
+        noteMediaKey();
         m_controller->previous();
+    }
 }
 
 void NowPlaying::seekToFraction(double fraction) {
@@ -230,6 +234,12 @@ void NowPlaying::applyTrack(const mf::TrackInfo& track) {
         track.title != m_track.title || track.artist != m_track.artist || track.album != m_track.album;
     const bool artworkIdentityChanged = identityChanged || track.sourceApp != m_track.sourceApp;
     const bool stateChanged = track.state != m_track.state;
+    // SMTC reports timeline snapshots, not seek events. Compare at the player's sample times.
+    const auto sampleDelta = track.timelineUpdatedMs - m_track.timelineUpdatedMs;
+    const auto expectedAdvance = isPlaying() ? sampleDelta * m_track.playbackRate : 0.0;
+    const bool seek = !artworkIdentityChanged && !stateChanged && m_track.timelineUpdatedMs > 0 &&
+                      sampleDelta >= 0 && track.positionMs != m_track.positionMs &&
+                      qAbs(track.positionMs - m_track.positionMs - expectedAdvance) > 1000;
 
     m_track = track;
     if(artworkIdentityChanged)
@@ -252,12 +262,16 @@ void NowPlaying::applyTrack(const mf::TrackInfo& track) {
         const bool stopped = track.title.isEmpty() && track.artist.isEmpty();
         // Title change inside the manual window means the user pressed next/prev.
         const bool manual = (QDateTime::currentMSecsSinceEpoch() - m_lastMediaKeyMs) < 1500;
+        m_lastMediaKeyMs = 0;
         if(stopped || manual)
             emit trackUpdated();
         else
             emit nextUpRequested();
     } else if(stateChanged) {
         emit trackUpdated();
+    } else if(seek && hasMedia()) {
+        TRC_DEBUG("now playing: timeline seek detected");
+        emit seekDetected();
     }
 }
 

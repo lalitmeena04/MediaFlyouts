@@ -25,6 +25,7 @@ is processed locally and is not sent to the developer.
 | Now-playing metadata (track title, artist, album, album art, playback state) from the Windows System Media Transport Controls | Media and Now Playing flyouts, taskbar widget | Memory only; discarded when the track changes or the app exits |
 | Optional browser extension: the title and favicon of one audible, remembered, or active tab, and the number of audible tabs | Fallback image when a browser session has no album art | Sent locally to MediaFlyouts through a native messaging host; not saved or sent to the developer. The extension reads the favicon URL to fetch the icon as described in section 3 |
 | Optional browser extension: audio and video elements in audible tabs | Pause all browser tabs when you use MediaFlyouts' Pause all control | The extension runs a pause command in audible tabs only after you press Pause all. It does not read page text or collect page content. |
+| Optional browser extension: whether a page's audio or video element is playing and muted, and for that element the title, artist, album and cover image the page declares for media keys, its position and its length | Show and control playback that is muted in the browser. Browsers give Windows no media session for muted playback | A script in each web page watches its audio and video elements and reports their state to the extension inside the browser. It does not read page text. Only one muted playback at a time is sent on, locally, to MediaFlyouts through the native messaging host. Nothing is sent to MediaFlyouts for audible playback. Kept in memory only; not saved or sent to the developer. |
 | Master and per-application volume, mute state, running audio app names and icons | Volume flyout and per-app mixer | Memory only |
 | System audio output (WASAPI loopback) | Audio visualizer on the taskbar widget | Converted to a frequency spectrum in memory in real time; the audio is never recorded, stored or sent. Capture runs only while the visualizer is enabled and visible |
 | Media and lock-key presses (`Play/Pause`, `Next`, `Previous`, `Stop`, `Volume Up/Down/Mute`, `Caps`, `Num`, `Scroll`, `Insert`) via a low-level keyboard hook | Triggering the flyouts | Only these specific keys are inspected. No other keystrokes are read, logged or stored. MediaFlyouts is not a keylogger |
@@ -137,6 +138,11 @@ the situations described here:
   tabs to pause their audio and video elements. This uses the extension's
   `scripting` permission and does not send page content over the network. You
   can remove the extension in your browser to stop these requests and controls.
+- **Cover image of muted playback** — when the optional extension shows muted
+  playback, it fetches the cover image URL that the page declares for it. The
+  request omits credentials and can expose your IP address to that server. The
+  image is scaled down in the browser and sent locally to MediaFlyouts. The
+  URL is not sent to MediaFlyouts or the developer.
 
 Links in the tray menu or dashboard (Repository, Open new issue, release page,
 the donation page on the **Support** page) open in your default browser; those

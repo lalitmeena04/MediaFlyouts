@@ -202,6 +202,14 @@ Unavailable: %1</source>
         <translation>应用信息、更新和错误报告。</translation>
     </message>
     <message>
+        <source>Show controls on play, pause or skip</source>
+        <translation>播放、暂停或切歌时显示控件</translation>
+    </message>
+    <message>
+        <source>Show controls after seeking</source>
+        <translation>调整播放进度后显示控件</translation>
+    </message>
+    <message>
         <source>Seekbar</source>
         <translation>进度条</translation>
     </message>

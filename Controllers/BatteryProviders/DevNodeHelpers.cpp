@@ -61,8 +61,13 @@ QString devNodeContainerId(DEVINST devInst) {
        || type != DEVPROP_TYPE_GUID)
         return {};
 
+    return formatDevNodeContainerId(containerId);
+}
+
+QString formatDevNodeContainerId(const GUID& containerId) {
     wchar_t buf[64] = {};
-    StringFromGUID2(containerId, buf, static_cast<int>(std::size(buf)));
+    if(StringFromGUID2(containerId, buf, static_cast<int>(std::size(buf))) == 0)
+        return {};
     return QString::fromWCharArray(buf);
 }
 

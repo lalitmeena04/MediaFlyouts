@@ -4,6 +4,8 @@ qt_add_library(mediaflyout_testlib STATIC
     ${CMAKE_SOURCE_DIR}/Controllers/NowPlaying.h
     ${CMAKE_SOURCE_DIR}/Controllers/BrowserArtworkBridge.cpp
     ${CMAKE_SOURCE_DIR}/Controllers/BrowserArtworkBridge.h
+    ${CMAKE_SOURCE_DIR}/Controllers/MediaSourceRouter.cpp
+    ${CMAKE_SOURCE_DIR}/Controllers/MediaSourceRouter.h
     ${CMAKE_SOURCE_DIR}/Controllers/BrowserArtworkImage.cpp
     ${CMAKE_SOURCE_DIR}/Controllers/BrowserArtworkImage.h
     ${CMAKE_SOURCE_DIR}/Controllers/BrowserIntegration.cpp
@@ -74,6 +76,7 @@ add_executable(mediaflyout_gtest
     Controllers/EntitlementControllerTest.cpp
     Controllers/NowPlayingTest.cpp
     Controllers/BrowserArtworkBridgeTest.cpp
+    Controllers/MediaSourceRouterTest.cpp
     Controllers/BrowserIntegrationTest.cpp
     Controllers/ProGateTest.cpp
     Controllers/ThemeControllerTest.cpp

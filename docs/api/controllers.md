@@ -8,10 +8,29 @@ controllers build everywhere; the rest are Windows-only.
 ### NowPlaying
 QML-facing now-playing model (`nowPlaying`). Applies `TrackInfo` updates, exposes
 title/artist/art/progress and transport `Q_INVOKABLE`s, and decides whether a
-change should raise the media flyout or the "Now Playing" flyout. Forwards transport
+change requests controls or Now Playing content in the shared media flyout. Forwards transport
 commands to an `IPlaybackController`. Windows media sessions are matched by app
 ID and refreshed through queued hooks, which keeps source and playback changes
 reliable during rapid switching.
+
+### MediaSourceRouter
+Sits between the media sources and `NowPlaying` as its `IPlaybackController`.
+It joins the system media sessions (`WinMediaProvider`) and the muted browser
+playback from `BrowserArtworkBridge` into one session list, with the browser
+source as the last entry. It publishes the track and art of the selected
+source and routes transport commands to it. The browser source is selected by
+itself when no system session exists, or when it starts playing while the
+system session does not. A system session that starts playing takes over
+again. A choice made through `cycleSession()` holds until the muted playback
+ends.
+
+### BrowserArtworkBridge
+Local server for the browser extension's native host. Emits tab artwork
+candidates for `NowPlaying`, and `mediaChanged` / `mediaCleared` for muted
+playback the extension reports (see the build guide for the message format).
+It is also the `IPlaybackController` for that playback: play, pause, next,
+previous and seek go back to the extension as `media` commands. Invalid
+messages close the connection.
 
 ### TrayController
 Owns the `QSystemTrayIcon` and its dark, Fluent-style context menu; emits intents

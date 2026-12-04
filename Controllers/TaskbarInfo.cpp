@@ -50,13 +50,9 @@ QRect trayRectViaAutomation(HWND taskbar) {
     if(!taskbar)
         return QRect();
 
-    IUIAutomation* rawAutomation = nullptr;
-    if(FAILED(CoCreateInstance(__uuidof(CUIAutomation), nullptr, CLSCTX_INPROC_SERVER, __uuidof(IUIAutomation),
-                               reinterpret_cast<void**>(&rawAutomation))) ||
-       !rawAutomation) {
+    mf::ComPtr<IUIAutomation> automation = mf::comCreate<IUIAutomation>(__uuidof(CUIAutomation));
+    if(!automation)
         return QRect();
-    }
-    mf::ComPtr<IUIAutomation> automation(rawAutomation);
 
     IUIAutomationElement* rawRoot = nullptr;
     if(FAILED(automation->ElementFromHandle(taskbar, &rawRoot)) || !rawRoot)

@@ -20,6 +20,8 @@ struct TrackInfo {
         bool canSeek = false;
         bool canRepeat = false;
         bool canShuffle = false;
+        qint64 timelineUpdatedMs = 0;
+        double playbackRate = 1.0;
 };
 
 QString formatDuration(qint64 ms);

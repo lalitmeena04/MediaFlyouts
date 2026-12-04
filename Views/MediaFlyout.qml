@@ -4,43 +4,103 @@ import MediaFlyouts
 
 FlyoutBase {
     id: root
-    width: settings.compactLayout ? 330 : 380
-    height: settings.compactLayout ? 96 : (settings.seekbarEnabled ? 150 : 112)
+    property bool showingNowPlaying: false
+    snapOnResize: true
+    hideInterval: showingNowPlaying ? settings.nextUpDuration : settings.flyoutDuration
 
     readonly property bool compact: settings.compactLayout
     readonly property int artSize: compact ? 52 : 76
+    readonly property int cardMargin: 8
+    readonly property int contentMargin: 14
 
     readonly property color accentColor: settings.accentFromArt && nowPlaying.hasArt ? nowPlaying.artAccent : theme.accent
 
+    // 0 = Now Playing view. 1 = controls view. This one value drives the whole transition.
+    readonly property real morphTarget: showingNowPlaying ? 0 : 1
+    property real morph: morphTarget
+    readonly property bool morphing: morph !== morphTarget
+    Behavior on morph {
+        enabled: root.visible && Anim.morphMs > 0
+        NumberAnimation {
+            duration: Anim.morphMs
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Anim.softLanding
+        }
+    }
+
+    readonly property int summaryWidth: summary.implicitWidth
+    readonly property int summaryHeight: summary.implicitHeight
+    readonly property int controlsWidth: compact ? 330 : 380
+    readonly property int controlsHeight: Math.max(compact ? 96 : (settings.seekbarEnabled ? 150 : 112),
+                                                   Math.ceil(Math.max(artSize, mediaDetails.implicitHeight))
+                                                   + 2 * (cardMargin + contentMargin))
+    readonly property real frameWidth: mix(summaryWidth, controlsWidth)
+    readonly property real frameHeight: mix(summaryHeight, controlsHeight)
+
+    // Native resizes are not smooth. The window takes both sizes during the
+    // transition and the card animates inside it.
+    readonly property real windowWidth: morphing ? Math.max(summaryWidth, controlsWidth) : frameWidth
+    readonly property real windowHeight: morphing ? Math.max(summaryHeight, controlsHeight) : frameHeight
+    width: windowWidth
+    height: windowHeight
+
+    function mix(from, to) {
+        return from + (to - from) * root.morph
+    }
+
+    // Progress of one part of the transition, between two morph values.
+    function phase(from, to) {
+        return Math.max(0, Math.min(1, (root.morph - from) / (to - from)))
+    }
+
+    // The Now Playing view leaves first. Then the control rows come in one after another.
+    function reveal(row) {
+        return phase(0.3 + row * 0.07, 1)
+    }
+
     property bool prevAlwaysDisplay: settings.mediaFlyoutAlwaysDisplay
 
-    function showFlyout(force) {
+    function showFlyout(force, summaryRequested) {
         if(settings.focusMode && force !== true)
             return
         if(!settings.onboardingCompleted)
             return
-        if(!settings.mediaFlyoutEnabled || !capabilities.mediaSessionAvailable || fullscreen.shouldBlock(settings.disableOnFullscreen, settings.flyoutMonitor))
+        if(summaryRequested ? !settings.nextUpEnabled || !nowPlaying.hasMedia : !settings.mediaFlyoutEnabled)
+            return
+        if(!capabilities.mediaSessionAvailable || fullscreen.shouldBlock(settings.disableOnFullscreen, settings.flyoutMonitor))
             return
         if(nowPlaying.hasMedia && !settings.playerAllowed(nowPlaying.playerName))
             return
+        showingNowPlaying = summaryRequested === true && !(settings.mediaFlyoutEnabled && settings.mediaFlyoutAlwaysDisplay)
         present()
-        if(settings.mediaFlyoutAlwaysDisplay)
+        if(!showingNowPlaying && settings.mediaFlyoutAlwaysDisplay)
             stopAutoHide()
     }
 
     Connections {
         target: nowPlaying
         function onTrackUpdated() {
-            if (nowPlaying.hasMedia)
-                root.showFlyout()
-            else
+            if(!nowPlaying.hasMedia)
                 root.hideFlyout()
+            else if(settings.mediaFlyoutOnPlayback)
+                root.showFlyout()
+        }
+        function onNextUpRequested() {
+            root.showFlyout(false, true)
+        }
+        function onSeekDetected() {
+            if(settings.mediaFlyoutOnSeek && nowPlaying.hasMedia)
+                root.showFlyout()
         }
     }
 
     Connections {
         target: settings
         function onChanged() {
+            if(!root.prevAlwaysDisplay && settings.mediaFlyoutAlwaysDisplay && settings.mediaFlyoutEnabled && root.visible) {
+                root.showingNowPlaying = false
+                root.stopAutoHide()
+            }
             if(root.prevAlwaysDisplay && !settings.mediaFlyoutAlwaysDisplay && root.visible)
                 root.restartAutoHide()
             root.prevAlwaysDisplay = settings.mediaFlyoutAlwaysDisplay
@@ -49,22 +109,27 @@ FlyoutBase {
 
     Rectangle {
         id: card
-        anchors.fill: parent
-        anchors.margins: 8
+        objectName: "card"
+        // Uses the requested window size. The window reports its real size one event loop pass later.
+        x: root.cardMargin + root.anchorX * (root.windowWidth - root.frameWidth)
+        y: root.cardMargin + root.anchorY * (root.windowHeight - root.frameHeight)
+        width: root.frameWidth - 2 * root.cardMargin
+        height: root.frameHeight - 2 * root.cardMargin
         radius: 14
         color: theme.flyout
         border.color: theme.flyoutBorder
         border.width: 1
+        clip: true
 
         PeekArea {
             flyout: root
-            pinned: settings.mediaFlyoutAlwaysDisplay
+            pinned: settings.mediaFlyoutAlwaysDisplay && !root.showingNowPlaying
         }
 
         IconLabel {
             id: closeButton
             z: 100
-            visible: settings.mediaFlyoutAlwaysDisplay
+            visible: settings.mediaFlyoutAlwaysDisplay && !root.showingNowPlaying
             glyph: Fluent.dismiss
             size: 13
             color: closeArea.containsMouse ? theme.textPrimary : theme.textTertiary
@@ -72,53 +137,53 @@ FlyoutBase {
             anchors.right: parent.right
             anchors.topMargin: 9
             anchors.rightMargin: 11
-            MouseArea {
+            ClickArea {
                 id: closeArea
                 anchors.fill: parent
                 anchors.margins: -6
                 hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
                 onClicked: root.hideFlyout()
             }
         }
 
-        Row {
-            anchors.fill: parent
-            anchors.margins: 14
-            spacing: 14
+        // Both views keep their final size and ride along with the cover, so no text reflows or sits under it.
+        NowPlayingFlyout {
+            id: summary
+            x: cover.x - artX
+            y: cover.y + (cover.height - height) / 2
+            width: root.summaryWidth - 2 * root.cardMargin
+            height: root.summaryHeight - 2 * root.cardMargin
+            opacity: 1 - root.phase(0, 0.25)
+            visible: opacity > 0
+        }
 
-            Rectangle {
-                width: root.artSize
-                height: root.artSize
-                anchors.verticalCenter: parent.verticalCenter
-                radius: 8
-                color: theme.artPlaceholder
-                clip: true
-
-                RoundedArt {
-                    anchors.fill: parent
-                    source: nowPlaying.artSource
-                    visible: nowPlaying.hasArt
-                    radius: 8
-                }
-
-                Text {
-                    anchors.centerIn: parent
-                    visible: !nowPlaying.hasArt
-                    text: Fluent.musicNote
-                    font.family: Fluent.fontFamily
-                    color: theme.textTertiary
-                    font.pixelSize: root.compact ? 24 : 34
-                }
+        Item {
+            id: controlsView
+            x: cover.x + cover.width - root.contentMargin - root.artSize
+            y: cover.y + (cover.height - height) / 2
+            width: root.controlsWidth - 2 * root.cardMargin
+            height: root.controlsHeight - 2 * root.cardMargin
+            visible: root.morph > 0
+            enabled: !root.showingNowPlaying
+            // Grows with the card from the cover's edge, so the rows never cross the card border.
+            transform: Scale {
+                origin.x: root.contentMargin + root.artSize
+                origin.y: controlsView.height / 2
+                xScale: Math.min(1, card.height / controlsView.height)
+                yScale: xScale
             }
 
             Column {
-                width: parent.width - root.artSize - 14
+                id: mediaDetails
+                objectName: "mediaDetails"
+                x: root.contentMargin + root.artSize + 14
+                width: parent.width - x - root.contentMargin
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: root.compact ? 3 : 6
 
                 Text {
                     width: parent.width
+                    opacity: root.reveal(0)
                     text: nowPlaying.hasMedia ? nowPlaying.title : qsTr("Nothing playing")
                     color: theme.textPrimary
                     font.pixelSize: root.compact ? 14 : 16
@@ -129,6 +194,7 @@ FlyoutBase {
 
                 Text {
                     width: parent.width
+                    opacity: root.reveal(1)
                     text: nowPlaying.hasMedia ? nowPlaying.artist : qsTr("Start media to see it here")
                     color: theme.textSecondary
                     font.pixelSize: root.compact ? 12 : 13
@@ -139,6 +205,7 @@ FlyoutBase {
                 Text {
                     visible: settings.playerInfoEnabled && nowPlaying.playerName.length > 0 && !root.compact
                     width: parent.width
+                    opacity: root.reveal(2)
                     text: nowPlaying.playerName
                     color: theme.textMuted
                     font.pixelSize: 11
@@ -149,43 +216,46 @@ FlyoutBase {
                 Item {
                     width: parent.width
                     height: controls.height
+                    opacity: root.reveal(3)
                     Row {
                         id: controls
                         anchors.left: settings.centerTitleArtist ? undefined : parent.left
                         anchors.horizontalCenter: settings.centerTitleArtist ? parent.horizontalCenter : undefined
                         spacing: 16
 
-                        IconLabel {
+                        TransportButton {
                             visible: settings.shuffleEnabled && nowPlaying.canShuffle
                             glyph: Fluent.shuffle
                             size: root.compact ? 14 : 16
-                            color: nowPlaying.shuffle ? root.accentColor : theme.textSecondary
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: nowPlaying.toggleShuffle() }
+                            active: nowPlaying.shuffle
+                            activeColor: root.accentColor
+                            onClicked: nowPlaying.toggleShuffle()
                         }
-                        IconLabel {
+                        TransportButton {
                             glyph: Fluent.previous
                             size: root.compact ? 16 : 18
-                            color: previousArea.containsMouse ? theme.textPrimary : theme.textSecondary
-                            MouseArea { id: previousArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: nowPlaying.previous() }
+                            hoverColor: theme.textPrimary
+                            onClicked: nowPlaying.previous()
                         }
-                        IconLabel {
+                        TransportButton {
                             glyph: nowPlaying.isPlaying ? Fluent.pause : Fluent.play
                             size: root.compact ? 18 : 20
-                            color: theme.textPrimary
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: nowPlaying.playPause() }
+                            idleColor: theme.textPrimary
+                            onClicked: nowPlaying.playPause()
                         }
-                        IconLabel {
+                        TransportButton {
                             glyph: Fluent.next
                             size: root.compact ? 16 : 18
-                            color: nextArea.containsMouse ? theme.textPrimary : theme.textSecondary
-                            MouseArea { id: nextArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: nowPlaying.next() }
+                            hoverColor: theme.textPrimary
+                            onClicked: nowPlaying.next()
                         }
-                        IconLabel {
+                        TransportButton {
                             visible: settings.repeatEnabled && nowPlaying.canRepeat
                             glyph: nowPlaying.repeatMode === 1 ? Fluent.repeatOne : Fluent.repeatAll
                             size: root.compact ? 14 : 16
-                            color: nowPlaying.repeatMode !== 0 ? root.accentColor : theme.textSecondary
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: nowPlaying.cycleRepeat() }
+                            active: nowPlaying.repeatMode !== 0
+                            activeColor: root.accentColor
+                            onClicked: nowPlaying.cycleRepeat()
                         }
                     }
                 }
@@ -193,6 +263,7 @@ FlyoutBase {
                 Column {
                     width: parent.width
                     visible: settings.seekbarEnabled && !root.compact
+                    opacity: root.reveal(4)
                     spacing: 4
 
                     Rectangle {
@@ -268,6 +339,33 @@ FlyoutBase {
                         }
                     }
                 }
+            }
+        }
+
+        // One cover for both views. It glides between the two art slots.
+        Rectangle {
+            id: cover
+            objectName: "cover"
+            x: root.mix(summary.artX, root.contentMargin)
+            y: root.mix(summary.artY, (controlsView.height - root.artSize) / 2)
+            width: root.mix(summary.artSize, root.artSize)
+            height: width
+            radius: root.mix(summary.artRadius, 8)
+            color: theme.artPlaceholder
+
+            RoundedArt {
+                anchors.fill: parent
+                source: nowPlaying.artSource
+                visible: nowPlaying.hasArt
+                radius: cover.radius
+            }
+
+            IconLabel {
+                anchors.centerIn: parent
+                visible: !nowPlaying.hasArt
+                glyph: Fluent.musicNote
+                size: Math.round(root.mix(summary.artIconSize, root.compact ? 24 : 34))
+                color: theme.textTertiary
             }
         }
     }

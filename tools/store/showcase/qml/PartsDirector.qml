@@ -8,7 +8,7 @@ QtObject {
     id: director
 
     property Component mediaFlyout: Component { MediaFlyout {} }
-    property Component nowPlayingFlyout: Component { NowPlayingFlyout {} }
+    property Component nowPlayingFlyout: Component { MediaFlyout { showingNowPlaying: true } }
     property Component volumeFlyout: Component { VolumeFlyout {} }
     property Component lockKeysFlyout: Component { LockKeysFlyout {} }
     property Component peripheralFlyout: Component { PeripheralFlyout {} }

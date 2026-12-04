@@ -235,6 +235,8 @@ qt_add_executable(MediaFlyouts WIN32
     Controllers/NowPlaying.h
     Controllers/BrowserArtworkBridge.cpp
     Controllers/BrowserArtworkBridge.h
+    Controllers/MediaSourceRouter.cpp
+    Controllers/MediaSourceRouter.h
     Controllers/BrowserArtworkImage.cpp
     Controllers/BrowserArtworkImage.h
     Controllers/BrowserIntegration.cpp
@@ -278,6 +280,7 @@ qt_add_executable(MediaFlyouts WIN32
     Model/QrCode.h
     Model/Settings.cpp
     Model/Settings.h
+    Model/SettingsSchema.h
 )
 
 target_include_directories(MediaFlyouts PRIVATE
@@ -295,7 +298,9 @@ if(WIN32)
     target_link_libraries(MediaFlyoutsBrowserHost PRIVATE Qt6::Core Qt6::Network)
     set_target_properties(MediaFlyoutsBrowserHost PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/bin)
     foreach(browser chromium firefox)
-        configure_file(browser-extension/background.js ${CMAKE_SOURCE_DIR}/bin/browser-extensions/${browser}/background.js COPYONLY)
+        foreach(script background media-hooks media-probe)
+            configure_file(browser-extension/${script}.js ${CMAKE_SOURCE_DIR}/bin/browser-extensions/${browser}/${script}.js COPYONLY)
+        endforeach()
         configure_file(browser-extension/manifest.${browser}.json ${CMAKE_SOURCE_DIR}/bin/browser-extensions/${browser}/manifest.json COPYONLY)
         foreach(size 16 32 48 96 128)
             configure_file(browser-extension/icons/icon-${size}.png ${CMAKE_SOURCE_DIR}/bin/browser-extensions/${browser}/icons/icon-${size}.png COPYONLY)
@@ -327,7 +332,9 @@ qt_add_qml_module(MediaFlyouts
         Views/AppLogo.qml
         Views/BatteryIcon.qml
         Views/BatteryRing.qml
+        Views/Card.qml
         Views/ChargerFlyout.qml
+        Views/ClickArea.qml
         Views/Dashboard.qml
         Views/DeviceIcons.qml
         Views/DockableWidget.qml
@@ -355,6 +362,7 @@ qt_add_qml_module(MediaFlyouts
         Views/SupportPage.qml
         Views/TaskbarVisualizer.qml
         Views/TaskbarWidget.qml
+        Views/TransportButton.qml
         Views/UpdateDialog.qml
         Views/UpgradeCard.qml
         Views/VolumeFlyout.qml
