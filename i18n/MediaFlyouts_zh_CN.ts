@@ -330,6 +330,14 @@ Unavailable: %1</source>
         <translation>小组件控制按钮</translation>
     </message>
     <message>
+        <source>Discord voice channel</source>
+        <translation>Discord 语音频道</translation>
+    </message>
+    <message>
+        <source>Discord Widget</source>
+        <translation>Discord 小组件</translation>
+    </message>
+    <message>
         <source>Widget alignment</source>
         <translation>小组件对齐</translation>
     </message>
@@ -344,6 +352,10 @@ Unavailable: %1</source>
     <message>
         <source>Stack</source>
         <translation>堆叠</translation>
+    </message>
+    <message>
+        <source>Peripheral pages</source>
+        <translation>外设页面</translation>
     </message>
     <message>
         <source>Widget size</source>
@@ -618,6 +630,26 @@ Unavailable: %1</source>
         <translation>显示正在播放媒体的应用名称。</translation>
     </message>
     <message>
+        <source>Media, Discord and peripheral widgets share one slot. Scroll over the widget to switch pages.</source>
+        <translation>媒体、Discord 和外设小组件共用一个位置。在小组件上滚动以切换页面。</translation>
+    </message>
+    <message>
+        <source>Media, Discord and peripheral widgets sit next to each other on the taskbar.</source>
+        <translation>媒体、Discord 和外设小组件在任务栏上并排显示。</translation>
+    </message>
+    <message>
+        <source>Show connection types on separate pages or together in one row.</source>
+        <translation>将各连接类型显示在单独页面，或合并为同一行。</translation>
+    </message>
+    <message>
+        <source>One row</source>
+        <translation>同一行</translation>
+    </message>
+    <message>
+        <source>Separate pages</source>
+        <translation>单独页面</translation>
+    </message>
+    <message>
         <source>Choose a compact size for small taskbars or a larger size for easier reading.</source>
         <translation>任务栏空间较小时选择紧凑尺寸，需要更易阅读时选择较大尺寸。</translation>
     </message>
@@ -652,6 +684,42 @@ Unavailable: %1</source>
     <message>
         <source>The browser extension is not published yet.</source>
         <translation>浏览器扩展尚未发布。</translation>
+    </message>
+    <message>
+        <source>Show channel participants and live speaking activity in a separate taskbar widget.</source>
+        <translation>在独立的任务栏小组件中显示频道参与者及实时发言活动。</translation>
+    </message>
+    <message>
+        <source>Discord RPC is not configured for this build.</source>
+        <translation>此版本未配置 Discord RPC。</translation>
+    </message>
+    <message>
+        <source>Voice controls enabled</source>
+        <translation>语音控制已启用</translation>
+    </message>
+    <message>
+        <source>Read-only</source>
+        <translation>只读</translation>
+    </message>
+    <message>
+        <source>Open voice controls</source>
+        <translation>打开语音控制</translation>
+    </message>
+    <message>
+        <source>Enable voice controls</source>
+        <translation>启用语音控制</translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation>重新连接</translation>
+    </message>
+    <message>
+        <source>Click the channel or an avatar for voice controls. Muting others affects only what you hear, not the server.</source>
+        <translation>点击频道或头像打开语音控制。将他人静音仅影响您听到的声音，不影响服务器。</translation>
+    </message>
+    <message>
+        <source>Forget Discord authorization</source>
+        <translation>忘记 Discord 授权</translation>
     </message>
     <message>
         <source>User guide</source>
@@ -938,14 +1006,6 @@ Firefox：选择 Firefox 并点击“安装浏览器扩展”，然后在 Mozill
         <translation>右</translation>
     </message>
     <message>
-        <source>Media and peripheral widgets share one slot. Scroll over the widget to page between media, 2.4 GHz, Bluetooth and wired devices.</source>
-        <translation>媒体小组件和外设小组件共用一个位置。在小组件上滚动可在媒体、2.4 GHz、蓝牙和有线设备之间切换。</translation>
-    </message>
-    <message>
-        <source>Media and peripheral widgets sit next to each other on the taskbar.</source>
-        <translation>媒体小组件和外设小组件在任务栏上并排显示。</translation>
-    </message>
-    <message>
         <source>Side by side</source>
         <translation>并排</translation>
     </message>
@@ -1164,6 +1224,10 @@ Firefox：选择 Firefox 并点击“安装浏览器扩展”，然后在 Mozill
     <message>
         <source>Show a live spectrum of the system audio behind the widget. Hidden while Reduce motion is on.</source>
         <translation>在小组件后显示系统音频频谱。启用“减少动态效果”时隐藏。</translation>
+    </message>
+    <message>
+        <source>Turn on Discord Widget to connect.</source>
+        <translation>开启 Discord 小组件以连接。</translation>
     </message>
     <message>
         <source>Off shows every app. Blacklist hides the listed apps; whitelist shows only the listed apps.</source>
@@ -1423,6 +1487,216 @@ Firefox：选择 Firefox 并点击“安装浏览器扩展”，然后在 Mozill
     <message>
         <source>USB</source>
         <translation>USB</translation>
+    </message>
+</context>
+<context>
+    <name>DiscordVoiceController</name>
+    <message>
+        <source>Discord did not confirm the voice action. Check Discord before trying again.</source>
+        <translation>Discord 未确认语音操作。请先检查 Discord，再重试。</translation>
+    </message>
+    <message>
+        <source>Discord voice control authorization timed out.</source>
+        <translation>Discord 语音控制授权超时。</translation>
+    </message>
+    <message>
+        <source>Discord did not respond. Reconnecting.</source>
+        <translation>Discord 未响应。正在重新连接。</translation>
+    </message>
+    <message>
+        <source>Connecting to Discord.</source>
+        <translation>正在连接 Discord。</translation>
+    </message>
+    <message>
+        <source>Discord disconnected. Reconnecting.</source>
+        <translation>Discord 已断开。正在重新连接。</translation>
+    </message>
+    <message>
+        <source>Connect to Discord before enabling voice controls.</source>
+        <translation>请先连接 Discord，再启用语音控制。</translation>
+    </message>
+    <message>
+        <source>Discord voice settings are not available yet.</source>
+        <translation>Discord 语音设置尚不可用。</translation>
+    </message>
+    <message>
+        <source>Mute and deafen must both be on to use this action.</source>
+        <translation>只有麦克风已静音且声音已关闭时，才能使用此操作。</translation>
+    </message>
+    <message>
+        <source>This participant is no longer available for local mute.</source>
+        <translation>已无法对该参与者进行本地静音操作。</translation>
+    </message>
+    <message>
+        <source>Voice controls require authorization, an active channel, and no pending action.</source>
+        <translation>语音控制需要授权、当前语音频道，且没有待处理的操作。</translation>
+    </message>
+    <message>
+        <source>Could not send the voice action to Discord.</source>
+        <translation>无法向 Discord 发送语音操作。</translation>
+    </message>
+    <message>
+        <source>Discord returned invalid voice settings.</source>
+        <translation>Discord 返回了无效的语音设置。</translation>
+    </message>
+    <message>
+        <source>Discord RPC is not configured for this build.</source>
+        <translation>此版本未配置 Discord RPC。</translation>
+    </message>
+    <message>
+        <source>Discord authorization removed.</source>
+        <translation>已移除 Discord 授权。</translation>
+    </message>
+    <message>
+        <source>Open Discord desktop to show your voice channel.</source>
+        <translation>打开 Discord 桌面应用以显示语音频道。</translation>
+    </message>
+    <message>
+        <source>Discord rejected the voice action. Check its permissions and try again.</source>
+        <translation>Discord 拒绝了语音操作。请检查权限后重试。</translation>
+    </message>
+    <message>
+        <source>Discord did not keep the requested mute and deafen states. The menu shows Discord&apos;s current state.</source>
+        <translation>Discord 未保持所请求的麦克风静音和声音状态。菜单显示的是 Discord 的当前状态。</translation>
+    </message>
+    <message>
+        <source>Discord did not confirm leaving the voice channel.</source>
+        <translation>Discord 未确认离开语音频道。</translation>
+    </message>
+    <message>
+        <source>Discord authorization did not return a code.</source>
+        <translation>Discord 授权未返回代码。</translation>
+    </message>
+    <message>
+        <source>Discord did not grant the required voice permissions.</source>
+        <translation>Discord 未授予所需的语音权限。</translation>
+    </message>
+    <message>
+        <source>Connected to Discord.</source>
+        <translation>已连接 Discord。</translation>
+    </message>
+    <message>
+        <source>Discord did not grant voice control permission. The widget remains read-only.</source>
+        <translation>Discord 未授予语音控制权限。小组件仍为只读模式。</translation>
+    </message>
+    <message>
+        <source>Discord authorization was declined or is not available for this app.</source>
+        <translation>Discord 授权被拒绝，或此应用无法使用该授权。</translation>
+    </message>
+    <message>
+        <source>Discord authentication failed (code %1). Reconnect to try again.</source>
+        <translation>Discord 身份验证失败（代码 %1）。请重新连接以重试。</translation>
+    </message>
+    <message>
+        <source>Discord could not provide voice channel information.</source>
+        <translation>Discord 无法提供语音频道信息。</translation>
+    </message>
+    <message>
+        <source>Approve MediaFlyouts in Discord.</source>
+        <translation>请在 Discord 中授权 MediaFlyouts。</translation>
+    </message>
+    <message>
+        <source>Authenticating with Discord.</source>
+        <translation>正在进行 Discord 身份验证。</translation>
+    </message>
+    <message>
+        <source>Refreshing Discord authorization.</source>
+        <translation>正在刷新 Discord 授权。</translation>
+    </message>
+    <message>
+        <source>Completing Discord authorization.</source>
+        <translation>正在完成 Discord 授权。</translation>
+    </message>
+    <message>
+        <source>Discord authorization could not be refreshed. Retrying.</source>
+        <translation>无法刷新 Discord 授权。正在重试。</translation>
+    </message>
+    <message>
+        <source>Discord authorization could not be completed.</source>
+        <translation>无法完成 Discord 授权。</translation>
+    </message>
+    <message>
+        <source>Discord did not provide a refresh token.</source>
+        <translation>Discord 未提供刷新令牌。</translation>
+    </message>
+    <message>
+        <source>Discord authorization could not be saved securely.</source>
+        <translation>无法安全保存 Discord 授权。</translation>
+    </message>
+    <message>
+        <source>Discord voice channel integration is available only on Windows.</source>
+        <translation>Discord 语音频道集成仅适用于 Windows。</translation>
+    </message>
+</context>
+<context>
+    <name>DiscordWidget</name>
+    <message>
+        <source>Voice controls enabled</source>
+        <translation>语音控制已启用</translation>
+    </message>
+    <message>
+        <source>Read-only</source>
+        <translation>只读</translation>
+    </message>
+    <message>
+        <source>Participants</source>
+        <translation>参与者</translation>
+    </message>
+    <message>
+        <source>Enable voice controls</source>
+        <translation>启用语音控制</translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation>重新连接</translation>
+    </message>
+    <message>
+        <source>Unmute microphone</source>
+        <translation>取消麦克风静音</translation>
+    </message>
+    <message>
+        <source>Mute microphone</source>
+        <translation>麦克风静音</translation>
+    </message>
+    <message>
+        <source>Undeafen myself</source>
+        <translation>开启我的声音</translation>
+    </message>
+    <message>
+        <source>Deafen myself</source>
+        <translation>关闭我的声音</translation>
+    </message>
+    <message>
+        <source>Unmute &amp; undeafen</source>
+        <translation>取消麦克风静音并开启声音</translation>
+    </message>
+    <message>
+        <source>Unmute for me</source>
+        <translation>仅为我取消静音</translation>
+    </message>
+    <message>
+        <source>Mute for me</source>
+        <translation>仅为我静音</translation>
+    </message>
+    <message>
+        <source>Leave voice channel</source>
+        <translation>离开语音频道</translation>
+    </message>
+    <message>
+        <source>Discord</source>
+        <translation>Discord</translation>
+    </message>
+    <message>
+        <source>%1 - %2</source>
+        <translation>%1 - %2</translation>
+    </message>
+    <message>
+        <source> (Deafened)</source>
+        <translation> (关闭声音)</translation>
+    </message>
+    <message>
+        <source> (Muted)</source>
+        <translation> (静音)</translation>
     </message>
 </context>
 <context>

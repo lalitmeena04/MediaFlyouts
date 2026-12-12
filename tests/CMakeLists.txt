@@ -12,6 +12,8 @@ qt_add_library(mediaflyout_testlib STATIC
     ${CMAKE_SOURCE_DIR}/Controllers/BrowserIntegration.h
     ${CMAKE_SOURCE_DIR}/Controllers/ThemeController.cpp
     ${CMAKE_SOURCE_DIR}/Controllers/ThemeController.h
+    ${CMAKE_SOURCE_DIR}/Controllers/DiscordVoiceController.cpp
+    ${CMAKE_SOURCE_DIR}/Controllers/DiscordVoiceController.h
     ${CMAKE_SOURCE_DIR}/Controllers/UpdateChecker.cpp
     ${CMAKE_SOURCE_DIR}/Controllers/UpdateChecker.h
     ${CMAKE_SOURCE_DIR}/Controllers/ErrorReporter.cpp
@@ -80,6 +82,7 @@ add_executable(mediaflyout_gtest
     Controllers/BrowserIntegrationTest.cpp
     Controllers/ProGateTest.cpp
     Controllers/ThemeControllerTest.cpp
+    Model/DiscordRpcProtocolTest.cpp
     Controllers/UpdateCheckerTest.cpp
     Controllers/WhatsNewControllerTest.cpp
     gtest_main.cpp

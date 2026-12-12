@@ -50,9 +50,11 @@ class ProGateTest : public ::testing::Test {
             m_settings->setTaskbarWidgetPauseAllEnabled(true);
             m_settings->setTaskbarWidgetPlayAllEnabled(false);
             m_settings->setTaskbarWidgetLayout(1);
+            m_settings->setPeripheralsWidgetSeparatePages(true);
             m_settings->setTaskbarWidgetShowPauseOverlay(false);
             m_settings->setTaskbarWidgetScrollingEnabled(false);
             m_settings->setTaskbarWidgetAdaptiveColors(false);
+            m_settings->setDiscordVoiceChannelEnabled(true);
         }
 
         QTemporaryDir m_dir;
@@ -84,9 +86,11 @@ TEST_F(ProGateTest, UnlockedPassesTheStoredSettingsThrough) {
     EXPECT_TRUE(m_gate->taskbarWidgetPauseAllEnabled());
     EXPECT_FALSE(m_gate->taskbarWidgetPlayAllEnabled());
     EXPECT_EQ(m_gate->taskbarWidgetLayout(), 1);
+    EXPECT_TRUE(m_gate->peripheralsWidgetSeparatePages());
     EXPECT_FALSE(m_gate->taskbarWidgetShowPauseOverlay());
     EXPECT_FALSE(m_gate->taskbarWidgetScrollingEnabled());
     EXPECT_FALSE(m_gate->taskbarWidgetAdaptiveColors());
+    EXPECT_TRUE(m_gate->discordVoiceChannelEnabled());
 }
 
 TEST_F(ProGateTest, LockedForcesTheFreeTierDefaults) {
@@ -103,19 +107,26 @@ TEST_F(ProGateTest, LockedForcesTheFreeTierDefaults) {
     EXPECT_FALSE(m_gate->taskbarWidgetPauseAllEnabled());
     EXPECT_TRUE(m_gate->taskbarWidgetPlayAllEnabled());
     EXPECT_EQ(m_gate->taskbarWidgetLayout(), 0);
+    EXPECT_FALSE(m_gate->peripheralsWidgetSeparatePages());
     EXPECT_TRUE(m_gate->taskbarWidgetShowPauseOverlay());
     EXPECT_TRUE(m_gate->taskbarWidgetScrollingEnabled());
     EXPECT_TRUE(m_gate->taskbarWidgetAdaptiveColors());
+    EXPECT_FALSE(m_gate->discordVoiceChannelEnabled());
 }
 
 TEST_F(ProGateTest, LockingKeepsTheStoredSettingsIntact) {
     setNonDefaults();
     lock();
     EXPECT_TRUE(m_settings->taskbarVisualizerEnabled());
+    EXPECT_TRUE(m_settings->discordVoiceChannelEnabled());
+    EXPECT_FALSE(m_gate->discordVoiceChannelEnabled());
     EXPECT_EQ(m_settings->nextUpStyle(), 1);
+    EXPECT_TRUE(m_settings->peripheralsWidgetSeparatePages());
     unlock();
     EXPECT_TRUE(m_gate->visualizerEnabled());
+    EXPECT_TRUE(m_gate->discordVoiceChannelEnabled());
     EXPECT_EQ(m_gate->nextUpStyle(), 1);
+    EXPECT_TRUE(m_gate->peripheralsWidgetSeparatePages());
 }
 
 TEST_F(ProGateTest, ChangedFollowsSettingsAndEntitlement) {
@@ -131,6 +142,7 @@ TEST_F(ProGateTest, WithoutAControllerNothingIsGated) {
     setNonDefaults();
     EXPECT_TRUE(open.visualizerEnabled());
     EXPECT_EQ(open.nextUpStyle(), 1);
+    EXPECT_TRUE(open.discordVoiceChannelEnabled());
     EXPECT_TRUE(open.unlocked(ProFeature::PerAppMixer));
 }
 
@@ -139,5 +151,7 @@ TEST_F(ProGateTest, WithoutSettingsEverythingReadsAsDefault) {
     ProGate bare(nullptr, m_entitlement.get());
     EXPECT_FALSE(bare.visualizerEnabled());
     EXPECT_EQ(bare.nextUpStyle(), 0);
+    EXPECT_FALSE(bare.discordVoiceChannelEnabled());
     EXPECT_TRUE(bare.taskbarWidgetControlsEnabled());
+    EXPECT_FALSE(bare.peripheralsWidgetSeparatePages());
 }

@@ -44,6 +44,8 @@ class Settings : public QObject {
         Q_PROPERTY(bool focusMode READ focusMode WRITE setFocusMode NOTIFY changed)
         Q_PROPERTY(bool reduceMotion READ reduceMotion WRITE setReduceMotion NOTIFY changed)
         Q_PROPERTY(bool taskbarWidgetEnabled READ taskbarWidgetEnabled WRITE setTaskbarWidgetEnabled NOTIFY changed)
+        Q_PROPERTY(bool discordVoiceChannelEnabled READ discordVoiceChannelEnabled WRITE
+                       setDiscordVoiceChannelEnabled NOTIFY changed)
         Q_PROPERTY(bool taskbarWidgetControlsEnabled READ taskbarWidgetControlsEnabled WRITE
                        setTaskbarWidgetControlsEnabled NOTIFY changed)
         Q_PROPERTY(int taskbarWidgetSize READ taskbarWidgetSize WRITE setTaskbarWidgetSize NOTIFY changed)
@@ -94,6 +96,8 @@ class Settings : public QObject {
                        NOTIFY changed)
         Q_PROPERTY(bool peripheralsWidgetWiredEnabled READ peripheralsWidgetWiredEnabled WRITE
                        setPeripheralsWidgetWiredEnabled NOTIFY changed)
+        Q_PROPERTY(bool peripheralsWidgetSeparatePages READ peripheralsWidgetSeparatePages WRITE
+                       setPeripheralsWidgetSeparatePages NOTIFY changed)
         Q_PROPERTY(QStringList peripheralsWidgetExcluded READ peripheralsWidgetExcluded NOTIFY changed)
         Q_PROPERTY(QVariantMap peripheralNames READ peripheralNames NOTIFY changed)
         Q_PROPERTY(bool batteryRingUseAccent READ batteryRingUseAccent WRITE setBatteryRingUseAccent NOTIFY changed)

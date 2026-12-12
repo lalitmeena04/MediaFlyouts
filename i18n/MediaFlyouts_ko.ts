@@ -330,6 +330,14 @@ Unavailable: %1</source>
         <translation>위젯 컨트롤</translation>
     </message>
     <message>
+        <source>Discord voice channel</source>
+        <translation>Discord 음성 채널</translation>
+    </message>
+    <message>
+        <source>Discord Widget</source>
+        <translation>Discord 위젯</translation>
+    </message>
+    <message>
         <source>Widget alignment</source>
         <translation>위젯 정렬</translation>
     </message>
@@ -344,6 +352,10 @@ Unavailable: %1</source>
     <message>
         <source>Stack</source>
         <translation>스택</translation>
+    </message>
+    <message>
+        <source>Peripheral pages</source>
+        <translation>주변 장치 페이지</translation>
     </message>
     <message>
         <source>Widget size</source>
@@ -618,6 +630,26 @@ Unavailable: %1</source>
         <translation>미디어를 재생 중인 앱 이름을 표시합니다.</translation>
     </message>
     <message>
+        <source>Media, Discord and peripheral widgets share one slot. Scroll over the widget to switch pages.</source>
+        <translation>미디어, Discord 및 주변 장치 위젯이 한 공간을 공유합니다. 위젯 위에서 스크롤하여 페이지를 전환하세요.</translation>
+    </message>
+    <message>
+        <source>Media, Discord and peripheral widgets sit next to each other on the taskbar.</source>
+        <translation>미디어, Discord 및 주변 장치 위젯이 작업 표시줄에 나란히 표시됩니다.</translation>
+    </message>
+    <message>
+        <source>Show connection types on separate pages or together in one row.</source>
+        <translation>연결 유형을 별도 페이지에 표시하거나 한 줄에 함께 표시합니다.</translation>
+    </message>
+    <message>
+        <source>One row</source>
+        <translation>한 줄</translation>
+    </message>
+    <message>
+        <source>Separate pages</source>
+        <translation>별도 페이지</translation>
+    </message>
+    <message>
         <source>Choose a compact size for small taskbars or a larger size for easier reading.</source>
         <translation>작업 표시줄이 좁으면 작은 크기를, 읽기 편하게 하려면 큰 크기를 선택하세요.</translation>
     </message>
@@ -652,6 +684,42 @@ Unavailable: %1</source>
     <message>
         <source>The browser extension is not published yet.</source>
         <translation>브라우저 확장 프로그램이 아직 게시되지 않았습니다.</translation>
+    </message>
+    <message>
+        <source>Show channel participants and live speaking activity in a separate taskbar widget.</source>
+        <translation>별도의 작업 표시줄 위젯에 채널 참가자와 실시간 발화 활동을 표시합니다.</translation>
+    </message>
+    <message>
+        <source>Discord RPC is not configured for this build.</source>
+        <translation>이 빌드에는 Discord RPC가 설정되어 있지 않습니다.</translation>
+    </message>
+    <message>
+        <source>Voice controls enabled</source>
+        <translation>음성 제어 활성화됨</translation>
+    </message>
+    <message>
+        <source>Read-only</source>
+        <translation>읽기 전용</translation>
+    </message>
+    <message>
+        <source>Open voice controls</source>
+        <translation>음성 제어 열기</translation>
+    </message>
+    <message>
+        <source>Enable voice controls</source>
+        <translation>음성 제어 활성화</translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation>다시 연결</translation>
+    </message>
+    <message>
+        <source>Click the channel or an avatar for voice controls. Muting others affects only what you hear, not the server.</source>
+        <translation>채널이나 아바타를 클릭하여 음성을 제어하세요. 다른 참가자를 음소거하면 내가 듣는 소리만 바뀌며 서버에는 영향을 주지 않습니다.</translation>
+    </message>
+    <message>
+        <source>Forget Discord authorization</source>
+        <translation>Discord 인증 삭제</translation>
     </message>
     <message>
         <source>User guide</source>
@@ -938,14 +1006,6 @@ Firefox: Firefox를 선택하고 브라우저 확장 프로그램 설치를 누�
         <translation>오른쪽</translation>
     </message>
     <message>
-        <source>Media and peripheral widgets share one slot. Scroll over the widget to page between media, 2.4 GHz, Bluetooth and wired devices.</source>
-        <translation>미디어 위젯과 주변기기 위젯이 한 자리를 공유합니다. 위젯 위에서 스크롤하면 미디어, 2.4 GHz, 블루투스, 유선 장치 사이를 전환합니다.</translation>
-    </message>
-    <message>
-        <source>Media and peripheral widgets sit next to each other on the taskbar.</source>
-        <translation>미디어 위젯과 주변기기 위젯이 작업 표시줄에 나란히 표시됩니다.</translation>
-    </message>
-    <message>
         <source>Side by side</source>
         <translation>나란히</translation>
     </message>
@@ -1164,6 +1224,10 @@ Firefox: Firefox를 선택하고 브라우저 확장 프로그램 설치를 누�
     <message>
         <source>Show a live spectrum of the system audio behind the widget. Hidden while Reduce motion is on.</source>
         <translation>위젯 뒤에 시스템 오디오 스펙트럼을 표시합니다. 동작 줄이기가 켜져 있으면 숨깁니다.</translation>
+    </message>
+    <message>
+        <source>Turn on Discord Widget to connect.</source>
+        <translation>연결하려면 Discord 위젯을 켜세요.</translation>
     </message>
     <message>
         <source>Off shows every app. Blacklist hides the listed apps; whitelist shows only the listed apps.</source>
@@ -1423,6 +1487,216 @@ Firefox: Firefox를 선택하고 브라우저 확장 프로그램 설치를 누�
     <message>
         <source>USB</source>
         <translation>USB</translation>
+    </message>
+</context>
+<context>
+    <name>DiscordVoiceController</name>
+    <message>
+        <source>Discord did not confirm the voice action. Check Discord before trying again.</source>
+        <translation>Discord가 음성 작업을 확인하지 않았습니다. 다시 시도하기 전에 Discord를 확인하세요.</translation>
+    </message>
+    <message>
+        <source>Discord voice control authorization timed out.</source>
+        <translation>Discord 음성 제어 인증 시간이 초과되었습니다.</translation>
+    </message>
+    <message>
+        <source>Discord did not respond. Reconnecting.</source>
+        <translation>Discord가 응답하지 않았습니다. 다시 연결합니다.</translation>
+    </message>
+    <message>
+        <source>Connecting to Discord.</source>
+        <translation>Discord에 연결 중입니다.</translation>
+    </message>
+    <message>
+        <source>Discord disconnected. Reconnecting.</source>
+        <translation>Discord 연결이 끊겼습니다. 다시 연결합니다.</translation>
+    </message>
+    <message>
+        <source>Connect to Discord before enabling voice controls.</source>
+        <translation>음성 제어를 활성화하기 전에 Discord에 연결하세요.</translation>
+    </message>
+    <message>
+        <source>Discord voice settings are not available yet.</source>
+        <translation>Discord 음성 설정을 아직 사용할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Mute and deafen must both be on to use this action.</source>
+        <translation>이 작업을 사용하려면 마이크와 소리가 모두 꺼져 있어야 합니다.</translation>
+    </message>
+    <message>
+        <source>This participant is no longer available for local mute.</source>
+        <translation>이 참가자는 더 이상 로컬 음소거 대상으로 사용할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Voice controls require authorization, an active channel, and no pending action.</source>
+        <translation>음성 제어에는 인증과 활성 채널이 필요하며 대기 중인 작업이 없어야 합니다.</translation>
+    </message>
+    <message>
+        <source>Could not send the voice action to Discord.</source>
+        <translation>Discord에 음성 작업을 보내지 못했습니다.</translation>
+    </message>
+    <message>
+        <source>Discord returned invalid voice settings.</source>
+        <translation>Discord가 잘못된 음성 설정을 반환했습니다.</translation>
+    </message>
+    <message>
+        <source>Discord RPC is not configured for this build.</source>
+        <translation>이 빌드에는 Discord RPC가 설정되어 있지 않습니다.</translation>
+    </message>
+    <message>
+        <source>Discord authorization removed.</source>
+        <translation>Discord 인증을 삭제했습니다.</translation>
+    </message>
+    <message>
+        <source>Open Discord desktop to show your voice channel.</source>
+        <translation>음성 채널을 표시하려면 Discord 데스크톱 앱을 여세요.</translation>
+    </message>
+    <message>
+        <source>Discord rejected the voice action. Check its permissions and try again.</source>
+        <translation>Discord가 음성 작업을 거부했습니다. 권한을 확인하고 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>Discord did not keep the requested mute and deafen states. The menu shows Discord&apos;s current state.</source>
+        <translation>Discord가 요청한 마이크 및 소리 상태를 유지하지 않았습니다. 메뉴에는 현재 Discord 상태가 표시됩니다.</translation>
+    </message>
+    <message>
+        <source>Discord did not confirm leaving the voice channel.</source>
+        <translation>Discord가 음성 채널 나가기를 확인하지 않았습니다.</translation>
+    </message>
+    <message>
+        <source>Discord authorization did not return a code.</source>
+        <translation>Discord 인증에서 코드를 반환하지 않았습니다.</translation>
+    </message>
+    <message>
+        <source>Discord did not grant the required voice permissions.</source>
+        <translation>Discord가 필요한 음성 권한을 부여하지 않았습니다.</translation>
+    </message>
+    <message>
+        <source>Connected to Discord.</source>
+        <translation>Discord에 연결되었습니다.</translation>
+    </message>
+    <message>
+        <source>Discord did not grant voice control permission. The widget remains read-only.</source>
+        <translation>Discord가 음성 제어 권한을 부여하지 않았습니다. 위젯은 읽기 전용으로 유지됩니다.</translation>
+    </message>
+    <message>
+        <source>Discord authorization was declined or is not available for this app.</source>
+        <translation>Discord 인증이 거부되었거나 이 앱에서 사용할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Discord authentication failed (code %1). Reconnect to try again.</source>
+        <translation>Discord 인증에 실패했습니다(코드 %1). 다시 연결하여 재시도하세요.</translation>
+    </message>
+    <message>
+        <source>Discord could not provide voice channel information.</source>
+        <translation>Discord에서 음성 채널 정보를 가져오지 못했습니다.</translation>
+    </message>
+    <message>
+        <source>Approve MediaFlyouts in Discord.</source>
+        <translation>Discord에서 MediaFlyouts를 승인하세요.</translation>
+    </message>
+    <message>
+        <source>Authenticating with Discord.</source>
+        <translation>Discord 인증 중입니다.</translation>
+    </message>
+    <message>
+        <source>Refreshing Discord authorization.</source>
+        <translation>Discord 인증을 갱신하고 있습니다.</translation>
+    </message>
+    <message>
+        <source>Completing Discord authorization.</source>
+        <translation>Discord 인증을 완료하고 있습니다.</translation>
+    </message>
+    <message>
+        <source>Discord authorization could not be refreshed. Retrying.</source>
+        <translation>Discord 인증을 갱신하지 못했습니다. 다시 시도합니다.</translation>
+    </message>
+    <message>
+        <source>Discord authorization could not be completed.</source>
+        <translation>Discord 인증을 완료할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Discord did not provide a refresh token.</source>
+        <translation>Discord에서 갱신 토큰을 제공하지 않았습니다.</translation>
+    </message>
+    <message>
+        <source>Discord authorization could not be saved securely.</source>
+        <translation>Discord 인증을 안전하게 저장할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Discord voice channel integration is available only on Windows.</source>
+        <translation>Discord 음성 채널 연동은 Windows에서만 사용할 수 있습니다.</translation>
+    </message>
+</context>
+<context>
+    <name>DiscordWidget</name>
+    <message>
+        <source>Voice controls enabled</source>
+        <translation>음성 제어 활성화됨</translation>
+    </message>
+    <message>
+        <source>Read-only</source>
+        <translation>읽기 전용</translation>
+    </message>
+    <message>
+        <source>Participants</source>
+        <translation>참가자</translation>
+    </message>
+    <message>
+        <source>Enable voice controls</source>
+        <translation>음성 제어 활성화</translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation>다시 연결</translation>
+    </message>
+    <message>
+        <source>Unmute microphone</source>
+        <translation>마이크 음소거 해제</translation>
+    </message>
+    <message>
+        <source>Mute microphone</source>
+        <translation>마이크 음소거</translation>
+    </message>
+    <message>
+        <source>Undeafen myself</source>
+        <translation>내 소리 켜기</translation>
+    </message>
+    <message>
+        <source>Deafen myself</source>
+        <translation>내 소리 끄기</translation>
+    </message>
+    <message>
+        <source>Unmute &amp; undeafen</source>
+        <translation>마이크와 소리 켜기</translation>
+    </message>
+    <message>
+        <source>Unmute for me</source>
+        <translation>나에게만 음소거 해제</translation>
+    </message>
+    <message>
+        <source>Mute for me</source>
+        <translation>나에게만 음소거</translation>
+    </message>
+    <message>
+        <source>Leave voice channel</source>
+        <translation>음성 채널 나가기</translation>
+    </message>
+    <message>
+        <source>Discord</source>
+        <translation>Discord</translation>
+    </message>
+    <message>
+        <source>%1 - %2</source>
+        <translation>%1 - %2</translation>
+    </message>
+    <message>
+        <source> (Deafened)</source>
+        <translation> (소리 끔)</translation>
+    </message>
+    <message>
+        <source> (Muted)</source>
+        <translation> (음소거)</translation>
     </message>
 </context>
 <context>

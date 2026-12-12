@@ -202,6 +202,23 @@ TEST(TranslationFilesTest, TranslationsKeepTheSourcePlaceholders) {
     }
 }
 
+TEST(TranslationFilesTest, DiscordTranslationsDoNotContainReplacementCharacters) {
+    for(const QString& code : shippedCodes()) {
+        const TsFile ts = parseTs(tsPath(code));
+        ASSERT_TRUE(ts.error.isEmpty()) << ts.error.toStdString();
+        for(const Message& message : ts.messages) {
+            if(!message.context.startsWith(QStringLiteral("Discord"))
+               && !message.source.contains(QStringLiteral("Discord")))
+                continue;
+            EXPECT_FALSE(message.translation.contains(QChar::ReplacementCharacter))
+                << code.toStdString() << ": " << message.source.toStdString();
+            if(!message.source.contains(QLatin1Char('?')))
+                EXPECT_FALSE(message.translation.contains(QLatin1Char('?')))
+                    << code.toStdString() << ": " << message.source.toStdString();
+        }
+    }
+}
+
 TEST(TranslationFilesTest, EveryLanguageCoversTheSameSourceStrings) {
     // All files come from one lupdate run, so their source sets must match.
     QSet<QString> reference;

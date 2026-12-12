@@ -9,6 +9,7 @@ DockableWidget {
     property var mediaWidget: null
     property var stack: null
     readonly property bool stacked: root.stack !== null && root.stack.enabled
+    precedingWidget: !root.stacked && root.mediaWidget && root.mediaWidget.visible ? root.mediaWidget : null
     property bool userHidden: false
 
     readonly property var devices: {
@@ -53,9 +54,9 @@ DockableWidget {
         }
     }
     onActiveSectionChanged: {
-        if(root.activeSection === "")
+        if(!root.pageActive)
             return
-        if(!root.pageShown || root.displayedSection === "") {
+        if(!root.pageShown || !root.stacked) {
             root.displayedSection = root.activeSection
             return
         }
@@ -77,12 +78,14 @@ DockableWidget {
     function toggleVisibility() {
         root.userHidden = !root.userHidden
     }
-    readonly property int naturalWidth: {
+    function sectionsWidth(sections) {
         var total = 0
-        for(var i = 0; i < shownSections.length; i++)
-            total += sectionWidth(shownSections[i])
-        return Math.max(32, total + Math.max(0, shownSections.length - 1) * 14)
+        for(var i = 0; i < sections.length; i++)
+            total += sectionWidth(sections[i])
+        return Math.max(32, total + Math.max(0, sections.length - 1) * 14)
     }
+    readonly property int naturalWidth: root.sectionsWidth(root.shownSections)
+    readonly property int allSectionsWidth: root.sectionsWidth(root.deviceSections)
     readonly property int naturalHeight: settings.taskbarWidgetSize === 0 ? 28
         : (settings.taskbarWidgetSize === 2 ? 40 : 32)
     readonly property int widestSectionWidth: {
@@ -96,7 +99,7 @@ DockableWidget {
 
     readonly property bool eligible: settings.onboardingCompleted && pro.peripheralsWidgetEnabled
         && devices.length > 0 && !settings.focusMode && !root.userHidden && !root.blocked
-    readonly property bool pageActive: !root.stacked || root.activeSection !== ""
+    readonly property bool pageActive: !root.stacked || root.stack.showsPeripherals
     property bool pageShown: root.pageActive
     visible: root.eligible && root.pageShown
 
@@ -126,19 +129,6 @@ DockableWidget {
         NumberAnimation { duration: Anim.moveMs; easing.type: Easing.OutQuad }
     }
 
-    function updatePosition() {
-        var extraOffset = 0
-        if(!root.stacked && root.mediaWidget && root.mediaWidget.visible)
-            extraOffset = root.mediaWidget.width + 8
-        var p = taskbar.widgetPosition(settings.taskbarWidgetMonitor, settings.taskbarWidgetSide,
-                                       settings.taskbarWidgetOffset + extraOffset, width, height)
-        root.x = p.x
-        root.y = p.y
-        if(root.visible)
-            taskbar.pinAboveTaskbar(root)
-        root.positioned = true
-    }
-
     onVisibleChanged: {
         log.debug("PeripheralsWidget.visible=" + visible
             + " onboardingCompleted=" + settings.onboardingCompleted
@@ -147,20 +137,16 @@ DockableWidget {
             + " userHidden=" + root.userHidden
             + " blocked=" + root.blocked
             + " monitor=" + settings.taskbarWidgetMonitor)
-        if(visible)
+        if(visible) {
             updatePosition()
+            root.positioned = true
+        }
     }
 
     Connections {
         target: batteryStatus
         function onDevicesChanged() { root.updatePosition() }
     }
-    Connections {
-        target: root.mediaWidget
-        function onVisibleChanged() { root.updatePosition() }
-        function onWidthChanged() { root.updatePosition() }
-    }
-
     // Popup or ToolTip would clip to this window bounds.
     WidgetTooltip {
         id: tip
