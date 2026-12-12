@@ -95,7 +95,14 @@ QHash<int, QByteArray> DiscordParticipantModel::roleNames() const {
             {LocallyMutedRole, "locallyMuted"}};
 }
 
-void DiscordParticipantModel::setParticipants(QVector<mf::DiscordVoiceParticipant> participants) {
+void DiscordParticipantModel::setParticipants(QVector<mf::DiscordVoiceParticipant> participants, bool preserveSpeaking) {
+    if(preserveSpeaking) {
+        for(auto& participant : participants) {
+            const int row = participantIndex(participant.id);
+            if(row >= 0)
+                participant.speaking = m_participants[row].speaking && !participant.muted() && !participant.deafened;
+        }
+    }
     std::sort(participants.begin(), participants.end(),
               [this](const auto& left, const auto& right) { return lessThan(left, right); });
     const bool sameMembers = participants.size() == m_participants.size()
@@ -371,7 +378,10 @@ void DiscordVoiceController::setSelfMuted(bool muted) {
         setControlError(tr("Discord voice settings are not available yet."));
         return;
     }
-    startVoiceAction(QStringLiteral("SET_VOICE_SETTINGS"), {{QStringLiteral("mute"), muted}});
+    QJsonObject args{{QStringLiteral("mute"), muted}};
+    if(!muted)
+        args.insert(QStringLiteral("deaf"), m_selfDeafened);
+    startVoiceAction(QStringLiteral("SET_VOICE_SETTINGS"), args);
 }
 
 void DiscordVoiceController::setSelfDeafened(bool deafened) {
@@ -379,7 +389,19 @@ void DiscordVoiceController::setSelfDeafened(bool deafened) {
         setControlError(tr("Discord voice settings are not available yet."));
         return;
     }
-    startVoiceAction(QStringLiteral("SET_VOICE_SETTINGS"), {{QStringLiteral("deaf"), deafened}});
+    QJsonObject args{{QStringLiteral("deaf"), deafened}};
+    if(!deafened)
+        args.insert(QStringLiteral("mute"), m_selfMuted);
+    startVoiceAction(QStringLiteral("SET_VOICE_SETTINGS"), args);
+}
+
+void DiscordVoiceController::unmuteAndUndeafen() {
+    if(!m_voiceSettingsKnown || !m_selfMuted || !m_selfDeafened) {
+        setControlError(tr("Mute and deafen must both be on to use this action."));
+        return;
+    }
+    startVoiceAction(QStringLiteral("SET_VOICE_SETTINGS"),
+                     {{QStringLiteral("mute"), false}, {QStringLiteral("deaf"), false}});
 }
 
 void DiscordVoiceController::setParticipantMuted(const QString& userId, bool muted) {
@@ -403,6 +425,8 @@ void DiscordVoiceController::startVoiceAction(const QString& command, const QJso
         return;
     }
     m_pendingCommands[m_controlNonce].userId = args.value(QStringLiteral("user_id")).toString();
+    if(command == QStringLiteral("SET_VOICE_SETTINGS"))
+        m_pendingCommands[m_controlNonce].voiceSettings = args;
     m_controlTimer.start();
     emit changed();
 }
@@ -606,7 +630,14 @@ void DiscordVoiceController::handlePayload(const QJsonObject& payload) {
                      data.value(QStringLiteral("code")).toInt());
             setControlError(tr("Discord rejected the voice action. Check its permissions and try again."));
         } else if(command == QStringLiteral("SET_VOICE_SETTINGS")) {
-            applyVoiceSettings(data);
+            if(applyVoiceSettings(data)) {
+                for(auto it = pending.voiceSettings.constBegin(); it != pending.voiceSettings.constEnd(); ++it) {
+                    if(data.value(it.key()) != it.value()) {
+                        setControlError(tr("Discord did not keep the requested mute and deafen states. The menu shows Discord's current state."));
+                        break;
+                    }
+                }
+            }
         } else if(command == QStringLiteral("SET_USER_VOICE_SETTINGS")) {
             if(data.value(QStringLiteral("user_id")).toString() != pending.userId
                || !data.value(QStringLiteral("mute")).isBool()) {
@@ -683,7 +714,8 @@ void DiscordVoiceController::handlePayload(const QJsonObject& payload) {
             clearChannel();
             return;
         }
-        m_participants.setParticipants(std::exchange(channel.participants, {}));
+        const bool sameChannel = !channel.id.isEmpty() && channel.id == m_channel.id;
+        m_participants.setParticipants(std::exchange(channel.participants, {}), sameChannel);
         m_channel = std::move(channel);
         m_guildName.clear();
         subscribeToChannel(m_channel.id);
@@ -825,7 +857,9 @@ void DiscordVoiceController::requestToken(const QUrlQuery& fields, bool refreshi
     QNetworkRequest request(QUrl(QStringLiteral("https://discord.com/api/oauth2/token")));
     request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/x-www-form-urlencoded"));
     request.setTransferTimeout(kCommandTimeoutMs);
-    m_tokenReply = m_network->post(request, fields.toString(QUrl::FullyEncoded).toUtf8());
+    QByteArray form = fields.toString(QUrl::FullyEncoded).toUtf8();
+    form.replace("+", "%2B");
+    m_tokenReply = m_network->post(request, form);
     connect(m_tokenReply, &QNetworkReply::finished, this, [this, reply = m_tokenReply, refreshing] {
         reply->deleteLater();
         if(reply != m_tokenReply)

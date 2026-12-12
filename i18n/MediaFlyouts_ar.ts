@@ -702,6 +702,10 @@ Unavailable: %1</source>
         <translation>للقراءة فقط</translation>
     </message>
     <message>
+        <source>Open voice controls</source>
+        <translation>فتح عناصر التحكم الصوتية</translation>
+    </message>
+    <message>
         <source>Enable voice controls</source>
         <translation>تفعيل عناصر التحكم بالصوت</translation>
     </message>
@@ -1516,6 +1520,10 @@ Firefox: اختر Firefox واضغط تثبيت إضافة المتصفح، ثم
         <translation>إعدادات صوت Discord غير متاحة بعد.</translation>
     </message>
     <message>
+        <source>Mute and deafen must both be on to use this action.</source>
+        <translation>يجب أن يكون الميكروفون مكتومًا والصوت معطلًا لاستخدام هذا الإجراء.</translation>
+    </message>
+    <message>
         <source>This participant is no longer available for local mute.</source>
         <translation>لم يعد هذا المشارك متاحًا للكتم المحلي.</translation>
     </message>
@@ -1546,6 +1554,10 @@ Firefox: اختر Firefox واضغط تثبيت إضافة المتصفح، ثم
     <message>
         <source>Discord rejected the voice action. Check its permissions and try again.</source>
         <translation>رفض Discord إجراء الصوت. تحقق من الأذونات وحاول مرة أخرى.</translation>
+    </message>
+    <message>
+        <source>Discord did not keep the requested mute and deafen states. The menu shows Discord&apos;s current state.</source>
+        <translation>لم يحتفظ Discord بحالتي الميكروفون والصوت المطلوبتين. تعرض القائمة الحالة الحالية في Discord.</translation>
     </message>
     <message>
         <source>Discord did not confirm leaving the voice channel.</source>
@@ -1627,6 +1639,10 @@ Firefox: اختر Firefox واضغط تثبيت إضافة المتصفح، ثم
         <translation>للقراءة فقط</translation>
     </message>
     <message>
+        <source>Participants</source>
+        <translation>المشاركون</translation>
+    </message>
+    <message>
         <source>Enable voice controls</source>
         <translation>تفعيل عناصر التحكم بالصوت</translation>
     </message>
@@ -1649,6 +1665,10 @@ Firefox: اختر Firefox واضغط تثبيت إضافة المتصفح، ثم
     <message>
         <source>Deafen myself</source>
         <translation>تعطيل الصوت لديّ</translation>
+    </message>
+    <message>
+        <source>Unmute &amp; undeafen</source>
+        <translation>تشغيل الميكروفون والصوت</translation>
     </message>
     <message>
         <source>Unmute for me</source>

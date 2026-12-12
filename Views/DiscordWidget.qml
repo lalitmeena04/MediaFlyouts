@@ -9,6 +9,7 @@ DockableWidget {
     property var mediaWidget: null
     property var peripheralsWidget: null
     property var stack: null
+    property var controlsReturnWindow: null
     readonly property bool stacked: root.stack !== null && root.stack.enabled
     readonly property int avatarSize: settings.taskbarWidgetSize === 0 ? 24
         : (settings.taskbarWidgetSize === 2 ? 34 : 28)
@@ -109,6 +110,15 @@ DockableWidget {
         controlsWindow.requestActivate()
     }
 
+    function openAccessibleControls(returnWindow) {
+        if(!root.eligible)
+            return
+        if(root.stacked)
+            root.stack.wanted = root.stack.discordPage
+        root.controlsReturnWindow = returnWindow
+        root.openControls(null)
+    }
+
     Window {
         id: controlsWindow
         objectName: "discordControlsWindow"
@@ -118,7 +128,12 @@ DockableWidget {
         width: controlsMenu.width
         height: controlsMenu.implicitHeight
         onClosing: controlsMenu.close()
-        onActiveChanged: if(!active && visible) controlsMenu.close()
+        onActiveChanged: {
+            if(!active && visible) {
+                root.controlsReturnWindow = null
+                controlsMenu.close()
+            }
+        }
     }
 
     component VoiceMenuItem: MenuItem {
@@ -171,7 +186,15 @@ DockableWidget {
         width: 300
         padding: 8
         margins: 0
-        onClosed: controlsWindow.hide()
+        onClosed: {
+            controlsWindow.hide()
+            if(root.controlsReturnWindow) {
+                var returnWindow = root.controlsReturnWindow
+                root.controlsReturnWindow = null
+                returnWindow.raise()
+                returnWindow.requestActivate()
+            }
+        }
         background: Rectangle {
             objectName: "voiceMenuBackground"
             radius: 12
@@ -240,12 +263,55 @@ DockableWidget {
                 }
             }
         }
+        Menu {
+            id: participantsMenu
+            objectName: "discordParticipantsMenu"
+            title: qsTr("Participants")
+            enabled: avatars.count > 0
+            width: controlsMenu.width
+            height: Math.min(implicitHeight, controlsWindow.height)
+            overlap: width
+            delegate: MenuItem {
+                contentItem: Text {
+                    text: parent.text
+                    textFormat: Text.PlainText
+                    color: theme.textPrimary
+                    elide: Text.ElideRight
+                }
+            }
+            Instantiator {
+                model: discordVoice.participants
+                delegate: Menu {
+                    id: participantAction
+                    required property string userId
+                    required property string displayName
+                    required property bool locallyMuted
+                    objectName: "discordParticipantMenu-" + userId
+                    title: displayName
+                    enabled: discordVoice.currentUserId.length > 0
+                        && userId !== discordVoice.currentUserId
+                    width: controlsMenu.width
+                    height: Math.min(implicitHeight, controlsWindow.height)
+                    overlap: width
+                    VoiceMenuItem {
+                        objectName: "discordParticipantMenuAction-" + participantAction.userId
+                        glyph: Fluent.headphones
+                        text: participantAction.locallyMuted ? qsTr("Unmute for me") : qsTr("Mute for me")
+                        enabled: discordVoice.canControlVoice
+                        onTriggered: discordVoice.setParticipantMuted(participantAction.userId,
+                            !participantAction.locallyMuted)
+                    }
+                }
+                onObjectAdded: (index, object) => participantsMenu.insertMenu(index, object)
+                onObjectRemoved: (index, object) => participantsMenu.removeMenu(object)
+            }
+        }
         VoiceMenuItem {
             objectName: "authorizeVoiceControls"
             text: discordVoice.connected ? qsTr("Enable voice controls") : qsTr("Reconnect")
             glyph: discordVoice.connected ? Fluent.flash : Fluent.repeatAll
             visible: !discordVoice.voiceControlsAuthorized
-            enabled: pro.discordVoiceChannelEnabled && !discordVoice.connectionBusy
+            enabled: !discordVoice.voiceControlsAuthorized && pro.discordVoiceChannelEnabled && !discordVoice.connectionBusy
             onTriggered: discordVoice.connected ? discordVoice.authorizeVoiceControls() : discordVoice.reconnect()
         }
         VoiceMenuItem {
@@ -263,6 +329,15 @@ DockableWidget {
             text: discordVoice.selfDeafened ? qsTr("Undeafen myself") : qsTr("Deafen myself")
             enabled: controlsMenu.selfContext && discordVoice.canControlVoice && discordVoice.voiceSettingsKnown
             onTriggered: discordVoice.setSelfDeafened(!discordVoice.selfDeafened)
+        }
+        VoiceMenuItem {
+            objectName: "unmuteAndUndeafenControl"
+            visible: controlsMenu.selfContext
+            glyph: Fluent.speaker2
+            text: qsTr("Unmute & undeafen")
+            enabled: controlsMenu.selfContext && discordVoice.canControlVoice && discordVoice.voiceSettingsKnown
+                && discordVoice.selfMuted && discordVoice.selfDeafened
+            onTriggered: discordVoice.unmuteAndUndeafen()
         }
         VoiceMenuItem {
             objectName: "participantMuteControl"
@@ -342,10 +417,15 @@ DockableWidget {
             }
         }
         MouseArea {
+            objectName: "discordChannelControl"
             anchors.fill: channel
             hoverEnabled: true
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             cursorShape: Qt.PointingHandCursor
+            Accessible.role: Accessible.Button
+            Accessible.name: discordVoice.guildName.length > 0
+                ? discordVoice.guildName + " - " + discordVoice.channelName : discordVoice.channelName
+            Accessible.onPressAction: root.openControls(null)
             onClicked: root.openControls(null)
             onEntered: tip.showAt(mapToGlobal(width / 2, 0),
                 discordVoice.guildName.length > 0
@@ -432,10 +512,14 @@ DockableWidget {
                             }
                         }
                         MouseArea {
+                            objectName: "discordParticipantControl-" + participant.userId
                             anchors.fill: parent
                             hoverEnabled: true
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
                             cursorShape: Qt.PointingHandCursor
+                            Accessible.role: Accessible.Button
+                            Accessible.name: participant.displayName
+                            Accessible.onPressAction: root.openControls(participant)
                             onClicked: root.openControls(participant)
                             onEntered: tip.showAt(mapToGlobal(width / 2, 0), participant.displayName
                                 + (participant.deafened ? qsTr(" (Deafened)")

@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include <QColor>
+#include <QAccessible>
 #include <QDir>
 #include <QFile>
 #include <QJSEngine>
@@ -105,6 +106,9 @@ TEST(QmlContractTest, DisabledDiscordSettingsHideConnectionUiButKeepAuthorizatio
     expectContains(card, QStringLiteral("visible: discordVoice.configured\n"
                                        "                                    glyph: Fluent.dismiss\n"
                                        "                                    text: qsTr(\"Forget Discord authorization\")"));
+    expectContains(card, QStringLiteral("onClicked: dash.discordControlsRequested()"));
+    expectContains(loadSource("Views/App.qml"),
+                   QStringLiteral("onDiscordControlsRequested: discordWidget.openAccessibleControls(dashboard)"));
 }
 
 TEST(QmlContractTest, DiscordWidgetIsIndependentAndUpdatesSpeakingRingWithoutReplacingAvatar) {
@@ -165,6 +169,7 @@ TEST(QmlContractTest, DiscordWidgetIsIndependentAndUpdatesSpeakingRingWithoutRep
             property bool selfDeafened: false
             property string currentUserId: "self"
             property int leaveRequests: 0
+            property int combinedUnmuteRequests: 0
             property string muteTarget: ""
             property bool requestedMute: false
             signal controlErrorOccurred(string message)
@@ -172,6 +177,7 @@ TEST(QmlContractTest, DiscordWidgetIsIndependentAndUpdatesSpeakingRingWithoutRep
             function reconnect() { connected = true }
             function setSelfMuted(muted) { selfMuted = muted }
             function setSelfDeafened(deafened) { selfDeafened = deafened }
+            function unmuteAndUndeafen() { combinedUnmuteRequests++; selfMuted = false; selfDeafened = false }
             function setParticipantMuted(userId, muted) { muteTarget = userId; requestedMute = muted }
             function leaveVoiceChannel() { leaveRequests++ }
         })", QUrl());
@@ -189,6 +195,23 @@ TEST(QmlContractTest, DiscordWidgetIsIndependentAndUpdatesSpeakingRingWithoutRep
     ASSERT_TRUE(window);
     auto* avatar = findVisualItem(window->contentItem(), QStringLiteral("discordParticipant-1"));
     ASSERT_TRUE(avatar);
+    auto* channelControl = findVisualItem(window->contentItem(), QStringLiteral("discordChannelControl"));
+    auto* participantControl = findVisualItem(avatar, QStringLiteral("discordParticipantControl-1"));
+    ASSERT_TRUE(channelControl);
+    ASSERT_TRUE(participantControl);
+    auto* accessibleChannel = QAccessible::queryAccessibleInterface(channelControl);
+    auto* accessibleParticipant = QAccessible::queryAccessibleInterface(participantControl);
+    ASSERT_TRUE(accessibleChannel);
+    ASSERT_TRUE(accessibleParticipant);
+    EXPECT_EQ(accessibleChannel->role(), QAccessible::Button);
+    EXPECT_EQ(accessibleChannel->text(QAccessible::Name), QStringLiteral("Server - General"));
+    EXPECT_EQ(accessibleParticipant->role(), QAccessible::Button);
+    EXPECT_EQ(accessibleParticipant->text(QAccessible::Name), QStringLiteral("Member"));
+    ASSERT_TRUE(accessibleChannel->actionInterface());
+    ASSERT_TRUE(accessibleParticipant->actionInterface());
+    EXPECT_TRUE(accessibleChannel->actionInterface()->actionNames().contains(QAccessibleActionInterface::pressAction()));
+    EXPECT_TRUE(accessibleParticipant->actionInterface()->actionNames().contains(QAccessibleActionInterface::pressAction()));
+    EXPECT_TRUE(window->flags().testFlag(Qt::WindowDoesNotAcceptFocus));
     QObject* ring = avatar->findChild<QObject*>(QStringLiteral("speakingRing"));
     ASSERT_TRUE(ring);
     members[0].speaking = true;
@@ -207,20 +230,28 @@ TEST(QmlContractTest, DiscordWidgetIsIndependentAndUpdatesSpeakingRingWithoutRep
     auto* menu = widget->findChild<QObject*>(QStringLiteral("discordControlsMenu"));
     auto* selfMute = widget->findChild<QObject*>(QStringLiteral("selfMuteControl"));
     auto* selfDeafen = widget->findChild<QObject*>(QStringLiteral("selfDeafenControl"));
+    auto* combinedUnmute = widget->findChild<QObject*>(QStringLiteral("unmuteAndUndeafenControl"));
     auto* localMute = widget->findChild<QObject*>(QStringLiteral("participantMuteControl"));
     auto* leave = widget->findChild<QObject*>(QStringLiteral("leaveVoiceControl"));
     auto* authorize = widget->findChild<QObject*>(QStringLiteral("authorizeVoiceControls"));
     ASSERT_TRUE(menu);
     ASSERT_TRUE(selfMute);
     ASSERT_TRUE(selfDeafen);
+    ASSERT_TRUE(combinedUnmute);
     ASSERT_TRUE(localMute);
     ASSERT_TRUE(leave);
     ASSERT_TRUE(authorize);
     EXPECT_FALSE(selfMute->property("enabled").toBool());
     EXPECT_FALSE(selfDeafen->property("enabled").toBool());
+    EXPECT_FALSE(combinedUnmute->property("enabled").toBool());
     EXPECT_FALSE(leave->property("enabled").toBool());
-    ASSERT_TRUE(QMetaObject::invokeMethod(widget.get(), "openControls",
-                                         Q_ARG(QVariant, QVariant::fromValue<QObject*>(avatar))));
+    QQuickWindow returnWindow;
+    returnWindow.resize(200, 100);
+    returnWindow.show();
+    returnWindow.requestActivate();
+    ASSERT_TRUE(QTest::qWaitFor([&returnWindow] { return returnWindow.isActive(); }));
+    ASSERT_TRUE(QMetaObject::invokeMethod(widget.get(), "openAccessibleControls",
+                                         Q_ARG(QVariant, QVariant::fromValue<QObject*>(&returnWindow))));
     auto* menuContent = menu->property("contentItem").value<QQuickItem*>();
     ASSERT_TRUE(menuContent);
     ASSERT_TRUE(QTest::qWaitFor([menuContent, window] {
@@ -230,6 +261,71 @@ TEST(QmlContractTest, DiscordWidgetIsIndependentAndUpdatesSpeakingRingWithoutRep
     auto* controlsWindow = widget->findChild<QQuickWindow*>(QStringLiteral("discordControlsWindow"));
     ASSERT_TRUE(controlsWindow);
     EXPECT_EQ(menuContent->window(), controlsWindow);
+    auto* participantsMenu = widget->findChild<QObject*>(QStringLiteral("discordParticipantsMenu"));
+    auto* participantMenu = widget->findChild<QObject*>(QStringLiteral("discordParticipantMenu-1"));
+    auto* participantAction = widget->findChild<QQuickItem*>(QStringLiteral("discordParticipantMenuAction-1"));
+    ASSERT_TRUE(participantsMenu);
+    ASSERT_TRUE(participantMenu);
+    ASSERT_TRUE(participantAction);
+    EXPECT_TRUE(menu->property("selfContext").toBool());
+    voice->setProperty("voiceControlsAuthorized", true);
+    voice->setProperty("canControlVoice", true);
+    ASSERT_TRUE(QTest::qWaitFor([controlsWindow] { return controlsWindow->isActive(); }));
+    QTest::keyClick(controlsWindow, Qt::Key_Down);
+    const int firstMenuIndex = menu->property("currentIndex").toInt();
+    QTest::keyClick(controlsWindow, Qt::Key_Down);
+    const int secondMenuIndex = menu->property("currentIndex").toInt();
+    QTest::keyClick(controlsWindow, Qt::Key_Return);
+    ASSERT_TRUE(QTest::qWaitFor([&voice] { return voice->property("selfMuted").toBool(); }))
+        << "first=" << firstMenuIndex << " second=" << secondMenuIndex
+        << " deaf=" << voice->property("selfDeafened").toBool()
+        << " authorized=" << voice->property("voiceControlsAuthorized").toBool()
+        << " focus=" << controlsWindow->activeFocusItem();
+    ASSERT_TRUE(QTest::qWaitFor([controlsWindow] { return !controlsWindow->isVisible(); }));
+    ASSERT_TRUE(QTest::qWaitFor([&returnWindow] { return returnWindow.isActive(); }));
+    voice->setProperty("selfMuted", false);
+    voice->setProperty("voiceControlsAuthorized", false);
+    ASSERT_TRUE(QMetaObject::invokeMethod(widget.get(), "openAccessibleControls",
+                                         Q_ARG(QVariant, QVariant::fromValue<QObject*>(&returnWindow))));
+    ASSERT_TRUE(QTest::qWaitFor([controlsWindow] { return controlsWindow->isActive(); }));
+    QTest::keyClick(controlsWindow, Qt::Key_Down);
+    QTest::keyClick(controlsWindow, Qt::Key_Right);
+    ASSERT_TRUE(QTest::qWaitFor([participantsMenu] { return participantsMenu->property("visible").toBool(); }))
+        << "index=" << menu->property("currentIndex").toInt()
+        << " focus=" << controlsWindow->activeFocusItem()
+        << " visible=" << menu->property("visible").toBool()
+        << " window=" << controlsWindow->isVisible()
+        << " active=" << controlsWindow->isActive();
+    auto* participantsContent = participantsMenu->property("contentItem").value<QQuickItem*>();
+    ASSERT_TRUE(participantsContent);
+    const QPointF participantsOrigin = participantsContent->mapToScene(QPointF(0, 0));
+    EXPECT_GE(participantsOrigin.x(), 0);
+    EXPECT_GE(participantsOrigin.y(), 0);
+    EXPECT_LE(participantsOrigin.x() + participantsContent->width(), controlsWindow->width());
+    EXPECT_LE(participantsOrigin.y() + participantsContent->height(), controlsWindow->height());
+    QTest::keyClick(controlsWindow, Qt::Key_Down);
+    QTest::keyClick(controlsWindow, Qt::Key_Right);
+    ASSERT_TRUE(QTest::qWaitFor([participantMenu] { return participantMenu->property("visible").toBool(); }));
+    QTest::keyClick(controlsWindow, Qt::Key_Down);
+    QTest::keyClick(controlsWindow, Qt::Key_Return);
+    ASSERT_TRUE(QTest::qWaitFor([&voice] { return voice->property("muteTarget").toString() == QStringLiteral("1"); }));
+    EXPECT_TRUE(voice->property("requestedMute").toBool());
+    ASSERT_TRUE(QTest::qWaitFor([&returnWindow] { return returnWindow.isActive(); }));
+    ASSERT_TRUE(QMetaObject::invokeMethod(widget.get(), "openAccessibleControls",
+                                         Q_ARG(QVariant, QVariant::fromValue<QObject*>(&returnWindow))));
+    ASSERT_TRUE(QTest::qWaitFor([controlsWindow] { return controlsWindow->isActive(); }));
+    QQuickWindow otherWindow;
+    otherWindow.resize(200, 100);
+    otherWindow.show();
+    otherWindow.requestActivate();
+    ASSERT_TRUE(QTest::qWaitFor([&otherWindow, controlsWindow] {
+        return otherWindow.isActive() && !controlsWindow->isVisible();
+    }));
+    otherWindow.hide();
+    returnWindow.hide();
+    voice->setProperty("canControlVoice", false);
+    ASSERT_TRUE(QMetaObject::invokeMethod(widget.get(), "openControls",
+                                         Q_ARG(QVariant, QVariant::fromValue<QObject*>(avatar))));
     const QString widgetSource = loadSource("Views/DiscordWidget.qml");
     EXPECT_FALSE(widgetSource.contains(QStringLiteral("popupType:")));
     EXPECT_FALSE(widgetSource.contains(QStringLiteral("Popup.Window")));
@@ -243,7 +339,7 @@ TEST(QmlContractTest, DiscordWidgetIsIndependentAndUpdatesSpeakingRingWithoutRep
     auto* separator = widget->findChild<QObject*>(QStringLiteral("selfControlsSeparator"));
     ASSERT_TRUE(separator);
     const auto expectSelfControls = [&](bool shown) {
-        for(auto* action : {selfMute, selfDeafen, leave, separator}) {
+        for(auto* action : {selfMute, selfDeafen, combinedUnmute, leave, separator}) {
             EXPECT_EQ(action->property("visible").toBool(), shown);
             if(shown)
                 EXPECT_GT(action->property("height").toDouble(), 0);
@@ -271,7 +367,7 @@ TEST(QmlContractTest, DiscordWidgetIsIndependentAndUpdatesSpeakingRingWithoutRep
         QObject* background = widget->findChild<QObject*>(QStringLiteral("voiceMenuBackground"));
         ASSERT_TRUE(background);
         const double back = luminance(background->property("color").value<QColor>());
-        for(auto* action : {selfMute, selfDeafen, leave, authorize}) {
+        for(auto* action : {selfMute, selfDeafen, combinedUnmute, leave, authorize}) {
             QObject* label = action->findChild<QObject*>(QStringLiteral("menuActionLabel"));
             ASSERT_TRUE(label);
             const double foreground = luminance(label->property("color").value<QColor>());
@@ -284,6 +380,15 @@ TEST(QmlContractTest, DiscordWidgetIsIndependentAndUpdatesSpeakingRingWithoutRep
     verifyContrast();
     QMetaObject::invokeMethod(menu, "close");
     EXPECT_FALSE(controlsWindow->isVisible());
+    ASSERT_TRUE(QMetaObject::invokeMethod(widget.get(), "openAccessibleControls",
+                                         Q_ARG(QVariant, QVariant::fromValue<QObject*>(nullptr))));
+    ASSERT_TRUE(QTest::qWaitFor([controlsWindow] { return controlsWindow->isVisible(); }))
+        << "eligible=" << widget->property("eligible").toBool()
+        << " widgetVisible=" << window->isVisible()
+        << " pageActive=" << widget->property("pageActive").toBool()
+        << " menuVisible=" << menu->property("visible").toBool();
+    EXPECT_TRUE(window->flags().testFlag(Qt::WindowDoesNotAcceptFocus));
+    QMetaObject::invokeMethod(menu, "close");
     voice->setProperty("connected", false);
     voice->setProperty("connectionBusy", true);
     EXPECT_FALSE(authorize->property("enabled").toBool());
@@ -295,6 +400,24 @@ TEST(QmlContractTest, DiscordWidgetIsIndependentAndUpdatesSpeakingRingWithoutRep
     QMetaObject::invokeMethod(authorize, "triggered");
     EXPECT_TRUE(selfMute->property("enabled").toBool());
     EXPECT_TRUE(selfDeafen->property("enabled").toBool());
+    for(bool muted : {false, true}) {
+        for(bool deafened : {false, true}) {
+            voice->setProperty("selfMuted", muted);
+            voice->setProperty("selfDeafened", deafened);
+            EXPECT_EQ(combinedUnmute->property("enabled").toBool(), muted && deafened);
+        }
+    }
+    voice->setProperty("voiceSettingsKnown", false);
+    EXPECT_FALSE(combinedUnmute->property("enabled").toBool());
+    voice->setProperty("voiceSettingsKnown", true);
+    voice->setProperty("canControlVoice", false);
+    EXPECT_FALSE(combinedUnmute->property("enabled").toBool());
+    voice->setProperty("canControlVoice", true);
+    QMetaObject::invokeMethod(combinedUnmute, "triggered");
+    EXPECT_EQ(voice->property("combinedUnmuteRequests").toInt(), 1);
+    EXPECT_FALSE(voice->property("selfMuted").toBool());
+    EXPECT_FALSE(voice->property("selfDeafened").toBool());
+    EXPECT_FALSE(combinedUnmute->property("enabled").toBool());
     QMetaObject::invokeMethod(selfDeafen, "triggered");
     EXPECT_TRUE(voice->property("selfDeafened").toBool());
     EXPECT_EQ(selfDeafen->property("text").toString(), QStringLiteral("Undeafen myself"));
@@ -307,6 +430,9 @@ TEST(QmlContractTest, DiscordWidgetIsIndependentAndUpdatesSpeakingRingWithoutRep
     EXPECT_TRUE(voice->property("selfMuted").toBool());
     EXPECT_EQ(selfMute->property("text").toString(), QStringLiteral("Unmute microphone"));
     menu->setProperty("targetParticipant", QVariant::fromValue<QObject*>(avatar));
+    voice->setProperty("selfMuted", true);
+    voice->setProperty("selfDeafened", true);
+    EXPECT_FALSE(combinedUnmute->property("enabled").toBool());
     EXPECT_FALSE(selfMute->property("enabled").toBool());
     EXPECT_FALSE(selfDeafen->property("enabled").toBool());
     EXPECT_FALSE(leave->property("enabled").toBool());
@@ -396,6 +522,11 @@ TEST(QmlContractTest, DiscordWidgetIsIndependentAndUpdatesSpeakingRingWithoutRep
     EXPECT_EQ(stack->property("current").toString(), QStringLiteral("Bluetooth"));
     EXPECT_EQ(stack->property("activeSection").toString(), QStringLiteral("Bluetooth"));
     ASSERT_TRUE(QTest::qWaitFor([&widget] { return !widget->property("visible").toBool(); }));
+    ASSERT_TRUE(QMetaObject::invokeMethod(widget.get(), "openAccessibleControls",
+                                         Q_ARG(QVariant, QVariant::fromValue<QObject*>(nullptr))));
+    EXPECT_EQ(stack->property("current").toString(), QStringLiteral("discord"));
+    EXPECT_TRUE(controlsWindow->isVisible());
+    QMetaObject::invokeMethod(menu, "close");
     media.insert("eligible", false);
     peripheral.insert("eligible", false);
     EXPECT_EQ(stack->property("current").toString(), QStringLiteral("discord"));
@@ -415,6 +546,12 @@ TEST(QmlContractTest, DiscordWidgetIsIndependentAndUpdatesSpeakingRingWithoutRep
     settings.setFocusMode(true);
     EXPECT_FALSE(widget->property("visible").toBool());
     settings.setFocusMode(false);
+    accessibleChannel->actionInterface()->doAction(QAccessibleActionInterface::pressAction());
+    EXPECT_TRUE(menu->property("selfContext").toBool());
+    QMetaObject::invokeMethod(menu, "close");
+    accessibleParticipant->actionInterface()->doAction(QAccessibleActionInterface::pressAction());
+    EXPECT_EQ(menu->property("targetParticipant").value<QObject*>(), avatar);
+    QMetaObject::invokeMethod(menu, "close");
     voice->setProperty("channelActive", false);
     EXPECT_FALSE(widget->property("visible").toBool());
     widget->setProperty("stack", QVariant::fromValue<QObject*>(nullptr));

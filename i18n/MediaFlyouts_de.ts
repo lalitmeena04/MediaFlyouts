@@ -702,6 +702,10 @@ Nicht verfügbar: %1</translation>
         <translation>Nur Anzeige</translation>
     </message>
     <message>
+        <source>Open voice controls</source>
+        <translation>Sprachsteuerung öffnen</translation>
+    </message>
+    <message>
         <source>Enable voice controls</source>
         <translation>Sprachsteuerung aktivieren</translation>
     </message>
@@ -1516,6 +1520,10 @@ Die Erweiterung zeigt das Website-Symbol, wenn das Mediencover fehlt, und kann m
         <translation>Die Discord-Spracheinstellungen sind noch nicht verfügbar.</translation>
     </message>
     <message>
+        <source>Mute and deafen must both be on to use this action.</source>
+        <translation>Für diese Aktion müssen Mikrofon und Ton beide deaktiviert sein.</translation>
+    </message>
+    <message>
         <source>This participant is no longer available for local mute.</source>
         <translation>Dieser Teilnehmer ist nicht mehr zum lokalen Stummschalten verfügbar.</translation>
     </message>
@@ -1546,6 +1554,10 @@ Die Erweiterung zeigt das Website-Symbol, wenn das Mediencover fehlt, und kann m
     <message>
         <source>Discord rejected the voice action. Check its permissions and try again.</source>
         <translation>Discord hat die Sprachaktion abgelehnt. Prüfen Sie die Berechtigungen und versuchen Sie es erneut.</translation>
+    </message>
+    <message>
+        <source>Discord did not keep the requested mute and deafen states. The menu shows Discord&apos;s current state.</source>
+        <translation>Discord hat die angeforderten Mikrofon- und Toneinstellungen nicht beibehalten. Das Menü zeigt den aktuellen Discord-Zustand.</translation>
     </message>
     <message>
         <source>Discord did not confirm leaving the voice channel.</source>
@@ -1627,6 +1639,10 @@ Die Erweiterung zeigt das Website-Symbol, wenn das Mediencover fehlt, und kann m
         <translation>Nur Anzeige</translation>
     </message>
     <message>
+        <source>Participants</source>
+        <translation>Teilnehmer</translation>
+    </message>
+    <message>
         <source>Enable voice controls</source>
         <translation>Sprachsteuerung aktivieren</translation>
     </message>
@@ -1649,6 +1665,10 @@ Die Erweiterung zeigt das Website-Symbol, wenn das Mediencover fehlt, und kann m
     <message>
         <source>Deafen myself</source>
         <translation>Ton für mich deaktivieren</translation>
+    </message>
+    <message>
+        <source>Unmute &amp; undeafen</source>
+        <translation>Mikrofon und Ton aktivieren</translation>
     </message>
     <message>
         <source>Unmute for me</source>

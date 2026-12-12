@@ -27,6 +27,8 @@ Window {
     property int currentIndex: 0
     property int browserIndex: 0
     property string userGuideContent: ""
+    property bool discordControlsAvailable: false
+    signal discordControlsRequested()
     readonly property var browserIds: ["chrome", "msedge", "firefox", "brave"]
     component DiscordAction: Button {
         id: action
@@ -1846,6 +1848,14 @@ Window {
                             Flow {
                                 width: parent.width
                                 spacing: 10
+                                DiscordAction {
+                                    objectName: "openDiscordControls"
+                                    visible: discordWidgetSection.connectionEnabled
+                                    enabled: dash.discordControlsAvailable
+                                    glyph: Fluent.headset
+                                    text: qsTr("Open voice controls")
+                                    onClicked: dash.discordControlsRequested()
+                                }
                                 DiscordAction {
                                     visible: discordWidgetSection.connectionEnabled && !discordVoice.voiceControlsAuthorized
                                     primary: true

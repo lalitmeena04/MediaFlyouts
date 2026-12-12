@@ -25,7 +25,7 @@ class DiscordParticipantModel : public QAbstractListModel {
         int rowCount(const QModelIndex& parent = {}) const override;
         QVariant data(const QModelIndex& index, int role) const override;
         QHash<int, QByteArray> roleNames() const override;
-        void setParticipants(QVector<mf::DiscordVoiceParticipant> participants);
+        void setParticipants(QVector<mf::DiscordVoiceParticipant> participants, bool preserveSpeaking = false);
         void upsertParticipant(mf::DiscordVoiceParticipant participant);
         void removeParticipant(const QString& userId);
         void setSpeaking(const QString& userId, bool speaking);
@@ -87,6 +87,7 @@ class DiscordVoiceController : public QObject {
         Q_INVOKABLE void leaveVoiceChannel();
         Q_INVOKABLE void setSelfMuted(bool muted);
         Q_INVOKABLE void setSelfDeafened(bool deafened);
+        Q_INVOKABLE void unmuteAndUndeafen();
         Q_INVOKABLE void setParticipantMuted(const QString& userId, bool muted);
 
     signals:
@@ -115,6 +116,7 @@ class DiscordVoiceController : public QObject {
                 QString command;
                 quint64 channelGeneration = 0;
                 QString userId;
+                QJsonObject voiceSettings;
         };
 
         bool readTokens(Tokens* tokens) const;

@@ -29,7 +29,10 @@ QtObject {
         onHeightChanged: app.restack()
         onWidthChanged: app.restack()
     }
-    property Dashboard dashboard: Dashboard {}
+    property Dashboard dashboard: Dashboard {
+        discordControlsAvailable: discordWidget !== null && discordWidget.eligible
+        onDiscordControlsRequested: discordWidget.openAccessibleControls(dashboard)
+    }
     property VolumeMixerWindow volumeMixerWindow: VolumeMixerWindow {}
     property OnboardingWindow onboarding: OnboardingWindow {}
     property UpdateDialog updateDialog: UpdateDialog {}

@@ -702,6 +702,10 @@ Tidak tersedia: %1</translation>
         <translation>Hanya baca</translation>
     </message>
     <message>
+        <source>Open voice controls</source>
+        <translation>Buka kontrol suara</translation>
+    </message>
+    <message>
         <source>Enable voice controls</source>
         <translation>Aktifkan kontrol suara</translation>
     </message>
@@ -1516,6 +1520,10 @@ Ekstensi menampilkan ikon situs saat artwork media tidak tersedia dan memungkink
         <translation>Pengaturan suara Discord belum tersedia.</translation>
     </message>
     <message>
+        <source>Mute and deafen must both be on to use this action.</source>
+        <translation>Mikrofon dan audio harus sama-sama dinonaktifkan untuk menggunakan tindakan ini.</translation>
+    </message>
+    <message>
         <source>This participant is no longer available for local mute.</source>
         <translation>Peserta ini tidak lagi tersedia untuk dibisukan secara lokal.</translation>
     </message>
@@ -1546,6 +1554,10 @@ Ekstensi menampilkan ikon situs saat artwork media tidak tersedia dan memungkink
     <message>
         <source>Discord rejected the voice action. Check its permissions and try again.</source>
         <translation>Discord menolak tindakan suara. Periksa izinnya dan coba lagi.</translation>
+    </message>
+    <message>
+        <source>Discord did not keep the requested mute and deafen states. The menu shows Discord&apos;s current state.</source>
+        <translation>Discord tidak mempertahankan status mikrofon dan audio yang diminta. Menu menampilkan status Discord saat ini.</translation>
     </message>
     <message>
         <source>Discord did not confirm leaving the voice channel.</source>
@@ -1627,6 +1639,10 @@ Ekstensi menampilkan ikon situs saat artwork media tidak tersedia dan memungkink
         <translation>Hanya baca</translation>
     </message>
     <message>
+        <source>Participants</source>
+        <translation>Peserta</translation>
+    </message>
+    <message>
         <source>Enable voice controls</source>
         <translation>Aktifkan kontrol suara</translation>
     </message>
@@ -1649,6 +1665,10 @@ Ekstensi menampilkan ikon situs saat artwork media tidak tersedia dan memungkink
     <message>
         <source>Deafen myself</source>
         <translation>Nonaktifkan audio saya</translation>
+    </message>
+    <message>
+        <source>Unmute &amp; undeafen</source>
+        <translation>Aktifkan mikrofon dan audio</translation>
     </message>
     <message>
         <source>Unmute for me</source>

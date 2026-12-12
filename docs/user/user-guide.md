@@ -176,10 +176,15 @@ center-aligned, right if it is left-aligned. You can:
   menu offers **Mute/Unmute for me**, without your self controls. Local mute affects only what you
   hear. It cannot undo their self-mute or a moderator's server mute. Server-role
   mute/deafen moderation is not available through this local integration; use
-  Discord for those actions. Undeafening does not force your microphone to unmute;
-  the widget follows the state confirmed by Discord.
+  Discord for those actions. **Unmute microphone** preserves the deafen setting,
+  and **Undeafen myself** preserves microphone mute. **Unmute & undeafen** clears
+  both in one action and is enabled only when both are on. The widget shows
+  Discord-confirmed state and warns if Discord does not keep the requested
+  combination.
   Discord allows only one RPC app to modify voice settings at a
   time and may restore earlier settings when that app disconnects;
+- for keyboard access, open the Discord Widget settings and choose **Open voice
+  controls**. Use the Participants submenu to open another user's controls;
 - the Discord card distinguishes the connection state from voice-control errors.
   When the widget is off, connection controls are hidden; **Forget Discord
   authorization** remains available.

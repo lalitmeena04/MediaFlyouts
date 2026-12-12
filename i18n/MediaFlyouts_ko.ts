@@ -702,6 +702,10 @@ Unavailable: %1</source>
         <translation>읽기 전용</translation>
     </message>
     <message>
+        <source>Open voice controls</source>
+        <translation>음성 제어 열기</translation>
+    </message>
+    <message>
         <source>Enable voice controls</source>
         <translation>음성 제어 활성화</translation>
     </message>
@@ -1516,6 +1520,10 @@ Firefox: Firefox를 선택하고 브라우저 확장 프로그램 설치를 누�
         <translation>Discord 음성 설정을 아직 사용할 수 없습니다.</translation>
     </message>
     <message>
+        <source>Mute and deafen must both be on to use this action.</source>
+        <translation>이 작업을 사용하려면 마이크와 소리가 모두 꺼져 있어야 합니다.</translation>
+    </message>
+    <message>
         <source>This participant is no longer available for local mute.</source>
         <translation>이 참가자는 더 이상 로컬 음소거 대상으로 사용할 수 없습니다.</translation>
     </message>
@@ -1546,6 +1554,10 @@ Firefox: Firefox를 선택하고 브라우저 확장 프로그램 설치를 누�
     <message>
         <source>Discord rejected the voice action. Check its permissions and try again.</source>
         <translation>Discord가 음성 작업을 거부했습니다. 권한을 확인하고 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>Discord did not keep the requested mute and deafen states. The menu shows Discord&apos;s current state.</source>
+        <translation>Discord가 요청한 마이크 및 소리 상태를 유지하지 않았습니다. 메뉴에는 현재 Discord 상태가 표시됩니다.</translation>
     </message>
     <message>
         <source>Discord did not confirm leaving the voice channel.</source>
@@ -1627,6 +1639,10 @@ Firefox: Firefox를 선택하고 브라우저 확장 프로그램 설치를 누�
         <translation>읽기 전용</translation>
     </message>
     <message>
+        <source>Participants</source>
+        <translation>참가자</translation>
+    </message>
+    <message>
         <source>Enable voice controls</source>
         <translation>음성 제어 활성화</translation>
     </message>
@@ -1649,6 +1665,10 @@ Firefox: Firefox를 선택하고 브라우저 확장 프로그램 설치를 누�
     <message>
         <source>Deafen myself</source>
         <translation>내 소리 끄기</translation>
+    </message>
+    <message>
+        <source>Unmute &amp; undeafen</source>
+        <translation>마이크와 소리 켜기</translation>
     </message>
     <message>
         <source>Unmute for me</source>

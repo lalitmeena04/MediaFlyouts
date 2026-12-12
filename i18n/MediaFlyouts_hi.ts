@@ -702,6 +702,10 @@ Unavailable: %1</source>
         <translation>केवल जानकारी</translation>
     </message>
     <message>
+        <source>Open voice controls</source>
+        <translation>वॉइस नियंत्रण खोलें</translation>
+    </message>
+    <message>
         <source>Enable voice controls</source>
         <translation>वॉइस नियंत्रण सक्षम करें</translation>
     </message>
@@ -1516,6 +1520,10 @@ Firefox: Firefox चुनें, ब्राउज़र एक्सटें
         <translation>Discord की वॉइस सेटिंग अभी उपलब्ध नहीं हैं।</translation>
     </message>
     <message>
+        <source>Mute and deafen must both be on to use this action.</source>
+        <translation>इस कार्रवाई के लिए माइक्रोफ़ोन म्यूट और ऑडियो बंद, दोनों होने चाहिए।</translation>
+    </message>
+    <message>
         <source>This participant is no longer available for local mute.</source>
         <translation>यह प्रतिभागी अब स्थानीय म्यूट के लिए उपलब्ध नहीं है।</translation>
     </message>
@@ -1546,6 +1554,10 @@ Firefox: Firefox चुनें, ब्राउज़र एक्सटें
     <message>
         <source>Discord rejected the voice action. Check its permissions and try again.</source>
         <translation>Discord ने वॉइस कार्रवाई अस्वीकार कर दी। अनुमतियाँ जाँचें और फिर कोशिश करें।</translation>
+    </message>
+    <message>
+        <source>Discord did not keep the requested mute and deafen states. The menu shows Discord&apos;s current state.</source>
+        <translation>Discord ने माँगी गई माइक्रोफ़ोन और ऑडियो स्थिति बरकरार नहीं रखी। मेनू Discord की वर्तमान स्थिति दिखाता है।</translation>
     </message>
     <message>
         <source>Discord did not confirm leaving the voice channel.</source>
@@ -1627,6 +1639,10 @@ Firefox: Firefox चुनें, ब्राउज़र एक्सटें
         <translation>केवल जानकारी</translation>
     </message>
     <message>
+        <source>Participants</source>
+        <translation>प्रतिभागी</translation>
+    </message>
+    <message>
         <source>Enable voice controls</source>
         <translation>वॉइस नियंत्रण सक्षम करें</translation>
     </message>
@@ -1649,6 +1665,10 @@ Firefox: Firefox चुनें, ब्राउज़र एक्सटें
     <message>
         <source>Deafen myself</source>
         <translation>अपना ऑडियो बंद करें</translation>
+    </message>
+    <message>
+        <source>Unmute &amp; undeafen</source>
+        <translation>माइक्रोफ़ोन और ऑडियो चालू करें</translation>
     </message>
     <message>
         <source>Unmute for me</source>

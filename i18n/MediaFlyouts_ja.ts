@@ -702,6 +702,10 @@ Unavailable: %1</source>
         <translation>読み取り専用</translation>
     </message>
     <message>
+        <source>Open voice controls</source>
+        <translation>音声コントロールを開く</translation>
+    </message>
+    <message>
         <source>Enable voice controls</source>
         <translation>音声操作を有効にする</translation>
     </message>
@@ -1516,6 +1520,10 @@ Firefox：Firefox を選んで「ブラウザー拡張機能をインストー�
         <translation>Discordの音声設定はまだ利用できません。</translation>
     </message>
     <message>
+        <source>Mute and deafen must both be on to use this action.</source>
+        <translation>この操作には、マイクとスピーカーの両方がミュートされている必要があります。</translation>
+    </message>
+    <message>
         <source>This participant is no longer available for local mute.</source>
         <translation>この参加者はローカルミュートの対象として利用できなくなりました。</translation>
     </message>
@@ -1546,6 +1554,10 @@ Firefox：Firefox を選んで「ブラウザー拡張機能をインストー�
     <message>
         <source>Discord rejected the voice action. Check its permissions and try again.</source>
         <translation>Discordが音声操作を拒否しました。権限を確認して再試行してください。</translation>
+    </message>
+    <message>
+        <source>Discord did not keep the requested mute and deafen states. The menu shows Discord&apos;s current state.</source>
+        <translation>Discordは要求されたマイクとスピーカーの状態を維持しませんでした。メニューにはDiscordの現在の状態が表示されています。</translation>
     </message>
     <message>
         <source>Discord did not confirm leaving the voice channel.</source>
@@ -1627,6 +1639,10 @@ Firefox：Firefox を選んで「ブラウザー拡張機能をインストー�
         <translation>読み取り専用</translation>
     </message>
     <message>
+        <source>Participants</source>
+        <translation>参加者</translation>
+    </message>
+    <message>
         <source>Enable voice controls</source>
         <translation>音声操作を有効にする</translation>
     </message>
@@ -1649,6 +1665,10 @@ Firefox：Firefox を選んで「ブラウザー拡張機能をインストー�
     <message>
         <source>Deafen myself</source>
         <translation>自分のスピーカーをミュート</translation>
+    </message>
+    <message>
+        <source>Unmute &amp; undeafen</source>
+        <translation>マイクとスピーカーのミュートを解除</translation>
     </message>
     <message>
         <source>Unmute for me</source>

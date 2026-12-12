@@ -702,6 +702,10 @@ Indisponível: %1</translation>
         <translation>Somente leitura</translation>
     </message>
     <message>
+        <source>Open voice controls</source>
+        <translation>Abrir controles de voz</translation>
+    </message>
+    <message>
         <source>Enable voice controls</source>
         <translation>Ativar controles de voz</translation>
     </message>
@@ -1516,6 +1520,10 @@ A extensão mostra o ícone do site quando a capa está ausente e permite que Pa
         <translation>As configurações de voz do Discord ainda não estão disponíveis.</translation>
     </message>
     <message>
+        <source>Mute and deafen must both be on to use this action.</source>
+        <translation>O microfone e o áudio devem estar desativados para usar esta ação.</translation>
+    </message>
+    <message>
         <source>This participant is no longer available for local mute.</source>
         <translation>Este participante não está mais disponível para silenciamento local.</translation>
     </message>
@@ -1546,6 +1554,10 @@ A extensão mostra o ícone do site quando a capa está ausente e permite que Pa
     <message>
         <source>Discord rejected the voice action. Check its permissions and try again.</source>
         <translation>O Discord rejeitou a ação de voz. Verifique as permissões e tente novamente.</translation>
+    </message>
+    <message>
+        <source>Discord did not keep the requested mute and deafen states. The menu shows Discord&apos;s current state.</source>
+        <translation>O Discord não manteve os estados de microfone e áudio solicitados. O menu mostra o estado atual do Discord.</translation>
     </message>
     <message>
         <source>Discord did not confirm leaving the voice channel.</source>
@@ -1627,6 +1639,10 @@ A extensão mostra o ícone do site quando a capa está ausente e permite que Pa
         <translation>Somente leitura</translation>
     </message>
     <message>
+        <source>Participants</source>
+        <translation>Participantes</translation>
+    </message>
+    <message>
         <source>Enable voice controls</source>
         <translation>Ativar controles de voz</translation>
     </message>
@@ -1649,6 +1665,10 @@ A extensão mostra o ícone do site quando a capa está ausente e permite que Pa
     <message>
         <source>Deafen myself</source>
         <translation>Desativar meu áudio</translation>
+    </message>
+    <message>
+        <source>Unmute &amp; undeafen</source>
+        <translation>Ativar microfone e áudio</translation>
     </message>
     <message>
         <source>Unmute for me</source>

@@ -702,6 +702,10 @@ Unavailable: %1</source>
         <translation>只读</translation>
     </message>
     <message>
+        <source>Open voice controls</source>
+        <translation>打开语音控制</translation>
+    </message>
+    <message>
         <source>Enable voice controls</source>
         <translation>启用语音控制</translation>
     </message>
@@ -1516,6 +1520,10 @@ Firefox：选择 Firefox 并点击“安装浏览器扩展”，然后在 Mozill
         <translation>Discord 语音设置尚不可用。</translation>
     </message>
     <message>
+        <source>Mute and deafen must both be on to use this action.</source>
+        <translation>只有麦克风已静音且声音已关闭时，才能使用此操作。</translation>
+    </message>
+    <message>
         <source>This participant is no longer available for local mute.</source>
         <translation>已无法对该参与者进行本地静音操作。</translation>
     </message>
@@ -1546,6 +1554,10 @@ Firefox：选择 Firefox 并点击“安装浏览器扩展”，然后在 Mozill
     <message>
         <source>Discord rejected the voice action. Check its permissions and try again.</source>
         <translation>Discord 拒绝了语音操作。请检查权限后重试。</translation>
+    </message>
+    <message>
+        <source>Discord did not keep the requested mute and deafen states. The menu shows Discord&apos;s current state.</source>
+        <translation>Discord 未保持所请求的麦克风静音和声音状态。菜单显示的是 Discord 的当前状态。</translation>
     </message>
     <message>
         <source>Discord did not confirm leaving the voice channel.</source>
@@ -1627,6 +1639,10 @@ Firefox：选择 Firefox 并点击“安装浏览器扩展”，然后在 Mozill
         <translation>只读</translation>
     </message>
     <message>
+        <source>Participants</source>
+        <translation>参与者</translation>
+    </message>
+    <message>
         <source>Enable voice controls</source>
         <translation>启用语音控制</translation>
     </message>
@@ -1649,6 +1665,10 @@ Firefox：选择 Firefox 并点击“安装浏览器扩展”，然后在 Mozill
     <message>
         <source>Deafen myself</source>
         <translation>关闭我的声音</translation>
+    </message>
+    <message>
+        <source>Unmute &amp; undeafen</source>
+        <translation>取消麦克风静音并开启声音</translation>
     </message>
     <message>
         <source>Unmute for me</source>

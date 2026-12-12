@@ -702,6 +702,10 @@ Indisponible : %1</translation>
         <translation>Lecture seule</translation>
     </message>
     <message>
+        <source>Open voice controls</source>
+        <translation>Ouvrir les commandes vocales</translation>
+    </message>
+    <message>
         <source>Enable voice controls</source>
         <translation>Activer les commandes vocales</translation>
     </message>
@@ -1516,6 +1520,10 @@ L’extension affiche l’icône du site quand la pochette est absente et permet
         <translation>Les paramètres vocaux Discord ne sont pas encore disponibles.</translation>
     </message>
     <message>
+        <source>Mute and deafen must both be on to use this action.</source>
+        <translation>Le microphone et l’audio doivent tous deux être désactivés pour utiliser cette action.</translation>
+    </message>
+    <message>
         <source>This participant is no longer available for local mute.</source>
         <translation>Ce participant n’est plus disponible pour être rendu muet localement.</translation>
     </message>
@@ -1546,6 +1554,10 @@ L’extension affiche l’icône du site quand la pochette est absente et permet
     <message>
         <source>Discord rejected the voice action. Check its permissions and try again.</source>
         <translation>Discord a refusé l’action vocale. Vérifiez les autorisations et réessayez.</translation>
+    </message>
+    <message>
+        <source>Discord did not keep the requested mute and deafen states. The menu shows Discord&apos;s current state.</source>
+        <translation>Discord n’a pas conservé les états demandés pour le microphone et l’audio. Le menu affiche l’état actuel de Discord.</translation>
     </message>
     <message>
         <source>Discord did not confirm leaving the voice channel.</source>
@@ -1627,6 +1639,10 @@ L’extension affiche l’icône du site quand la pochette est absente et permet
         <translation>Lecture seule</translation>
     </message>
     <message>
+        <source>Participants</source>
+        <translation>Participants</translation>
+    </message>
+    <message>
         <source>Enable voice controls</source>
         <translation>Activer les commandes vocales</translation>
     </message>
@@ -1649,6 +1665,10 @@ L’extension affiche l’icône du site quand la pochette est absente et permet
     <message>
         <source>Deafen myself</source>
         <translation>Désactiver mon audio</translation>
+    </message>
+    <message>
+        <source>Unmute &amp; undeafen</source>
+        <translation>Réactiver le micro et l’audio</translation>
     </message>
     <message>
         <source>Unmute for me</source>

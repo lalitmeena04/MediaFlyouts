@@ -246,6 +246,10 @@ class DiscordVoiceControllerTest : public ::testing::Test {
             controller.handlePayload({{"nonce", "selected"}, {"data", QJsonObject{{"id", id}, {"name", "General"},
                                          {"type", 2}, {"voice_states", members}}}});
         }
+        void answerSelection(const QJsonValue& nonce, const QString& id, const QJsonArray& members) {
+            controller.handlePayload({{"nonce", nonce}, {"data", QJsonObject{{"id", id}, {"name", "General"},
+                                         {"type", 2}, {"voice_states", members}}}});
+        }
         void dispatch(const QString& event, const QJsonObject& data) {
             controller.handlePayload({{"cmd", "DISPATCH"}, {"evt", event}, {"data", data}});
         }
@@ -316,6 +320,7 @@ class DiscordVoiceControllerTest : public ::testing::Test {
         bool retryActive() const { return controller.m_retryTimer.isActive(); }
         bool timeoutActive() const { return controller.m_timeoutTimer.isActive(); }
         void retryConnection() { controller.connectToDiscord(); }
+        void requestToken(const QUrlQuery& fields) { controller.requestToken(fields, false); }
         void missingAuthorizationCode() {
             controller.m_pendingCommands.insert("authorize", {"AUTHORIZE", controller.m_channelGeneration});
             controller.handlePayload({{"nonce", "authorize"}, {"data", QJsonObject{}}});
@@ -365,6 +370,50 @@ TEST_F(DiscordVoiceControllerTest, MembershipAndSpeakingUpdatesKeepAvatarDelegat
     EXPECT_EQ(controllerChanges.count(), 0);
     controller.setEnabled(false);
     EXPECT_EQ(controller.participants()->rowCount(), 0);
+}
+
+TEST_F(DiscordVoiceControllerTest, TimeoutResyncKeepsSpeakingOnlyForEligibleMembersInTheSameChannel) {
+    enableControls();
+    selectChannel("channel", QJsonArray{member("1"), member("2"), member("3")});
+    for(const char* id : {"1", "2", "3"})
+        dispatch("SPEAKING_START", {{"user_id", id}});
+    selectChannel("channel", QJsonArray{member("1"), member("2"), member("3")});
+    for(int row = 0; row < 3; ++row)
+        EXPECT_TRUE(participantData(row, DiscordParticipantModel::SpeakingRole).toBool());
+    ASSERT_TRUE(QTest::qWaitFor([this] { return framesWritten(); }));
+    peer->readAll();
+    controller.setSelfMuted(true);
+    expireAction();
+    const auto request = takeRequest("GET_SELECTED_VOICE_CHANNEL");
+    ASSERT_FALSE(request["nonce"].toString().isEmpty());
+    QJsonObject muted = member("2");
+    muted.insert("voice_state", QJsonObject{{"self_mute", true}});
+    QJsonObject deafened = member("3");
+    deafened.insert("voice_state", QJsonObject{{"self_deaf", true}});
+    answerSelection(request["nonce"], "channel", QJsonArray{member("1"), muted, deafened, member("4")});
+    ASSERT_EQ(controller.participants()->rowCount(), 4);
+    EXPECT_TRUE(participantData(0, DiscordParticipantModel::SpeakingRole).toBool());
+    for(int row = 1; row < 4; ++row)
+        EXPECT_FALSE(participantData(row, DiscordParticipantModel::SpeakingRole).toBool());
+    selectChannel("different", QJsonArray{member("1")});
+    EXPECT_FALSE(participantData(0, DiscordParticipantModel::SpeakingRole).toBool());
+}
+
+TEST_F(DiscordVoiceControllerTest, TokenFormEscapesLiteralPlusInFields) {
+    QUrlQuery fields;
+    fields.addQueryItem(QStringLiteral("redirect_uri"), QStringLiteral("http://127.0.0.1/callback?tag=a+b"));
+    fields.addQueryItem(QStringLiteral("code"), QStringLiteral("a+b c"));
+    requestToken(fields);
+    ASSERT_EQ(network->requests, 1);
+    EXPECT_FALSE(network->body.contains('+'));
+    QHash<QByteArray, QByteArray> decoded;
+    for(const QByteArray& pair : network->body.split('&')) {
+        const int equals = pair.indexOf('=');
+        ASSERT_GT(equals, 0);
+        decoded.insert(pair.left(equals), QByteArray::fromPercentEncoding(pair.mid(equals + 1)));
+    }
+    EXPECT_EQ(decoded.value("redirect_uri"), QByteArray("http://127.0.0.1/callback?tag=a+b"));
+    EXPECT_EQ(decoded.value("code"), QByteArray("a+b c"));
 }
 
 TEST_F(DiscordVoiceControllerTest, SubscribesToChannelAndDropsOldSelectionResponses) {
@@ -543,7 +592,7 @@ TEST_F(DiscordVoiceControllerTest, SelfMuteAndLocalMuteWaitForConfirmedResponses
     EXPECT_TRUE(controller.selfMuted());
     EXPECT_TRUE(controller.canControlVoice());
     controller.setSelfMuted(false);
-    EXPECT_EQ(takeRequest("SET_VOICE_SETTINGS")["args"].toObject(), (QJsonObject{{"mute", false}}));
+    EXPECT_EQ(takeRequest("SET_VOICE_SETTINGS")["args"].toObject(), (QJsonObject{{"mute", false}, {"deaf", false}}));
     EXPECT_TRUE(controller.selfMuted());
     answerAction(QJsonObject{{"mute", false}, {"deaf", false}});
     EXPECT_FALSE(controller.selfMuted());
@@ -594,7 +643,7 @@ TEST_F(DiscordVoiceControllerTest, SelfDeafenPreservesDiscordMuteStateAndRequire
     EXPECT_TRUE(controller.selfDeafened());
     EXPECT_TRUE(controller.selfMuted());
     controller.setSelfDeafened(false);
-    EXPECT_EQ(takeRequest("SET_VOICE_SETTINGS")["args"].toObject(), (QJsonObject{{"deaf", false}}));
+    EXPECT_EQ(takeRequest("SET_VOICE_SETTINGS")["args"].toObject(), (QJsonObject{{"deaf", false}, {"mute", true}}));
     EXPECT_TRUE(controller.selfDeafened());
     answerAction(QJsonObject{{"mute", true}, {"deaf", false}});
     EXPECT_FALSE(controller.selfDeafened());
@@ -609,6 +658,67 @@ TEST_F(DiscordVoiceControllerTest, SelfDeafenPreservesDiscordMuteStateAndRequire
     EXPECT_TRUE(controller.selfDeafened());
     EXPECT_TRUE(controller.selfMuted());
     EXPECT_TRUE(controller.controlError().contains("invalid voice settings"));
+}
+
+TEST_F(DiscordVoiceControllerTest, UnmuteKeepsDeafenOnAndCombinedActionClearsBoth) {
+    enableControls();
+    dispatch("VOICE_SETTINGS_UPDATE", {{"mute", true}, {"deaf", true}});
+    controller.setSelfMuted(false);
+    EXPECT_EQ(takeRequest("SET_VOICE_SETTINGS")["args"].toObject(), (QJsonObject{{"mute", false}, {"deaf", true}}));
+    EXPECT_TRUE(controller.selfMuted());
+    EXPECT_TRUE(controller.selfDeafened());
+    answerAction(QJsonObject{{"mute", false}, {"deaf", true}});
+    EXPECT_FALSE(controller.selfMuted());
+    EXPECT_TRUE(controller.selfDeafened());
+    EXPECT_TRUE(controller.controlError().isEmpty());
+
+    dispatch("VOICE_SETTINGS_UPDATE", {{"mute", true}, {"deaf", true}});
+    controller.unmuteAndUndeafen();
+    EXPECT_EQ(takeRequest("SET_VOICE_SETTINGS")["args"].toObject(), (QJsonObject{{"mute", false}, {"deaf", false}}));
+    EXPECT_TRUE(controller.selfMuted());
+    EXPECT_TRUE(controller.selfDeafened());
+    answerAction(QJsonObject{{"mute", false}, {"deaf", false}});
+    EXPECT_FALSE(controller.selfMuted());
+    EXPECT_FALSE(controller.selfDeafened());
+}
+
+TEST_F(DiscordVoiceControllerTest, CombinedUnmuteRequiresBothStatesAndVoiceControlPermission) {
+    savedReadAuthorization();
+    selectChannel("channel", QJsonArray{member()});
+    dispatch("VOICE_SETTINGS_UPDATE", {{"mute", true}, {"deaf", true}});
+    controller.unmuteAndUndeafen();
+    EXPECT_TRUE(actionNonce().isEmpty());
+    enableControls();
+    for(const auto& state : {QJsonObject{{"mute", false}, {"deaf", false}},
+                             QJsonObject{{"mute", true}, {"deaf", false}},
+                             QJsonObject{{"mute", false}, {"deaf", true}}}) {
+        dispatch("VOICE_SETTINGS_UPDATE", state);
+        controller.unmuteAndUndeafen();
+        EXPECT_TRUE(actionNonce().isEmpty());
+        EXPECT_FALSE(controller.controlError().isEmpty());
+    }
+    dispatch("VOICE_SETTINGS_UPDATE", {{"mute", true}, {"deaf", true}});
+    controller.unmuteAndUndeafen();
+    const QString pending = actionNonce();
+    ASSERT_FALSE(pending.isEmpty());
+    controller.unmuteAndUndeafen();
+    EXPECT_EQ(actionNonce(), pending);
+    answerAction(QJsonObject{{"code", 4005}}, true);
+    EXPECT_TRUE(controller.selfMuted());
+    EXPECT_TRUE(controller.selfDeafened());
+}
+
+TEST_F(DiscordVoiceControllerTest, ReportsWhenDiscordCouplesAnIndividualAction) {
+    enableControls();
+    dispatch("VOICE_SETTINGS_UPDATE", {{"mute", true}, {"deaf", true}});
+    QSignalSpy failures(&controller, &DiscordVoiceController::controlErrorOccurred);
+    controller.setSelfMuted(false);
+    answerAction(QJsonObject{{"mute", false}, {"deaf", false}});
+    EXPECT_FALSE(controller.selfMuted());
+    EXPECT_FALSE(controller.selfDeafened());
+    EXPECT_EQ(failures.count(), 1);
+    EXPECT_TRUE(controller.controlError().contains("requested mute and deafen states"));
+    EXPECT_TRUE(actionNonce().isEmpty());
 }
 
 TEST_F(DiscordVoiceControllerTest, VoiceControlsRejectInvalidTargetsFailuresAndStaleReplies) {
