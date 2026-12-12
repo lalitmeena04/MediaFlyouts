@@ -33,7 +33,8 @@ class BrowserArtworkBridge : public QObject, public mf::IPlaybackController {
         void seek(qint64 positionMs) override;
 
     signals:
-        void artworkReceived(const QString& browser, const QString& title, int audibleTabCount, const QImage& image);
+        void artworkReceived(const QString& browser, const QString& title, const QString& siteHost,
+                             int audibleTabCount, const QImage& image);
         void browserDisconnected(const QString& browser);
         void mediaChanged(const mf::TrackInfo& track, const QImage& art);
         void mediaCleared();

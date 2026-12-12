@@ -27,6 +27,7 @@ class NowPlaying : public QObject {
         Q_PROPERTY(bool hasArt READ hasArt NOTIFY changed)
         Q_PROPERTY(QColor artAccent READ artAccent NOTIFY changed)
         Q_PROPERTY(QString playerName READ playerName NOTIFY changed)
+        Q_PROPERTY(QString playerDisplayName READ playerDisplayName NOTIFY changed)
         Q_PROPERTY(int repeatMode READ repeatMode NOTIFY changed)
         Q_PROPERTY(bool shuffle READ shuffle NOTIFY changed)
         Q_PROPERTY(bool canSeek READ canSeek NOTIFY changed)
@@ -53,6 +54,7 @@ class NowPlaying : public QObject {
         QColor artAccent() const;
         bool hasArt() const;
         QString playerName() const;
+        QString playerDisplayName() const;
         int repeatMode() const;
         bool shuffle() const;
         bool canSeek() const;
@@ -76,8 +78,8 @@ class NowPlaying : public QObject {
     public slots:
         void applyTrack(const mf::TrackInfo& track);
         void applyArt(const QImage& art);
-        void applyBrowserArtwork(const QString& browser, const QString& tabTitle, int audibleTabCount,
-                     const QImage& art);
+        void applyBrowserArtwork(const QString& browser, const QString& tabTitle, const QString& siteHost,
+                                 int audibleTabCount, const QImage& art);
         void clearBrowserArtwork(const QString& browser);
         void noteMediaKey();
         void noteSessionsChanged();
@@ -99,6 +101,7 @@ class NowPlaying : public QObject {
 
         struct BrowserArtwork {
             QString tabTitle;
+            QString siteHost;
             int audibleTabCount = 0;
             QImage art;
         };

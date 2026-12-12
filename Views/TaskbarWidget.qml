@@ -25,7 +25,7 @@ DockableWidget {
 
     readonly property bool eligible: settings.onboardingCompleted && settings.taskbarWidgetEnabled
                 && nowPlaying.hasMedia && !settings.focusMode && !root.userHidden && !root.blocked
-                && settings.playerAllowed(nowPlaying.playerName)
+                && settings.playerAllowed(nowPlaying.playerName, nowPlaying.playerDisplayName)
     readonly property bool pageActive: !root.stacked || root.stack.showsMedia
     property bool pageShown: root.pageActive
     property bool userHidden: false
@@ -69,7 +69,7 @@ DockableWidget {
             + " onboardingCompleted=" + settings.onboardingCompleted
             + " enabled=" + settings.taskbarWidgetEnabled
             + " hasMedia=" + nowPlaying.hasMedia
-            + " playerAllowed=" + settings.playerAllowed(nowPlaying.playerName)
+            + " playerAllowed=" + settings.playerAllowed(nowPlaying.playerName, nowPlaying.playerDisplayName)
             + " blocked=" + root.blocked
             + " monitor=" + settings.taskbarWidgetMonitor)
         if(visible)

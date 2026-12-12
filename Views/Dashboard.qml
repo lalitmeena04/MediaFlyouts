@@ -703,7 +703,7 @@ Window {
                                     }
 
                                     Rectangle {
-                                        visible: nowPlaying.hasMedia && nowPlaying.playerName.length > 0
+                                        visible: nowPlaying.hasMedia && nowPlaying.playerDisplayName.length > 0
                                         radius: 4
                                         color: theme.accentBadge
                                         height: playerText.implicitHeight + 6
@@ -711,7 +711,7 @@ Window {
                                         Text {
                                             id: playerText
                                             anchors.centerIn: parent
-                                            text: nowPlaying.playerName
+                                            text: nowPlaying.playerDisplayName
                                             color: theme.accentSoft
                                             font.pixelSize: 11
                                         }
@@ -724,15 +724,52 @@ Window {
                                         visible: nowPlaying.hasMedia
 
                                         Rectangle {
+                                            id: dashboardSeekTrack
                                             width: parent.width
                                             height: 4
                                             radius: 2
                                             color: theme.track
+
+                                            property real dragFraction: -1
+                                            readonly property real shownFraction: dragFraction >= 0 ? dragFraction : nowPlaying.progress
+
                                             Rectangle {
-                                                width: parent.width * Math.max(0, Math.min(1, nowPlaying.progress))
+                                                width: dashboardSeekTrack.width * dashboardSeekTrack.shownFraction
                                                 height: parent.height
-                                                radius: 2
+                                                radius: parent.radius
                                                 color: theme.accent
+                                            }
+
+                                            Rectangle {
+                                                id: dashboardSeekThumb
+                                                visible: nowPlaying.canSeek && settings.seekbarInteractive
+                                                width: (dashboardSeekArea.containsMouse || dashboardSeekArea.pressed) ? 13 : 10
+                                                height: width
+                                                radius: width / 2
+                                                color: theme.textPrimary
+                                                border.color: theme.accent
+                                                border.width: 2
+                                                y: (parent.height - height) / 2
+                                                x: Math.max(0, Math.min(dashboardSeekTrack.width - width,
+                                                    dashboardSeekTrack.width * dashboardSeekTrack.shownFraction - width / 2))
+                                            }
+
+                                            ScrubArea {
+                                                id: dashboardSeekArea
+                                                anchors.topMargin: -8
+                                                anchors.bottomMargin: -8
+                                                trackWidth: dashboardSeekTrack.width
+                                                hoverEnabled: true
+                                                preventStealing: true
+                                                enabled: nowPlaying.canSeek && settings.seekbarInteractive
+                                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+
+                                                onScrubStarted: (fraction) => dashboardSeekTrack.dragFraction = fraction
+                                                onScrubMoved: (fraction) => dashboardSeekTrack.dragFraction = fraction
+                                                onScrubEnded: (fraction) => {
+                                                    nowPlaying.seekToFraction(fraction)
+                                                    dashboardSeekTrack.dragFraction = -1
+                                                }
                                             }
                                         }
                                         Item {
@@ -1838,8 +1875,8 @@ Window {
                         TextField {
                             id: filterInput
                             width: parent.width - addBtn.width - 8
-                            placeholderText: nowPlaying.playerName.length > 0
-                                ? qsTr("App name (e.g. %1)").arg(nowPlaying.playerName)
+                            placeholderText: nowPlaying.playerDisplayName.length > 0
+                                ? qsTr("App name (e.g. %1)").arg(nowPlaying.playerDisplayName)
                                 : qsTr("App name (e.g. Spotify, chrome)")
                             color: theme.textPrimary
                             placeholderTextColor: theme.textMuted
@@ -1856,9 +1893,9 @@ Window {
                     }
 
                     Text {
-                        visible: settings.filterMode !== 0 && nowPlaying.playerName.length > 0
+                        visible: settings.filterMode !== 0 && nowPlaying.playerDisplayName.length > 0
                         width: parent.width
-                        text: qsTr("Now playing app: %1").arg(nowPlaying.playerName)
+                        text: qsTr("Now playing app: %1").arg(nowPlaying.playerDisplayName)
                         color: theme.textMuted
                         font.pixelSize: 12
                     }

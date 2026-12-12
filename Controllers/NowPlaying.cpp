@@ -7,6 +7,45 @@
 #include "BrowserArtworkImage.h"
 #include "Logging.h"
 
+namespace {
+
+QString friendlyBrowserName(const QString& name) {
+    const QString lower = name.toLower();
+    if(lower == QStringLiteral("chrome") || lower.startsWith(QStringLiteral("chrome._crx_")) ||
+       lower.startsWith(QStringLiteral("chrome_crx_")))
+        return QStringLiteral("Chrome");
+    if(lower == QStringLiteral("msedge") || lower.startsWith(QStringLiteral("msedge._crx_")) ||
+       lower.startsWith(QStringLiteral("msedge_crx_")))
+        return QStringLiteral("Microsoft Edge");
+    if(lower == QStringLiteral("brave") || lower.startsWith(QStringLiteral("brave._crx_")) ||
+       lower.startsWith(QStringLiteral("brave_crx_")))
+        return QStringLiteral("Brave");
+    if(lower == QStringLiteral("firefox"))
+        return QStringLiteral("Firefox");
+    return name;
+}
+
+QString friendlySiteName(QString host) {
+    host = host.trimmed().toLower();
+    if(host.startsWith(QStringLiteral("www.")))
+        host.remove(0, 4);
+    if(host == QStringLiteral("music.youtube.com"))
+        return QStringLiteral("YouTube Music");
+    if(host == QStringLiteral("youtube.com"))
+        return QStringLiteral("YouTube");
+    if(host == QStringLiteral("open.spotify.com") || host == QStringLiteral("spotify.com"))
+        return QStringLiteral("Spotify");
+    if(host == QStringLiteral("music.apple.com"))
+        return QStringLiteral("Apple Music");
+    if(host == QStringLiteral("music.amazon.com"))
+        return QStringLiteral("Amazon Music");
+    if(host == QStringLiteral("soundcloud.com"))
+        return QStringLiteral("SoundCloud");
+    return host;
+}
+
+} // namespace
+
 NowPlaying::NowPlaying(QObject* parent) : QObject(parent) {
     m_sinceUpdate.start();
 
@@ -119,6 +158,15 @@ QString NowPlaying::playerName() const {
     if(id.endsWith(QStringLiteral(".exe"), Qt::CaseInsensitive))
         id.chop(4);
     return id;
+}
+
+QString NowPlaying::playerDisplayName() const {
+    for(auto it = m_browserArtwork.cbegin(); it != m_browserArtwork.cend(); ++it) {
+        if(mf::matchesBrowserArtwork(m_track, it.key(), it->tabTitle, it->audibleTabCount, m_firefoxAppIds) &&
+           !it->siteHost.isEmpty())
+            return friendlySiteName(it->siteHost);
+    }
+    return friendlyBrowserName(playerName());
 }
 
 int NowPlaying::repeatMode() const {
@@ -285,31 +333,33 @@ void NowPlaying::applyArt(const QImage& art) {
         emit changed();
 }
 
-void NowPlaying::applyBrowserArtwork(const QString& browser, const QString& tabTitle, int audibleTabCount,
-                                     const QImage& art) {
+void NowPlaying::applyBrowserArtwork(const QString& browser, const QString& tabTitle, const QString& siteHost,
+                                     int audibleTabCount, const QImage& art) {
     if(browser == QStringLiteral("firefox") && m_firefoxAppIds.isEmpty())
         m_firefoxAppIds = mf::firefoxAppUserModelIds();
     TRC_DEBUG("browser artwork: candidate={} source={} playing={} match={} native_art={}", browser.toStdString(),
               m_track.sourceApp.toStdString(), m_track.state == mf::PlaybackState::Playing,
               mf::matchesBrowserArtwork(m_track, browser, tabTitle, audibleTabCount, m_firefoxAppIds), !m_mediaArt.isNull());
-    if(art.isNull())
-        m_browserArtwork.remove(browser);
-    else
-        m_browserArtwork.insert(browser, BrowserArtwork{tabTitle, audibleTabCount, art});
-    if(updateArtwork())
+    const auto previous = m_browserArtwork.constFind(browser);
+    const bool metadataChanged = previous == m_browserArtwork.cend() || previous->tabTitle != tabTitle ||
+                                 previous->siteHost != siteHost || previous->audibleTabCount != audibleTabCount;
+    m_browserArtwork.insert(browser, BrowserArtwork{tabTitle, siteHost, audibleTabCount, art});
+    if(updateArtwork() || metadataChanged)
         emit changed();
 }
 
 void NowPlaying::clearBrowserArtwork(const QString& browser) {
-    m_browserArtwork.remove(browser);
-    if(updateArtwork())
+    if(m_browserArtwork.remove(browser) > 0) {
+        updateArtwork();
         emit changed();
+    }
 }
 
 bool NowPlaying::updateArtwork() {
     QImage art = m_mediaArt;
     for(auto it = m_browserArtwork.cbegin(); it != m_browserArtwork.cend(); ++it) {
-        if(mf::matchesBrowserArtwork(m_track, it.key(), it->tabTitle, it->audibleTabCount, m_firefoxAppIds)) {
+        if(!it->art.isNull() &&
+           mf::matchesBrowserArtwork(m_track, it.key(), it->tabTitle, it->audibleTabCount, m_firefoxAppIds)) {
             if(!art.isNull() && !m_browserIcons.contains(it.key()))
                 m_browserIcons.insert(it.key(), mf::browserExecutableIcon(it.key()));
             art = mf::chooseBrowserArtwork(art, it->art, m_browserIcons.value(it.key()));

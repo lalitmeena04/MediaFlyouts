@@ -129,8 +129,9 @@ bool BrowserArtworkBridge::handleMessage(QLocalSocket* socket, const QByteArray&
     if(!previous.isEmpty() && previous != browser)
         return false;
     const QString title = object.value(QStringLiteral("title")).toString();
+    const QString siteHost = object.value(QStringLiteral("siteHost")).toString();
     const int count = object.value(QStringLiteral("audibleCount")).toInt(-1);
-    if(title.size() > 2048 || count < 0 || count > 1000)
+    if(title.size() > 2048 || siteHost.size() > 253 || count < 0 || count > 1000)
         return false;
 
     QImage image;
@@ -147,7 +148,7 @@ bool BrowserArtworkBridge::handleMessage(QLocalSocket* socket, const QByteArray&
     TRC_DEBUG("browser artwork: browser={} audible={} image={} clients={}", browser.toStdString(), count,
               !image.isNull(), m_clients.value(browser).size());
     if(m_clients.value(browser).size() == 1)
-        emit artworkReceived(browser, title, count, image);
+        emit artworkReceived(browser, title, siteHost, count, image);
     else
         emit browserDisconnected(browser);
 

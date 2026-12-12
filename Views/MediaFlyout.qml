@@ -69,7 +69,7 @@ FlyoutBase {
             return
         if(!capabilities.mediaSessionAvailable || fullscreen.shouldBlock(settings.disableOnFullscreen, settings.flyoutMonitor))
             return
-        if(nowPlaying.hasMedia && !settings.playerAllowed(nowPlaying.playerName))
+        if(nowPlaying.hasMedia && !settings.playerAllowed(nowPlaying.playerName, nowPlaying.playerDisplayName))
             return
         showingNowPlaying = summaryRequested === true && !(settings.mediaFlyoutEnabled && settings.mediaFlyoutAlwaysDisplay)
         present()
@@ -203,10 +203,10 @@ FlyoutBase {
                 }
 
                 Text {
-                    visible: settings.playerInfoEnabled && nowPlaying.playerName.length > 0 && !root.compact
+                    visible: settings.playerInfoEnabled && nowPlaying.playerDisplayName.length > 0 && !root.compact
                     width: parent.width
                     opacity: root.reveal(2)
-                    text: nowPlaying.playerName
+                    text: nowPlaying.playerDisplayName
                     color: theme.textMuted
                     font.pixelSize: 11
                     elide: Text.ElideRight

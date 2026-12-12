@@ -184,7 +184,7 @@ class Settings : public QObject {
         QString skippedUpdateVersion() const;
         QString lastSeenVersion() const;
         QString language() const;
-        Q_INVOKABLE bool playerAllowed(const QString& player) const;
+        Q_INVOKABLE bool playerAllowed(const QString& player, const QString& displayName = QString()) const;
 
         void setTaskbarWidgetSize(int v);
         void setShortcutPlayPause(const QString& v);
