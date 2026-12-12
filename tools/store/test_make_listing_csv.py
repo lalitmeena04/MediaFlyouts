@@ -58,8 +58,8 @@ class MakeListingCsvTest(unittest.TestCase):
         with (package / "listing-import.csv").open(encoding="utf-8-sig", newline="") as file:
             rows = {row["Field"]: row for row in csv.DictReader(file)}
 
-        self.assertIn("Clearer updates.", rows["ReleaseNotes"]["en-us"])
-        self.assertIn("تحديثات أوضح.", rows["ReleaseNotes"]["ar"])
+        self.assertIn("One media flyout.", rows["ReleaseNotes"]["en-us"])
+        self.assertIn("نافذة وسائط واحدة.", rows["ReleaseNotes"]["ar"])
         self.assertEqual(rows["DesktopScreenshot1"]["en-us"], "en-us/showcase-en-01-overview.png")
         self.assertTrue(all(not rows["DesktopScreenshot1"][lang] for lang in LANGS if lang != "en-us"))
         self.assertTrue(all(not rows["DesktopScreenshot9"][lang] for lang in LANGS))

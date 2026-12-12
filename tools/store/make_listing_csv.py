@@ -128,8 +128,10 @@ Media Flyouts runs in the tray and starts with Windows if you want it to. Open t
     Pro="""MEDIA FLYOUTS PRO
 The app is free. Five features are Pro: the audio visualizer, the per-app volume mixer, peripheral battery (widget, flyout and low-battery notification), Now Playing styles and the media widget options. Everything else is free forever. Every new install gets a 15-day trial of Pro; after that a one-time in-app purchase of MediaFlyouts Pro (about USD 2.69, shown in your local currency) unlocks it for good on every PC you sign in to. No subscription. If you bought Media Flyouts while it was a paid app, you already own Pro.""",
     PrivacyHeading="PRIVACY",
-    ReleaseNotes="""- Clearer updates. The update dialog now shows the new version's release notes before you install it.
-- Easier browser extension setup. Extension files are stored in ProgramData, so accounts that cannot access the app-data folder can still complete setup.""",
+    ReleaseNotes="""- One media flyout. Now Playing and the media controls now share one flyout. When a track changes on its own you see Now Playing; play, pause or skip turns it into the controls with a smooth animation.
+- More control over when it appears. Under Flyouts > Media Flyout, "Show controls on play, pause or skip" and "Show controls after seeking" decide what brings up the controls. Seeking no longer shows the flyout unless you turn it on.
+- Muted browser playback. With the browser extension, media you play muted in a browser now shows up and can be controlled. This needs the updated extension: click Install browser extension again and reload it in your browser.
+- Fixed: the last played track could stay on screen after its player was closed.""",
     Features=[
         "Fluent-style media flyout with album art, seekbar, repeat and shuffle",
         "Volume flyout that replaces the Windows overlay, with a per-app mixer",
@@ -180,8 +182,10 @@ Media Flyouts läuft im Tray und startet auf Wunsch mit Windows. Über das Tray-
     Pro="""MEDIA FLYOUTS PRO
 Die App ist kostenlos. Fünf Funktionen sind Pro: der Audio-Visualizer, der Lautstärkemixer pro App, der Peripherie-Akku (Widget, Flyout und Warnung bei niedrigem Akku), die Now-Playing-Stile und die Optionen des Medien-Widgets. Alles andere bleibt dauerhaft kostenlos. Jede Neuinstallation erhält 15 Tage Pro zum Testen; danach schaltet ein einmaliger In-App-Kauf von MediaFlyouts Pro (etwa 2,49 €, in deiner Währung angezeigt) alles dauerhaft frei, auf jedem PC mit deinem Konto. Kein Abo. Wer Media Flyouts als Bezahl-App gekauft hat, besitzt Pro bereits.""",
     PrivacyHeading="DATENSCHUTZ",
-    ReleaseNotes="""- Klarere Updates. Der Update-Dialog zeigt jetzt die Versionshinweise der neuen Version, bevor du sie installierst.
-- Einfachere Einrichtung der Browsererweiterung. Ihre Dateien liegen jetzt im gemeinsamen ProgramData-Ordner. So funktioniert die Einrichtung auch auf Unternehmenskonten, die nicht auf den AppData-Ordner zugreifen können.""",
+    ReleaseNotes="""- Ein Medien-Flyout. „Jetzt läuft“ und die Mediensteuerung teilen sich jetzt ein Flyout. Wechselt der Titel von selbst, erscheint „Jetzt läuft“; bei Wiedergabe, Pause oder Titelwechsel wird daraus mit einer weichen Animation die Steuerung.
+- Mehr Kontrolle darüber, wann es erscheint. Unter Flyouts > Medien-Flyout legen „Steuerung bei Wiedergabe, Pause oder manuellem Titelwechsel anzeigen“ und „Steuerung nach einem Positionswechsel anzeigen“ fest, was die Steuerung einblendet. Ein Positionswechsel zeigt das Flyout nur noch, wenn du es einschaltest.
+- Stumme Browser-Wiedergabe. Mit der Browsererweiterung werden Medien, die du im Browser stummgeschaltet abspielst, jetzt angezeigt und lassen sich steuern. Dafür ist die aktualisierte Erweiterung nötig: Klicke erneut auf „Browsererweiterung installieren“ und lade sie im Browser neu.
+- Behoben: Der zuletzt gespielte Titel konnte sichtbar bleiben, nachdem der Player geschlossen wurde.""",
     Features=[
         "Medien-Flyout im Fluent-Stil mit Albumcover, Fortschrittsleiste, Wiederholen und Zufall",
         "Lautstärke-Flyout, das das Windows-Overlay ersetzt, mit App-Mixer",
@@ -232,8 +236,10 @@ Media Flyouts tourne dans la zone de notification et démarre avec Windows si vo
     Pro="""MEDIA FLYOUTS PRO
 L'application est gratuite. Cinq fonctions sont Pro : le visualiseur audio, le mixeur de volume par application, la batterie des périphériques (widget, flyout et alerte de batterie faible), les styles Lecture en cours et les options du widget média. Tout le reste reste gratuit pour toujours. Chaque nouvelle installation profite de 15 jours d'essai de Pro ; ensuite un achat unique de MediaFlyouts Pro (environ 2,49 €, affiché dans votre devise) le débloque définitivement sur tous vos PC. Sans abonnement. Si vous avez acheté Media Flyouts quand l'application était payante, vous possédez déjà Pro.""",
     PrivacyHeading="CONFIDENTIALITÉ",
-    ReleaseNotes="""- Des mises à jour plus claires. La fenêtre de mise à jour affiche maintenant les notes de la nouvelle version avant son installation.
-- Une installation plus simple de l'extension de navigateur. Ses fichiers sont désormais stockés dans le dossier ProgramData partagé, pour permettre la configuration sur les comptes d'entreprise qui n'accèdent pas au dossier AppData.""",
+    ReleaseNotes="""- Un seul volet multimédia. « En lecture » et les commandes multimédias partagent désormais un seul volet. Quand la piste change d'elle-même, « En lecture » s'affiche ; lecture, pause ou changement de piste le transforme en commandes avec une animation fluide.
+- Plus de contrôle sur son affichage. Dans Volets > Volet multimédia, « Afficher les commandes à la lecture, à la pause ou au changement manuel de piste » et « Afficher les commandes après un déplacement dans la piste » déterminent ce qui fait apparaître les commandes. Se déplacer dans la piste n'affiche plus le volet, sauf si vous l'activez.
+- Lecture en sourdine dans le navigateur. Avec l'extension du navigateur, les médias lus en sourdine dans un navigateur s'affichent désormais et peuvent être contrôlés. Il faut l'extension mise à jour : cliquez de nouveau sur « Installer l'extension du navigateur » et rechargez-la dans votre navigateur.
+- Corrigé : la dernière piste lue pouvait rester affichée après la fermeture de son lecteur.""",
     Features=[
         "Flyout média de style Fluent avec pochette, barre de progression, répétition et aléatoire",
         "Flyout volume qui remplace l'overlay Windows, avec mixeur par application",
@@ -284,8 +290,10 @@ Media Flyouts se ejecuta en la bandeja y arranca con Windows si lo deseas. Abre 
     Pro="""MEDIA FLYOUTS PRO
 La aplicación es gratuita. Cinco funciones son Pro: el visualizador de audio, el mezclador de volumen por aplicación, la batería de periféricos (widget, flyout y aviso de batería baja), los estilos de Reproduciendo y las opciones del widget multimedia. Todo lo demás es gratis para siempre. Cada instalación nueva tiene 15 días de prueba de Pro; después, una compra única de MediaFlyouts Pro (unos 2,49 €, en tu moneda) lo desbloquea para siempre en todos tus PC. Sin suscripción. Si compraste Media Flyouts cuando era de pago, ya tienes Pro.""",
     PrivacyHeading="PRIVACIDAD",
-    ReleaseNotes="""- Actualizaciones más claras. El diálogo de actualización ahora muestra las notas de la nueva versión antes de instalarla.
-- Configuración más fácil de la extensión del navegador. Sus archivos ahora se guardan en la carpeta ProgramData compartida, para que también puedan configurarla las cuentas corporativas sin acceso a la carpeta AppData.""",
+    ReleaseNotes="""- Un solo panel multimedia. «Reproduciendo» y los controles multimedia comparten ahora un mismo panel. Cuando la pista cambia sola, se muestra «Reproduciendo»; al reproducir, pausar o saltar de pista se convierte en los controles con una animación fluida.
+- Más control sobre cuándo aparece. En Paneles > Panel multimedia, «Mostrar los controles al reproducir, pausar o saltar de pista» y «Mostrar los controles al cambiar la posición de reproducción» deciden qué hace aparecer los controles. Cambiar la posición ya no muestra el panel, salvo que lo actives.
+- Reproducción silenciada en el navegador. Con la extensión del navegador, el contenido que reproduces silenciado en un navegador ahora se muestra y se puede controlar. Hace falta la extensión actualizada: vuelve a hacer clic en «Instalar extensión del navegador» y recárgala en tu navegador.
+- Corregido: la última pista reproducida podía seguir en pantalla tras cerrar su reproductor.""",
     Features=[
         "Flyout multimedia de estilo Fluent con carátula, barra de progreso, repetir y aleatorio",
         "Flyout de volumen que sustituye la superposición de Windows, con mezclador por aplicación",
@@ -336,8 +344,10 @@ O Media Flyouts roda na bandeja e inicia com o Windows se você quiser. Abra o p
     Pro="""MEDIA FLYOUTS PRO
 O app é gratuito. Cinco recursos são Pro: o visualizador de áudio, o mixer de volume por aplicativo, a bateria de periféricos (widget, flyout e aviso de bateria fraca), os estilos de Tocando agora e as opções do widget de mídia. Todo o resto é grátis para sempre. Cada instalação nova ganha 15 dias de teste do Pro; depois, uma compra única do MediaFlyouts Pro (cerca de R$ 12,90, exibido na sua moeda) libera tudo para sempre em todos os seus PCs. Sem assinatura. Se você comprou o Media Flyouts quando ele era pago, já tem o Pro.""",
     PrivacyHeading="PRIVACIDADE",
-    ReleaseNotes="""- Atualizações mais claras. A janela de atualização agora mostra as notas da nova versão antes de você instalá-la.
-- Configuração mais fácil da extensão do navegador. Os arquivos da extensão agora ficam na pasta ProgramData compartilhada, permitindo a configuração em contas corporativas sem acesso à pasta AppData.""",
+    ReleaseNotes="""- Um só painel de mídia. "Tocando agora" e os controles de mídia agora dividem o mesmo painel. Quando a faixa muda sozinha, aparece "Tocando agora"; reproduzir, pausar ou pular a faixa transforma o painel nos controles com uma animação suave.
+- Mais controle sobre quando ele aparece. Em Painéis > Painel de mídia, "Mostrar controles ao reproduzir, pausar ou pular uma faixa" e "Mostrar controles após alterar a posição de reprodução" definem o que faz os controles aparecerem. Alterar a posição não mostra mais o painel, a menos que você ative essa opção.
+- Reprodução sem som no navegador. Com a extensão do navegador, a mídia que você reproduz sem som em um navegador agora aparece e pode ser controlada. É preciso ter a extensão atualizada: clique de novo em "Instalar extensão do navegador" e recarregue-a no navegador.
+- Corrigido: a última faixa reproduzida podia continuar na tela depois que o player era fechado.""",
     Features=[
         "Flyout de mídia no estilo Fluent com capa, barra de progresso, repetir e aleatório",
         "Flyout de volume que substitui a sobreposição do Windows, com mixer por aplicativo",
@@ -388,8 +398,10 @@ Media Flyouts berjalan di tray dan dapat dimulai bersama Windows. Buka dasbor da
     Pro="""MEDIA FLYOUTS PRO
 Aplikasi ini gratis. Lima fitur adalah Pro: visualizer audio, mixer volume per aplikasi, baterai periferal (widget, flyout, dan peringatan baterai lemah), gaya Sedang Diputar, dan opsi widget media. Yang lain gratis selamanya. Setiap instalasi baru mendapat uji coba Pro 15 hari; setelah itu pembelian sekali MediaFlyouts Pro (sekitar Rp 39.000, ditampilkan dalam mata uang Anda) membukanya selamanya di semua PC Anda. Tanpa langganan. Jika Anda membeli Media Flyouts saat masih berbayar, Anda sudah memiliki Pro.""",
     PrivacyHeading="PRIVASI",
-    ReleaseNotes="""- Info pembaruan lebih jelas. Dialog pembaruan kini menampilkan catatan rilis versi baru sebelum Anda memasangnya.
-- Penyiapan ekstensi browser lebih mudah. File ekstensi kini disimpan di folder ProgramData bersama, sehingga akun perusahaan yang tidak dapat mengakses folder AppData tetap dapat menyelesaikan penyiapan.""",
+    ReleaseNotes="""- Satu flyout media. Sedang Diputar dan kontrol media kini berbagi satu flyout. Saat trek berganti sendiri, Sedang Diputar ditampilkan; memutar, menjeda, atau melewati trek mengubahnya menjadi kontrol dengan animasi yang halus.
+- Kendali lebih atas kapan flyout muncul. Di Flyout > Flyout Media, "Tampilkan kontrol saat memutar, menjeda, atau melewati trek" dan "Tampilkan kontrol setelah mengubah posisi pemutaran" menentukan apa yang memunculkan kontrol. Mengubah posisi pemutaran tidak lagi menampilkan flyout kecuali Anda mengaktifkannya.
+- Pemutaran browser yang dibisukan. Dengan ekstensi browser, media yang Anda putar dalam keadaan dibisukan di browser kini ditampilkan dan dapat dikontrol. Ini memerlukan ekstensi versi terbaru: klik lagi "Instal ekstensi browser" lalu muat ulang ekstensi di browser Anda.
+- Diperbaiki: trek yang terakhir diputar bisa tetap tampil setelah pemutarnya ditutup.""",
     Features=[
         "Flyout media bergaya Fluent dengan sampul album, bilah pencarian, ulangi, dan acak",
         "Flyout volume yang menggantikan overlay Windows, dengan mixer per aplikasi",
@@ -440,8 +452,10 @@ Media Flyouts はトレイに常駐し、必要なら Windows と一緒に起動
     Pro="""MEDIA FLYOUTS PRO
 アプリは無料です。プロ版の機能は 5 つ：オーディオビジュアライザー、アプリ別音量ミキサー、周辺機器のバッテリー（ウィジェット、フライアウト、残量低下の通知）、再生中スタイル、メディアウィジェットのオプション。それ以外はずっと無料です。新規インストールでは 15 日間プロ版をすべて試せます。その後は MediaFlyouts Pro のアプリ内買い切り（約 ¥400、お住まいの通貨で表示）で、同じアカウントのすべての PC で永久に利用できます。サブスクリプションはありません。有料アプリだった頃に Media Flyouts を購入した方は、すでにプロ版をお持ちです。""",
     PrivacyHeading="プライバシー",
-    ReleaseNotes="""- 更新内容が分かりやすくなりました。更新ダイアログに新しいバージョンのリリースノートが表示され、インストール前に変更点を確認できます。
-- ブラウザー拡張機能を設定しやすくなりました。拡張機能のファイルは共有の ProgramData フォルダーに保存されるため、AppData フォルダーにアクセスできない企業アカウントでも設定できます。""",
+    ReleaseNotes="""- メディアフライアウトを1つに統合。「再生中」とメディア操作が同じフライアウトを共有するようになりました。曲が自動で切り替わると「再生中」が表示され、再生、一時停止、スキップを行うと滑らかなアニメーションで操作ボタンに切り替わります。
+- 表示のタイミングを細かく設定できます。［フライアウト］>［メディアフライアウト］の「再生、一時停止、スキップ時に操作ボタンを表示」と「再生位置の変更後に操作ボタンを表示」で、操作ボタンを表示するきっかけを選べます。再生位置を変更しても、オンにしない限りフライアウトは表示されなくなりました。
+- ミュート中のブラウザー再生に対応。ブラウザー拡張機能があれば、ブラウザーでミュートして再生しているメディアも表示され、操作できます。更新された拡張機能が必要です。「ブラウザー拡張機能をインストール」をもう一度クリックし、ブラウザーで拡張機能を再読み込みしてください。
+- 修正: プレーヤーを閉じた後も、最後に再生した曲が表示されたままになることがありました。""",
     Features=[
         "アルバム アート、シークバー、リピート、シャッフル付きの Fluent スタイル メディア フライアウト",
         "Windows のオーバーレイを置き換える音量フライアウトとアプリ別ミキサー",
@@ -492,8 +506,10 @@ Media Flyouts는 트레이에서 실행되며 원하면 Windows와 함께 시작
     Pro="""MEDIA FLYOUTS PRO
 앱은 무료입니다. 프로 기능은 다섯 가지입니다: 오디오 시각화, 앱별 볼륨 믹서, 주변기기 배터리(위젯, 플라이아웃, 배터리 부족 알림), 지금 재생 중 스타일, 미디어 위젯 옵션. 나머지는 영구 무료입니다. 새로 설치하면 15일 동안 프로를 체험할 수 있고, 이후 MediaFlyouts Pro를 앱 내에서 1회 구매(약 ₩3,500, 현지 통화로 표시)하면 같은 계정의 모든 PC에서 영구히 사용할 수 있습니다. 구독 없음. 유료 앱이던 시절에 Media Flyouts를 구매했다면 이미 프로를 보유하고 있습니다.""",
     PrivacyHeading="개인정보",
-    ReleaseNotes="""- 업데이트 정보를 더 쉽게 확인할 수 있습니다. 업데이트 대화상자에 새 버전의 릴리스 노트가 표시되어 설치 전에 변경 사항을 볼 수 있습니다.
-- 브라우저 확장 프로그램 설정이 더 쉬워졌습니다. 확장 프로그램 파일을 공유 ProgramData 폴더에 저장하므로 AppData 폴더에 접근할 수 없는 기업 계정에서도 설정할 수 있습니다.""",
+    ReleaseNotes="""- 미디어 플라이아웃이 하나로 통합되었습니다. '지금 재생 중'과 미디어 컨트롤이 이제 하나의 플라이아웃을 함께 사용합니다. 곡이 자동으로 바뀌면 '지금 재생 중'이 표시되고, 재생, 일시 정지 또는 건너뛰기를 하면 부드러운 애니메이션과 함께 컨트롤로 바뀝니다.
+- 표시 시점을 더 세밀하게 정할 수 있습니다. 플라이아웃 > 미디어 플라이아웃의 '재생, 일시 정지 또는 곡 건너뛰기 시 컨트롤 표시'와 '재생 위치를 변경한 후 컨트롤 표시'로 컨트롤이 나타나는 조건을 선택하세요. 재생 위치를 변경해도 이 옵션을 켜지 않으면 플라이아웃이 표시되지 않습니다.
+- 음소거된 브라우저 재생을 지원합니다. 브라우저 확장 프로그램이 있으면 브라우저에서 음소거 상태로 재생하는 미디어도 표시되고 제어할 수 있습니다. 업데이트된 확장 프로그램이 필요합니다. '브라우저 확장 프로그램 설치'를 다시 클릭한 다음 브라우저에서 확장 프로그램을 새로 고치세요.
+- 수정: 플레이어를 닫은 후에도 마지막으로 재생한 곡이 화면에 남아 있을 수 있던 문제를 해결했습니다.""",
     Features=[
         "앨범 아트, 탐색 바, 반복, 셔플이 있는 Fluent 스타일 미디어 플라이아웃",
         "Windows 오버레이를 대체하는 볼륨 플라이아웃과 앱별 믹서",
@@ -544,8 +560,10 @@ Media Flyouts 常驻托盘，可随 Windows 启动。通过托盘图标打开仪
     Pro="""MEDIA FLYOUTS PRO
 应用免费。五项功能属于专业版：音频可视化、按应用音量混音器、外设电量（小组件、弹出面板和低电量提醒）、正在播放样式以及媒体小组件选项。其余功能永久免费。每次全新安装可免费试用专业版 15 天；之后通过应用内一次性购买 MediaFlyouts Pro（约 ¥18，按您所在地区货币显示）即可在同一账户的所有电脑上永久解锁。无订阅。若您在 Media Flyouts 付费时期购买过，则已拥有专业版。""",
     PrivacyHeading="隐私",
-    ReleaseNotes="""- 更新信息更清晰。更新对话框现在会显示新版本的发行说明，方便你在安装前查看更改。
-- 浏览器扩展设置更方便。扩展文件现在存储在共享的 ProgramData 文件夹中，因此无法访问 AppData 文件夹的企业帐户也能完成设置。""",
+    ReleaseNotes="""- 合而为一的媒体弹窗。“正在播放”和媒体控件现在共用一个弹窗。曲目自动切换时显示“正在播放”；播放、暂停或切歌时，它会以流畅的动画变为控件。
+- 更灵活地控制显示时机。在“弹窗”>“媒体弹窗”中，“播放、暂停或切歌时显示控件”和“调整播放进度后显示控件”决定何时显示控件。除非你开启该选项，否则调整播放进度不再显示弹窗。
+- 支持浏览器静音播放。安装浏览器扩展后，在浏览器中静音播放的媒体现在也会显示并可控制。此功能需要更新后的扩展：请再次点击“安装浏览器扩展”，然后在浏览器中重新加载该扩展。
+- 修复：播放器关闭后，最后播放的曲目可能仍留在屏幕上。""",
     Features=[
         "带专辑封面、进度条、重复和随机播放的 Fluent 风格媒体弹出面板",
         "取代 Windows 叠加层的音量弹出面板，含按应用混音器",
@@ -596,8 +614,10 @@ Media Flyouts ट्रे में चलता है और चाहें 
     Pro="""MEDIA FLYOUTS PRO
 ऐप मुफ़्त है। पाँच सुविधाएँ प्रो हैं: ऑडियो विज़ुअलाइज़र, प्रति-ऐप वॉल्यूम मिक्सर, पेरिफ़ेरल बैटरी (विजेट, फ्लाईआउट और कम बैटरी सूचना), नाउ प्लेइंग शैलियाँ और मीडिया विजेट विकल्प। बाकी सब हमेशा के लिए मुफ़्त है। हर नए इंस्टॉल को 15 दिन का प्रो ट्रायल मिलता है; उसके बाद MediaFlyouts Pro की एक बार की इन-ऐप ख़रीद (₹199, आपकी मुद्रा में दिखाई जाती है) इसे आपके हर PC पर हमेशा के लिए अनलॉक कर देती है। कोई सदस्यता नहीं। यदि आपने Media Flyouts को सशुल्क ऐप रहते हुए ख़रीदा था, तो प्रो आपके पास पहले से है।""",
     PrivacyHeading="गोपनीयता",
-    ReleaseNotes="""- अपडेट की जानकारी अब और स्पष्ट है। अपडेट डायलॉग इंस्टॉल करने से पहले नए संस्करण के रिलीज़ नोट दिखाता है।
-- ब्राउज़र एक्सटेंशन सेटअप अब आसान है। इसकी फ़ाइलें साझा ProgramData फ़ोल्डर में रखी जाती हैं, इसलिए AppData फ़ोल्डर तक पहुँच न रखने वाले कॉर्पोरेट खाते भी सेटअप कर सकते हैं।""",
+    ReleaseNotes="""- एक ही मीडिया फ़्लाईआउट। “नाउ प्लेइंग” और मीडिया नियंत्रण अब एक ही फ़्लाईआउट साझा करते हैं। ट्रैक अपने आप बदलने पर “नाउ प्लेइंग” दिखता है; चलाने, रोकने या ट्रैक बदलने पर वह सहज ऐनिमेशन के साथ नियंत्रणों में बदल जाता है।
+- कब दिखे, इस पर ज़्यादा नियंत्रण। फ़्लाईआउट > मीडिया फ़्लाईआउट में “चलाने, रोकने या ट्रैक बदलने पर नियंत्रण दिखाएँ” और “ट्रैक में आगे या पीछे जाने पर नियंत्रण दिखाएँ” तय करते हैं कि नियंत्रण कब दिखें। ट्रैक में आगे या पीछे जाने पर फ़्लाईआउट अब तभी दिखता है जब आप यह विकल्प चालू करें।
+- ब्राउज़र में म्यूट प्लेबैक। ब्राउज़र एक्सटेंशन के साथ, ब्राउज़र में म्यूट करके चलाया गया मीडिया अब दिखता है और उसे नियंत्रित किया जा सकता है। इसके लिए अपडेट किया हुआ एक्सटेंशन चाहिए: “ब्राउज़र एक्सटेंशन इंस्टॉल करें” पर फिर से क्लिक करें और उसे अपने ब्राउज़र में रीलोड करें।
+- ठीक किया गया: प्लेयर बंद करने के बाद भी आख़िरी बार चलाया गया ट्रैक स्क्रीन पर बना रह सकता था।""",
     Features=[
         "एल्बम आर्ट, सीकबार, रिपीट और शफल के साथ Fluent शैली का मीडिया फ्लाईआउट",
         "Windows ओवरले की जगह लेने वाला वॉल्यूम फ्लाईआउट, प्रति-ऐप मिक्सर के साथ",
@@ -648,8 +668,10 @@ T["ar"] = dict(
     Pro="""MEDIA FLYOUTS PRO
 التطبيق مجاني. خمس ميزات هي برو: مصوّر الصوت، وخلاط الصوت لكل تطبيق، وبطارية الأجهزة الطرفية (الأداة والنافذة وتنبيه انخفاض البطارية)، وأنماط «قيد التشغيل»، وخيارات أداة الوسائط. كل ما عدا ذلك مجاني للأبد. كل تثبيت جديد يحصل على تجربة برو لمدة 15 يومًا؛ بعدها يفتح شراء MediaFlyouts Pro لمرة واحدة داخل التطبيق (نحو 9,99 ر.س، يُعرض بعملتك) كل شيء للأبد على جميع أجهزتك. بلا اشتراك. إذا اشتريت Media Flyouts عندما كان تطبيقًا مدفوعًا فأنت تملك برو بالفعل.""",
     PrivacyHeading="الخصوصية",
-    ReleaseNotes="""- تحديثات أوضح. يعرض مربع التحديث الآن ملاحظات إصدار النسخة الجديدة قبل تثبيتها.
-- إعداد أسهل لإضافة المتصفح. تُخزَّن ملفات الإضافة في مجلد ProgramData المشترك، ما يتيح الإعداد للحسابات المؤسسية التي لا يمكنها الوصول إلى مجلد AppData.""",
+    ReleaseNotes="""- نافذة وسائط واحدة. تتشارك «قيد التشغيل» وعناصر التحكم بالوسائط الآن نافذة واحدة. عند تغيّر المقطع تلقائيًا تظهر «قيد التشغيل»، وعند التشغيل أو الإيقاف المؤقت أو التخطي تتحول إلى عناصر التحكم بحركة سلسة.
+- تحكم أكبر في وقت ظهورها. ضمن النوافذ المنبثقة > نافذة الوسائط، يحدد الخياران «إظهار عناصر التحكم عند التشغيل أو الإيقاف المؤقت أو تخطي المقطع» و«إظهار عناصر التحكم بعد تغيير موضع التشغيل» ما الذي يُظهر عناصر التحكم. لم يعد تغيير موضع التشغيل يُظهر النافذة إلا إذا فعّلت ذلك.
+- تشغيل المتصفح المكتوم. مع إضافة المتصفح، تظهر الآن الوسائط التي تشغّلها مكتومة الصوت في المتصفح ويمكن التحكم بها. يتطلب ذلك الإضافة المحدّثة: انقر «تثبيت إضافة المتصفح» مرة أخرى ثم أعد تحميلها في متصفحك.
+- تم الإصلاح: كان آخر مقطع تم تشغيله يبقى أحيانًا على الشاشة بعد إغلاق المشغّل.""",
     Features=[
         "نافذة وسائط بنمط Fluent مع صورة الألبوم وشريط التقدم والتكرار والخلط",
         "نافذة صوت تحل محل طبقة Windows، مع خلاط لكل تطبيق",
