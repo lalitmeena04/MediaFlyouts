@@ -136,6 +136,9 @@ Expired grants are refreshed on reconnect as well as startup. Token requests
 have a 15-second transfer timeout. Transient refresh failures retain the saved
 grant and retry with delays from 5 seconds up to 5 minutes; only an OAuth
 `invalid_grant` response clears it.
+If Discord rejects an access token, the app attempts one refresh before
+requiring a manual reconnect. It keeps the grant if the refreshed token is also
+rejected.
 Authentication failures expose a **Reconnect** action instead of a channel-data
 error.
 The Discord Widget card is gated by the existing Pro taskbar-widget

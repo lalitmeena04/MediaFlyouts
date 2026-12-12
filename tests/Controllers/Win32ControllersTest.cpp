@@ -213,6 +213,10 @@ class DiscordVoiceControllerTest : public ::testing::Test {
             controller.m_tokens = {"expired-access-token", "valid-refresh-token", QDateTime::currentSecsSinceEpoch() - 1};
             ASSERT_TRUE(controller.writeTokens(controller.m_tokens));
         }
+        void validGrant() {
+            controller.m_tokens = {"rejected-access-token", "valid-refresh-token", QDateTime::currentSecsSinceEpoch() + 3600};
+            ASSERT_TRUE(controller.writeTokens(controller.m_tokens));
+        }
         void ready() {
             controller.m_stage = DiscordVoiceController::Stage::Handshaking;
             controller.handlePayload({{"cmd", "DISPATCH"}, {"evt", "READY"}, {"data", QJsonObject{}}});
@@ -320,6 +324,17 @@ class DiscordVoiceControllerTest : public ::testing::Test {
         bool retryActive() const { return controller.m_retryTimer.isActive(); }
         bool timeoutActive() const { return controller.m_timeoutTimer.isActive(); }
         void retryConnection() { controller.connectToDiscord(); }
+        void connectingWithUnchangedStatus() {
+            controller.m_stage = DiscordVoiceController::Stage::Idle;
+            controller.m_status = QStringLiteral("Connecting to Discord.");
+            controller.setConnecting();
+        }
+        void failDisconnectedHandshake() {
+            controller.m_socket->abort();
+            controller.m_stage = DiscordVoiceController::Stage::Handshaking;
+            controller.m_status = QStringLiteral("Connecting to Discord.");
+            emit controller.m_socket->errorOccurred(QLocalSocket::ConnectionError);
+        }
         void requestToken(const QUrlQuery& fields) { controller.requestToken(fields, false); }
         void missingAuthorizationCode() {
             controller.m_pendingCommands.insert("authorize", {"AUTHORIZE", controller.m_channelGeneration});
@@ -481,6 +496,95 @@ TEST_F(DiscordVoiceControllerTest, ReconnectRefreshesExpiredGrantWithABoundedReq
     EXPECT_EQ(takeRequest("AUTHENTICATE")["args"].toObject()["access_token"].toString(), QStringLiteral("refreshed-access"));
     EXPECT_EQ(savedRefreshToken(), QStringLiteral("rotated-refresh"));
     EXPECT_FALSE(authorizationPending());
+}
+
+TEST_F(DiscordVoiceControllerTest, ConnectingNotifiesBusyEvenWhenStatusIsUnchanged) {
+    QSignalSpy changed(&controller, &DiscordVoiceController::changed);
+    bool notifiedWhileBusy = false;
+    const auto connection = QObject::connect(&controller, &DiscordVoiceController::changed, &controller, [&] {
+        notifiedWhileBusy |= controller.connectionBusy();
+    });
+    connectingWithUnchangedStatus();
+    EXPECT_TRUE(controller.connectionBusy());
+    EXPECT_TRUE(notifiedWhileBusy);
+    EXPECT_EQ(changed.count(), 1);
+    EXPECT_EQ(controller.status(), QStringLiteral("Connecting to Discord."));
+    QObject::disconnect(connection);
+}
+
+TEST_F(DiscordVoiceControllerTest, PermissionUpgradeNotifiesWhenConnecting) {
+    savedReadAuthorization();
+    bool notifiedWhileConnecting = false;
+    const auto connection = QObject::connect(&controller, &DiscordVoiceController::changed, &controller, [&] {
+        notifiedWhileConnecting |= controller.connectionBusy()
+            && controller.status() == QStringLiteral("Connecting to Discord.");
+    });
+    controller.authorizeVoiceControls();
+    EXPECT_TRUE(controller.connectionBusy());
+    EXPECT_TRUE(notifiedWhileConnecting);
+    QObject::disconnect(connection);
+}
+
+TEST_F(DiscordVoiceControllerTest, DisconnectedHandshakeErrorNotifiesThatConnectionIsIdle) {
+    bool notifiedWhileIdle = false;
+    const auto connection = QObject::connect(&controller, &DiscordVoiceController::changed, &controller, [&] {
+        notifiedWhileIdle |= !controller.connectionBusy()
+            && controller.status() == QStringLiteral("Discord disconnected. Reconnecting.");
+    });
+    failDisconnectedHandshake();
+    EXPECT_FALSE(controller.connectionBusy());
+    EXPECT_TRUE(notifiedWhileIdle);
+    EXPECT_TRUE(retryActive());
+    QObject::disconnect(connection);
+}
+
+TEST_F(DiscordVoiceControllerTest, RejectedAccessTokenRefreshesOnceWithoutDeletingGrant) {
+    validGrant();
+    rejectAuthentication(4009);
+    ASSERT_EQ(network->requests, 1);
+    EXPECT_EQ(savedRefreshToken(), QStringLiteral("valid-refresh-token"));
+    EXPECT_FALSE(authorizationPending());
+    const QUrlQuery fields(QString::fromUtf8(network->body));
+    EXPECT_EQ(fields.queryItemValue("refresh_token"), QStringLiteral("valid-refresh-token"));
+    network->reply->finish(200, {{"access_token", "new-access"}, {"refresh_token", "new-refresh"},
+                                 {"expires_in", 3600}});
+    EXPECT_EQ(takeRequest("AUTHENTICATE")["args"].toObject()["access_token"].toString(), QStringLiteral("new-access"));
+    rejectAuthentication(4009);
+    EXPECT_EQ(network->requests, 1);
+    EXPECT_EQ(savedRefreshToken(), QStringLiteral("new-refresh"));
+    EXPECT_FALSE(authorizationPending());
+    EXPECT_FALSE(controller.connectionBusy());
+    EXPECT_TRUE(controller.status().contains(QStringLiteral("Reconnect")));
+}
+
+TEST_F(DiscordVoiceControllerTest, RejectedTokenRefreshRetriesTransientFailuresWithoutConsent) {
+    validGrant();
+    rejectAuthentication(4006);
+    ASSERT_EQ(network->requests, 1);
+    network->reply->finish(503, {{"error", "server_error"}}, QNetworkReply::ServiceUnavailableError);
+    EXPECT_EQ(savedRefreshToken(), QStringLiteral("valid-refresh-token"));
+    EXPECT_TRUE(retryActive());
+    EXPECT_FALSE(authorizationPending());
+    ready();
+    EXPECT_EQ(network->requests, 2);
+    EXPECT_FALSE(authorizationPending());
+}
+
+TEST_F(DiscordVoiceControllerTest, InvalidGrantAllowsNewConsentAndRefreshAfterward) {
+    validGrant();
+    rejectAuthentication(4009);
+    ASSERT_EQ(network->requests, 1);
+    network->reply->finish(400, {{"error", "invalid_grant"}}, QNetworkReply::ContentAccessDenied);
+    EXPECT_TRUE(savedRefreshToken().isEmpty());
+    EXPECT_TRUE(authorizationPending());
+    requestToken(QUrlQuery());
+    ASSERT_EQ(network->requests, 2);
+    network->reply->finish(200, {{"access_token", "new-access"}, {"refresh_token", "new-refresh"},
+                                 {"expires_in", 3600}});
+    EXPECT_EQ(savedRefreshToken(), QStringLiteral("new-refresh"));
+    rejectAuthentication(4009);
+    EXPECT_EQ(network->requests, 3);
+    EXPECT_EQ(savedRefreshToken(), QStringLiteral("new-refresh"));
 }
 
 TEST_F(DiscordVoiceControllerTest, TemporaryRefreshFailuresKeepCredentialsAndBackOff) {

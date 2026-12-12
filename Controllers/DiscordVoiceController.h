@@ -124,6 +124,7 @@ class DiscordVoiceController : public QObject {
         void deleteTokens() const;
         void connectToDiscord();
         void restartRpcSession();
+        void setConnecting();
         void tryNextPipe();
         void handleReadyRead();
         void handleFrame(const mf::DiscordRpcFrame& frame);
@@ -135,6 +136,7 @@ class DiscordVoiceController : public QObject {
         void stopConnection();
         void cancelTokenRequest();
         void requestToken(const QUrlQuery& fields, bool refreshing);
+        void refreshToken();
         void sendSelectedVoiceChannelRequest();
         void subscribeToChannel(const QString& channelId);
         void handleVoiceEvent(const QString& event, const QJsonObject& data);
@@ -173,6 +175,7 @@ class DiscordVoiceController : public QObject {
         bool m_enabled = false;
         bool m_authorizationBlocked = false;
         bool m_authorizationAttempted = false;
+        bool m_authRefreshAttempted = false;
         bool m_requestVoiceControls = false;
         bool m_voiceControlsAuthorized = false;
         bool m_voiceSettingsKnown = false;

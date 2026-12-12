@@ -282,6 +282,7 @@ DiscordVoiceController::DiscordVoiceController(QObject* parent) : QObject(parent
         if(m_socket->state() == QLocalSocket::UnconnectedState) {
             m_timeoutTimer.stop();
             m_stage = Stage::Idle;
+            setStatus(tr("Discord disconnected. Reconnecting."));
             m_retryTimer.start();
         }
     });
@@ -365,8 +366,16 @@ void DiscordVoiceController::restartRpcSession() {
         connectToDiscord();
         return;
     }
-    m_stage = Stage::Connecting;
+    setConnecting();
     m_socket->connectToServer(serverName, QIODevice::ReadWrite);
+}
+
+void DiscordVoiceController::setConnecting() {
+    m_stage = Stage::Connecting;
+    const QString previousStatus = m_status;
+    setStatus(tr("Connecting to Discord."));
+    if(m_status == previousStatus)
+        emit changed();
 }
 
 void DiscordVoiceController::leaveVoiceChannel() {
@@ -469,6 +478,7 @@ void DiscordVoiceController::setEnabled(bool enabled) {
     m_enabled = enabled;
     m_authorizationBlocked = false;
     m_authorizationAttempted = false;
+    m_authRefreshAttempted = false;
     m_tokenRetryStep = 0;
     m_retryTimer.stop();
     m_retryTimer.setInterval(kReconnectMs);
@@ -534,7 +544,7 @@ void DiscordVoiceController::tryNextPipe() {
 
     m_socket->abort();
     m_retryTimer.stop();
-    m_stage = Stage::Connecting;
+    setConnecting();
     m_socket->connectToServer(QStringLiteral("discord-ipc-%1").arg(m_pipeIndex), QIODevice::ReadWrite);
 }
 
@@ -602,11 +612,7 @@ void DiscordVoiceController::handlePayload(const QJsonObject& payload) {
         m_timeoutTimer.stop();
         const qint64 now = QDateTime::currentSecsSinceEpoch();
         if(!m_requestVoiceControls && !m_tokens.refreshToken.isEmpty() && m_tokens.expiresAt <= now + 60) {
-            QUrlQuery fields;
-            fields.addQueryItem(QStringLiteral("client_id"), kClientId);
-            fields.addQueryItem(QStringLiteral("grant_type"), QStringLiteral("refresh_token"));
-            fields.addQueryItem(QStringLiteral("refresh_token"), m_tokens.refreshToken);
-            requestToken(fields, true);
+            refreshToken();
         } else if(!m_requestVoiceControls && !m_tokens.accessToken.isEmpty() && m_tokens.expiresAt > now) {
             authenticate();
         } else {
@@ -696,6 +702,7 @@ void DiscordVoiceController::handlePayload(const QJsonObject& payload) {
         m_requestVoiceControls = false;
         m_authorizationBlocked = false;
         m_authorizationAttempted = false;
+        m_authRefreshAttempted = false;
         setStatus(tr("Connected to Discord."));
         sendCommand(QStringLiteral("SUBSCRIBE"), {}, QStringLiteral("VOICE_CHANNEL_SELECT"));
         sendCommand(QStringLiteral("SUBSCRIBE"), {}, QStringLiteral("VOICE_SETTINGS_UPDATE"));
@@ -778,11 +785,13 @@ void DiscordVoiceController::handleError(const QJsonObject& payload, const QStri
     const QJsonObject data = payload.value(QStringLiteral("data")).toObject();
     const int code = data.value(QStringLiteral("code")).toInt();
     TRC_WARN("discord: RPC command {} failed with code {}", command.toStdString(), code);
-    if(command == QStringLiteral("AUTHENTICATE") && (code == 4006 || code == 4009)) {
+    if(command == QStringLiteral("AUTHENTICATE") && (code == 4006 || code == 4009)
+       && !m_tokens.refreshToken.isEmpty() && !m_authRefreshAttempted) {
         m_timeoutTimer.stop();
-        deleteTokens();
-        m_tokens = {};
-        beginAuthorization();
+        m_authRefreshAttempted = true;
+        m_tokens.expiresAt = 0;
+        TRC_INFO("discord: refreshing authorization after authentication failure {}", code);
+        refreshToken();
         return;
     }
     if(command == QStringLiteral("AUTHORIZE")) {
@@ -849,6 +858,14 @@ void DiscordVoiceController::blockAuthorization(const QString& status) {
     setStatus(status);
 }
 
+void DiscordVoiceController::refreshToken() {
+    QUrlQuery fields;
+    fields.addQueryItem(QStringLiteral("client_id"), kClientId);
+    fields.addQueryItem(QStringLiteral("grant_type"), QStringLiteral("refresh_token"));
+    fields.addQueryItem(QStringLiteral("refresh_token"), m_tokens.refreshToken);
+    requestToken(fields, true);
+}
+
 void DiscordVoiceController::requestToken(const QUrlQuery& fields, bool refreshing) {
     m_timeoutTimer.stop();
     cancelTokenRequest();
@@ -905,6 +922,8 @@ void DiscordVoiceController::requestToken(const QUrlQuery& fields, bool refreshi
 
         m_tokenRetryStep = 0;
         m_retryTimer.setInterval(kReconnectMs);
+        if(!refreshing)
+            m_authRefreshAttempted = false;
         m_tokens.accessToken = accessToken;
         if(!refreshToken.isEmpty())
             m_tokens.refreshToken = refreshToken;
