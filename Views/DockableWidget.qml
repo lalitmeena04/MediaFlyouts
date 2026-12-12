@@ -11,6 +11,7 @@ Window {
     property int dockMonitor: settings.taskbarWidgetMonitor
     property bool pollActive: false
     property string logName: "DockableWidget"
+    property real precedingWidth: 0
 
     // Widget colors. They follow the taskbar backdrop when adaptive colors are on,
     // so text stays readable over a transparent taskbar or a live wallpaper.
@@ -40,10 +41,11 @@ Window {
 
     onWidthChanged: base.updatePosition()
     onHeightChanged: base.updatePosition()
+    onPrecedingWidthChanged: base.updatePosition()
 
     function updatePosition() {
         var p = taskbar.widgetPosition(base.dockMonitor, settings.taskbarWidgetSide,
-                                       settings.taskbarWidgetOffset, width, height)
+                                       settings.taskbarWidgetOffset + base.precedingWidth, width, height)
         base.x = p.x
         base.y = p.y
         if(base.visible)

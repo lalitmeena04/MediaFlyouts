@@ -14,6 +14,7 @@
 #include "BrowserArtworkBridge.h"
 #include "BrowserIntegration.h"
 #include "Capabilities.h"
+#include "DiscordVoiceController.h"
 #include "Donation.h"
 #include "DonationController.h"
 #include "EntitlementController.h"
@@ -181,6 +182,10 @@ void MainControllerClass::buildCoreSubsystems() {
     m_entitlement = std::make_unique<EntitlementController>(mf::detectInstallKind(), mf::proBuildConfig(),
                                                             std::make_unique<mf::EntitlementStore>());
     m_proGate = std::make_unique<ProGate>(m_settings.get(), m_entitlement.get());
+    m_discordVoice = std::make_unique<DiscordVoiceController>();
+    m_discordVoice->setEnabled(m_proGate->discordVoiceChannelEnabled());
+    QObject::connect(m_proGate.get(), &ProGate::changed, m_discordVoice.get(),
+                     [this] { m_discordVoice->setEnabled(m_proGate->discordVoiceChannelEnabled()); });
     m_donation = std::make_unique<DonationController>(mf::donationConfig(), m_entitlement->installKind());
     m_whatsNew = std::make_unique<WhatsNewController>(m_settings.get());
     m_whatsNew->start();
@@ -326,6 +331,7 @@ void MainControllerClass::registerContextProperties() {
     ctx->setContextProperty("userGuideText", mf::userGuideText());
     ctx->setContextProperty("log", m_qmlLog.get());
     ctx->setContextProperty("nowPlaying", m_nowPlaying.get());
+    ctx->setContextProperty("discordVoice", m_discordVoice.get());
     ctx->setContextProperty("browserIntegration", m_browserIntegration.get());
     ctx->setContextProperty("settings", m_settings.get());
     ctx->setContextProperty("capabilities", m_capabilities.get());

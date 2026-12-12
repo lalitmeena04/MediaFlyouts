@@ -330,6 +330,14 @@ Unavailable: %1</source>
         <translation>ウィジェットの操作ボタン</translation>
     </message>
     <message>
+        <source>Discord voice channel</source>
+        <translation>Discord?????????</translation>
+    </message>
+    <message>
+        <source>Discord Widget</source>
+        <translation>Discord??????</translation>
+    </message>
+    <message>
         <source>Widget alignment</source>
         <translation>ウィジェットの配置</translation>
     </message>
@@ -344,6 +352,10 @@ Unavailable: %1</source>
     <message>
         <source>Stack</source>
         <translation>スタック</translation>
+    </message>
+    <message>
+        <source>Peripheral pages</source>
+        <translation>周辺機器のページ</translation>
     </message>
     <message>
         <source>Widget size</source>
@@ -618,6 +630,26 @@ Unavailable: %1</source>
         <translation>メディアを再生しているアプリの名前を表示します。</translation>
     </message>
     <message>
+        <source>Media, Discord and peripheral widgets share one slot. Scroll over the widget to switch pages.</source>
+        <translation>メディア、Discord、周辺機器のウィジェットが1つの場所を共有します。ウィジェット上でスクロールするとページを切り替えられます。</translation>
+    </message>
+    <message>
+        <source>Media, Discord and peripheral widgets sit next to each other on the taskbar.</source>
+        <translation>メディア、Discord、周辺機器のウィジェットをタスクバーに並べて表示します。</translation>
+    </message>
+    <message>
+        <source>Show connection types on separate pages or together in one row.</source>
+        <translation>接続タイプごとにページを分けるか、1列にまとめて表示します。</translation>
+    </message>
+    <message>
+        <source>One row</source>
+        <translation>1列にまとめる</translation>
+    </message>
+    <message>
+        <source>Separate pages</source>
+        <translation>ページを分ける</translation>
+    </message>
+    <message>
         <source>Choose a compact size for small taskbars or a larger size for easier reading.</source>
         <translation>小さいタスクバーにはコンパクト、読みやすさを重視する場合は大きいサイズを選びます。</translation>
     </message>
@@ -652,6 +684,38 @@ Unavailable: %1</source>
     <message>
         <source>The browser extension is not published yet.</source>
         <translation>ブラウザー拡張機能はまだ公開されていません。</translation>
+    </message>
+    <message>
+        <source>Show channel participants and live speaking activity in a separate taskbar widget.</source>
+        <translation>独立したタスクバーウィジェットにチャンネル参加者とリアルタイムの発話状態を表示します。</translation>
+    </message>
+    <message>
+        <source>Discord RPC is not configured for this build.</source>
+        <translation>???????Discord RPC???????????</translation>
+    </message>
+    <message>
+        <source>Voice controls enabled</source>
+        <translation>音声操作が有効です</translation>
+    </message>
+    <message>
+        <source>Read-only</source>
+        <translation>読み取り専用</translation>
+    </message>
+    <message>
+        <source>Enable voice controls</source>
+        <translation>音声操作を有効にする</translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation>再接続</translation>
+    </message>
+    <message>
+        <source>Click the channel or an avatar for voice controls. Muting others affects only what you hear, not the server.</source>
+        <translation>チャンネルまたはアバターをクリックすると音声操作が開きます。他の参加者のミュートは自分に聞こえる音声のみを変更し、サーバーには影響しません。</translation>
+    </message>
+    <message>
+        <source>Forget Discord authorization</source>
+        <translation>Discord??????</translation>
     </message>
     <message>
         <source>User guide</source>
@@ -938,14 +1002,6 @@ Firefox：Firefox を選んで「ブラウザー拡張機能をインストー�
         <translation>右</translation>
     </message>
     <message>
-        <source>Media and peripheral widgets share one slot. Scroll over the widget to page between media, 2.4 GHz, Bluetooth and wired devices.</source>
-        <translation>メディアウィジェットと周辺機器ウィジェットが 1 つのスロットを共有します。ウィジェット上でスクロールすると、メディア、2.4 GHz、Bluetooth、有線デバイスを切り替えられます。</translation>
-    </message>
-    <message>
-        <source>Media and peripheral widgets sit next to each other on the taskbar.</source>
-        <translation>メディアウィジェットと周辺機器ウィジェットをタスクバーに並べて表示します。</translation>
-    </message>
-    <message>
         <source>Side by side</source>
         <translation>横並び</translation>
     </message>
@@ -1164,6 +1220,10 @@ Firefox：Firefox を選んで「ブラウザー拡張機能をインストー�
     <message>
         <source>Show a live spectrum of the system audio behind the widget. Hidden while Reduce motion is on.</source>
         <translation>ウィジェットの背後にシステム音声のスペクトラムを表示します。動きを減らす設定中は非表示です。</translation>
+    </message>
+    <message>
+        <source>Turn on Discord Widget to connect.</source>
+        <translation>接続するにはDiscordウィジェットをオンにしてください。</translation>
     </message>
     <message>
         <source>Off shows every app. Blacklist hides the listed apps; whitelist shows only the listed apps.</source>
@@ -1423,6 +1483,196 @@ Firefox：Firefox を選んで「ブラウザー拡張機能をインストー�
     <message>
         <source>USB</source>
         <translation>USB</translation>
+    </message>
+</context>
+<context>
+    <name>DiscordVoiceController</name>
+    <message>
+        <source>Discord did not confirm the voice action. Check Discord before trying again.</source>
+        <translation>Discordから音声操作の確認がありませんでした。再試行する前にDiscordを確認してください。</translation>
+    </message>
+    <message>
+        <source>Discord voice control authorization timed out.</source>
+        <translation>Discordの音声操作の認証がタイムアウトしました。</translation>
+    </message>
+    <message>
+        <source>Discord did not respond. Reconnecting.</source>
+        <translation>Discord????????????????????</translation>
+    </message>
+    <message>
+        <source>Connecting to Discord.</source>
+        <translation>Discord?????????</translation>
+    </message>
+    <message>
+        <source>Discord disconnected. Reconnecting.</source>
+        <translation>Discord???????????????????</translation>
+    </message>
+    <message>
+        <source>Connect to Discord before enabling voice controls.</source>
+        <translation>音声操作を有効にする前にDiscordに接続してください。</translation>
+    </message>
+    <message>
+        <source>Discord voice settings are not available yet.</source>
+        <translation>Discordの音声設定はまだ利用できません。</translation>
+    </message>
+    <message>
+        <source>This participant is no longer available for local mute.</source>
+        <translation>この参加者はローカルミュートの対象として利用できなくなりました。</translation>
+    </message>
+    <message>
+        <source>Voice controls require authorization, an active channel, and no pending action.</source>
+        <translation>音声操作には認証と接続中のチャンネルが必要です。保留中の操作がある間は実行できません。</translation>
+    </message>
+    <message>
+        <source>Could not send the voice action to Discord.</source>
+        <translation>Discordに音声操作を送信できませんでした。</translation>
+    </message>
+    <message>
+        <source>Discord returned invalid voice settings.</source>
+        <translation>Discordから無効な音声設定が返されました。</translation>
+    </message>
+    <message>
+        <source>Discord RPC is not configured for this build.</source>
+        <translation>???????Discord RPC???????????</translation>
+    </message>
+    <message>
+        <source>Discord authorization removed.</source>
+        <translation>Discord???????????</translation>
+    </message>
+    <message>
+        <source>Open Discord desktop to show your voice channel.</source>
+        <translation>Discord??????????????????????????</translation>
+    </message>
+    <message>
+        <source>Discord rejected the voice action. Check its permissions and try again.</source>
+        <translation>Discordが音声操作を拒否しました。権限を確認して再試行してください。</translation>
+    </message>
+    <message>
+        <source>Discord did not confirm leaving the voice channel.</source>
+        <translation>Discordからボイスチャンネルの退出確認がありませんでした。</translation>
+    </message>
+    <message>
+        <source>Discord authorization did not return a code.</source>
+        <translation>Discord??????????????????</translation>
+    </message>
+    <message>
+        <source>Discord did not grant the required voice permissions.</source>
+        <translation>Discordから必要な音声権限が付与されませんでした。</translation>
+    </message>
+    <message>
+        <source>Connected to Discord.</source>
+        <translation>Discord????????</translation>
+    </message>
+    <message>
+        <source>Discord did not grant voice control permission. The widget remains read-only.</source>
+        <translation>Discordから音声操作の権限が付与されませんでした。ウィジェットは引き続き読み取り専用です。</translation>
+    </message>
+    <message>
+        <source>Discord authorization was declined or is not available for this app.</source>
+        <translation>Discord??????????????????????????</translation>
+    </message>
+    <message>
+        <source>Discord authentication failed (code %1). Reconnect to try again.</source>
+        <translation>Discordの認証に失敗しました（コード %1）。再接続してやり直してください。</translation>
+    </message>
+    <message>
+        <source>Discord could not provide voice channel information.</source>
+        <translation>Discord????????????????????????</translation>
+    </message>
+    <message>
+        <source>Approve MediaFlyouts in Discord.</source>
+        <translation>Discord?MediaFlyouts??????????</translation>
+    </message>
+    <message>
+        <source>Authenticating with Discord.</source>
+        <translation>Discord?????????</translation>
+    </message>
+    <message>
+        <source>Refreshing Discord authorization.</source>
+        <translation>Discord????????????</translation>
+    </message>
+    <message>
+        <source>Completing Discord authorization.</source>
+        <translation>Discord????????????</translation>
+    </message>
+    <message>
+        <source>Discord authorization could not be completed.</source>
+        <translation>Discord???????????????</translation>
+    </message>
+    <message>
+        <source>Discord did not provide a refresh token.</source>
+        <translation>Discord????????????????????</translation>
+    </message>
+    <message>
+        <source>Discord authorization could not be saved securely.</source>
+        <translation>Discord??????????????????</translation>
+    </message>
+    <message>
+        <source>Discord voice channel integration is available only on Windows.</source>
+        <translation>Discord????????????Windows??????????</translation>
+    </message>
+</context>
+<context>
+    <name>DiscordWidget</name>
+    <message>
+        <source>Voice controls enabled</source>
+        <translation>音声操作が有効です</translation>
+    </message>
+    <message>
+        <source>Read-only</source>
+        <translation>読み取り専用</translation>
+    </message>
+    <message>
+        <source>Enable voice controls</source>
+        <translation>音声操作を有効にする</translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation>再接続</translation>
+    </message>
+    <message>
+        <source>Unmute microphone</source>
+        <translation>マイクのミュートを解除</translation>
+    </message>
+    <message>
+        <source>Mute microphone</source>
+        <translation>マイクをミュート</translation>
+    </message>
+    <message>
+        <source>Undeafen myself</source>
+        <translation>自分のスピーカーミュートを解除</translation>
+    </message>
+    <message>
+        <source>Deafen myself</source>
+        <translation>自分のスピーカーをミュート</translation>
+    </message>
+    <message>
+        <source>Unmute for me</source>
+        <translation>自分のみミュート解除</translation>
+    </message>
+    <message>
+        <source>Mute for me</source>
+        <translation>自分のみミュート</translation>
+    </message>
+    <message>
+        <source>Leave voice channel</source>
+        <translation>ボイスチャンネルから退出</translation>
+    </message>
+    <message>
+        <source>Discord</source>
+        <translation>Discord</translation>
+    </message>
+    <message>
+        <source>%1 - %2</source>
+        <translation>%1 - %2</translation>
+    </message>
+    <message>
+        <source> (Deafened)</source>
+        <translation> (スピーカーミュート)</translation>
+    </message>
+    <message>
+        <source> (Muted)</source>
+        <translation> (ミュート)</translation>
     </message>
 </context>
 <context>

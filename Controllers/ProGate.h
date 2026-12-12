@@ -22,9 +22,11 @@ class ProGate : public QObject {
         Q_PROPERTY(bool taskbarWidgetPauseAllEnabled READ taskbarWidgetPauseAllEnabled NOTIFY changed)
         Q_PROPERTY(bool taskbarWidgetPlayAllEnabled READ taskbarWidgetPlayAllEnabled NOTIFY changed)
         Q_PROPERTY(int taskbarWidgetLayout READ taskbarWidgetLayout NOTIFY changed)
+        Q_PROPERTY(bool peripheralsWidgetSeparatePages READ peripheralsWidgetSeparatePages NOTIFY changed)
         Q_PROPERTY(bool taskbarWidgetShowPauseOverlay READ taskbarWidgetShowPauseOverlay NOTIFY changed)
         Q_PROPERTY(bool taskbarWidgetScrollingEnabled READ taskbarWidgetScrollingEnabled NOTIFY changed)
         Q_PROPERTY(bool taskbarWidgetAdaptiveColors READ taskbarWidgetAdaptiveColors NOTIFY changed)
+        Q_PROPERTY(bool discordVoiceChannelEnabled READ discordVoiceChannelEnabled NOTIFY changed)
 
     public:
         ProGate(Settings* settings, EntitlementController* entitlement, QObject* parent = nullptr);
@@ -40,9 +42,11 @@ class ProGate : public QObject {
         bool taskbarWidgetPauseAllEnabled() const;
         bool taskbarWidgetPlayAllEnabled() const;
         int taskbarWidgetLayout() const;
+        bool peripheralsWidgetSeparatePages() const;
         bool taskbarWidgetShowPauseOverlay() const;
         bool taskbarWidgetScrollingEnabled() const;
         bool taskbarWidgetAdaptiveColors() const;
+        bool discordVoiceChannelEnabled() const;
 
         bool unlocked(mf::ProFeature feature) const;
 

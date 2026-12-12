@@ -330,6 +330,14 @@ Indisponible : %1</translation>
         <translation>Commandes du widget</translation>
     </message>
     <message>
+        <source>Discord voice channel</source>
+        <translation>Salon vocal Discord</translation>
+    </message>
+    <message>
+        <source>Discord Widget</source>
+        <translation>Widget Discord</translation>
+    </message>
+    <message>
         <source>Widget alignment</source>
         <translation>Alignement du widget</translation>
     </message>
@@ -344,6 +352,10 @@ Indisponible : %1</translation>
     <message>
         <source>Stack</source>
         <translation>Empilé</translation>
+    </message>
+    <message>
+        <source>Peripheral pages</source>
+        <translation>Pages des périphériques</translation>
     </message>
     <message>
         <source>Widget size</source>
@@ -618,6 +630,26 @@ Indisponible : %1</translation>
         <translation>Afficher le nom de l&apos;application qui lit le média.</translation>
     </message>
     <message>
+        <source>Media, Discord and peripheral widgets share one slot. Scroll over the widget to switch pages.</source>
+        <translation>Les widgets multimédia, Discord et périphériques partagent un emplacement. Faites défiler sur le widget pour changer de page.</translation>
+    </message>
+    <message>
+        <source>Media, Discord and peripheral widgets sit next to each other on the taskbar.</source>
+        <translation>Les widgets multimédia, Discord et périphériques sont côte à côte dans la barre des tâches.</translation>
+    </message>
+    <message>
+        <source>Show connection types on separate pages or together in one row.</source>
+        <translation>Afficher les types de connexion sur des pages séparées ou sur une seule ligne.</translation>
+    </message>
+    <message>
+        <source>One row</source>
+        <translation>Une ligne</translation>
+    </message>
+    <message>
+        <source>Separate pages</source>
+        <translation>Pages séparées</translation>
+    </message>
+    <message>
         <source>Choose a compact size for small taskbars or a larger size for easier reading.</source>
         <translation>Choisissez une taille compacte pour les petites barres des tâches ou une taille supérieure pour une meilleure lisibilité.</translation>
     </message>
@@ -652,6 +684,38 @@ Indisponible : %1</translation>
     <message>
         <source>The browser extension is not published yet.</source>
         <translation>L&apos;extension du navigateur n&apos;est pas encore publiée.</translation>
+    </message>
+    <message>
+        <source>Show channel participants and live speaking activity in a separate taskbar widget.</source>
+        <translation>Afficher les participants du salon et leur activité vocale en direct dans un widget distinct de la barre des tâches.</translation>
+    </message>
+    <message>
+        <source>Discord RPC is not configured for this build.</source>
+        <translation>Le RPC Discord n?est pas configur? dans cette version.</translation>
+    </message>
+    <message>
+        <source>Voice controls enabled</source>
+        <translation>Commandes vocales activées</translation>
+    </message>
+    <message>
+        <source>Read-only</source>
+        <translation>Lecture seule</translation>
+    </message>
+    <message>
+        <source>Enable voice controls</source>
+        <translation>Activer les commandes vocales</translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation>Reconnecter</translation>
+    </message>
+    <message>
+        <source>Click the channel or an avatar for voice controls. Muting others affects only what you hear, not the server.</source>
+        <translation>Cliquez sur le salon ou un avatar pour ouvrir les commandes vocales. Rendre un participant muet ne change que ce que vous entendez, pas le serveur.</translation>
+    </message>
+    <message>
+        <source>Forget Discord authorization</source>
+        <translation>Oublier l?autorisation Discord</translation>
     </message>
     <message>
         <source>User guide</source>
@@ -938,14 +1002,6 @@ L’extension affiche l’icône du site quand la pochette est absente et permet
         <translation>Droite</translation>
     </message>
     <message>
-        <source>Media and peripheral widgets share one slot. Scroll over the widget to page between media, 2.4 GHz, Bluetooth and wired devices.</source>
-        <translation>Les widgets multimédia et périphériques partagent un emplacement. Faites défiler sur le widget pour passer entre multimédia, 2,4 GHz, Bluetooth et périphériques filaires.</translation>
-    </message>
-    <message>
-        <source>Media and peripheral widgets sit next to each other on the taskbar.</source>
-        <translation>Les widgets multimédia et périphériques sont côte à côte dans la barre des tâches.</translation>
-    </message>
-    <message>
         <source>Side by side</source>
         <translation>Côte à côte</translation>
     </message>
@@ -1164,6 +1220,10 @@ L’extension affiche l’icône du site quand la pochette est absente et permet
     <message>
         <source>Show a live spectrum of the system audio behind the widget. Hidden while Reduce motion is on.</source>
         <translation>Affiche le spectre audio du système derrière le widget. Masqué lorsque la réduction des mouvements est activée.</translation>
+    </message>
+    <message>
+        <source>Turn on Discord Widget to connect.</source>
+        <translation>Activez le widget Discord pour vous connecter.</translation>
     </message>
     <message>
         <source>Off shows every app. Blacklist hides the listed apps; whitelist shows only the listed apps.</source>
@@ -1423,6 +1483,196 @@ L’extension affiche l’icône du site quand la pochette est absente et permet
     <message>
         <source>USB</source>
         <translation>USB</translation>
+    </message>
+</context>
+<context>
+    <name>DiscordVoiceController</name>
+    <message>
+        <source>Discord did not confirm the voice action. Check Discord before trying again.</source>
+        <translation>Discord n’a pas confirmé l’action vocale. Vérifiez Discord avant de réessayer.</translation>
+    </message>
+    <message>
+        <source>Discord voice control authorization timed out.</source>
+        <translation>L’autorisation des commandes vocales Discord a expiré.</translation>
+    </message>
+    <message>
+        <source>Discord did not respond. Reconnecting.</source>
+        <translation>Discord ne r?pond pas. Reconnexion en cours.</translation>
+    </message>
+    <message>
+        <source>Connecting to Discord.</source>
+        <translation>Connexion ? Discord.</translation>
+    </message>
+    <message>
+        <source>Discord disconnected. Reconnecting.</source>
+        <translation>Discord d?connect?. Reconnexion en cours.</translation>
+    </message>
+    <message>
+        <source>Connect to Discord before enabling voice controls.</source>
+        <translation>Connectez-vous à Discord avant d’activer les commandes vocales.</translation>
+    </message>
+    <message>
+        <source>Discord voice settings are not available yet.</source>
+        <translation>Les paramètres vocaux Discord ne sont pas encore disponibles.</translation>
+    </message>
+    <message>
+        <source>This participant is no longer available for local mute.</source>
+        <translation>Ce participant n’est plus disponible pour être rendu muet localement.</translation>
+    </message>
+    <message>
+        <source>Voice controls require authorization, an active channel, and no pending action.</source>
+        <translation>Les commandes vocales nécessitent une autorisation, un salon actif et aucune action en attente.</translation>
+    </message>
+    <message>
+        <source>Could not send the voice action to Discord.</source>
+        <translation>Impossible d’envoyer l’action vocale à Discord.</translation>
+    </message>
+    <message>
+        <source>Discord returned invalid voice settings.</source>
+        <translation>Discord a renvoyé des paramètres vocaux invalides.</translation>
+    </message>
+    <message>
+        <source>Discord RPC is not configured for this build.</source>
+        <translation>Le RPC Discord n?est pas configur? dans cette version.</translation>
+    </message>
+    <message>
+        <source>Discord authorization removed.</source>
+        <translation>Autorisation Discord supprim?e.</translation>
+    </message>
+    <message>
+        <source>Open Discord desktop to show your voice channel.</source>
+        <translation>Ouvrez Discord pour afficher votre salon vocal.</translation>
+    </message>
+    <message>
+        <source>Discord rejected the voice action. Check its permissions and try again.</source>
+        <translation>Discord a refusé l’action vocale. Vérifiez les autorisations et réessayez.</translation>
+    </message>
+    <message>
+        <source>Discord did not confirm leaving the voice channel.</source>
+        <translation>Discord n’a pas confirmé la sortie du salon vocal.</translation>
+    </message>
+    <message>
+        <source>Discord authorization did not return a code.</source>
+        <translation>L?autorisation Discord n?a renvoy? aucun code.</translation>
+    </message>
+    <message>
+        <source>Discord did not grant the required voice permissions.</source>
+        <translation>Discord n’a pas accordé les autorisations vocales requises.</translation>
+    </message>
+    <message>
+        <source>Connected to Discord.</source>
+        <translation>Connect? ? Discord.</translation>
+    </message>
+    <message>
+        <source>Discord did not grant voice control permission. The widget remains read-only.</source>
+        <translation>Discord n’a pas autorisé les commandes vocales. Le widget reste en lecture seule.</translation>
+    </message>
+    <message>
+        <source>Discord authorization was declined or is not available for this app.</source>
+        <translation>L?autorisation Discord a ?t? refus?e ou n?est pas disponible pour cette application.</translation>
+    </message>
+    <message>
+        <source>Discord authentication failed (code %1). Reconnect to try again.</source>
+        <translation>L’authentification Discord a échoué (code %1). Reconnectez-vous pour réessayer.</translation>
+    </message>
+    <message>
+        <source>Discord could not provide voice channel information.</source>
+        <translation>Discord n?a pas pu fournir les informations du salon vocal.</translation>
+    </message>
+    <message>
+        <source>Approve MediaFlyouts in Discord.</source>
+        <translation>Autorisez MediaFlyouts dans Discord.</translation>
+    </message>
+    <message>
+        <source>Authenticating with Discord.</source>
+        <translation>Authentification aupr?s de Discord.</translation>
+    </message>
+    <message>
+        <source>Refreshing Discord authorization.</source>
+        <translation>Actualisation de l?autorisation Discord.</translation>
+    </message>
+    <message>
+        <source>Completing Discord authorization.</source>
+        <translation>Finalisation de l?autorisation Discord.</translation>
+    </message>
+    <message>
+        <source>Discord authorization could not be completed.</source>
+        <translation>Impossible de finaliser l?autorisation Discord.</translation>
+    </message>
+    <message>
+        <source>Discord did not provide a refresh token.</source>
+        <translation>Discord n?a pas fourni de jeton d?actualisation.</translation>
+    </message>
+    <message>
+        <source>Discord authorization could not be saved securely.</source>
+        <translation>Impossible d?enregistrer l?autorisation Discord de mani?re s?curis?e.</translation>
+    </message>
+    <message>
+        <source>Discord voice channel integration is available only on Windows.</source>
+        <translation>L?int?gration des salons vocaux Discord est disponible uniquement sous Windows.</translation>
+    </message>
+</context>
+<context>
+    <name>DiscordWidget</name>
+    <message>
+        <source>Voice controls enabled</source>
+        <translation>Commandes vocales activées</translation>
+    </message>
+    <message>
+        <source>Read-only</source>
+        <translation>Lecture seule</translation>
+    </message>
+    <message>
+        <source>Enable voice controls</source>
+        <translation>Activer les commandes vocales</translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation>Reconnecter</translation>
+    </message>
+    <message>
+        <source>Unmute microphone</source>
+        <translation>Réactiver le microphone</translation>
+    </message>
+    <message>
+        <source>Mute microphone</source>
+        <translation>Couper le microphone</translation>
+    </message>
+    <message>
+        <source>Undeafen myself</source>
+        <translation>Réactiver mon audio</translation>
+    </message>
+    <message>
+        <source>Deafen myself</source>
+        <translation>Désactiver mon audio</translation>
+    </message>
+    <message>
+        <source>Unmute for me</source>
+        <translation>Réactiver le son pour moi</translation>
+    </message>
+    <message>
+        <source>Mute for me</source>
+        <translation>Rendre muet pour moi</translation>
+    </message>
+    <message>
+        <source>Leave voice channel</source>
+        <translation>Quitter le salon vocal</translation>
+    </message>
+    <message>
+        <source>Discord</source>
+        <translation>Discord</translation>
+    </message>
+    <message>
+        <source>%1 - %2</source>
+        <translation>%1 - %2</translation>
+    </message>
+    <message>
+        <source> (Deafened)</source>
+        <translation> (Son désactivé)</translation>
+    </message>
+    <message>
+        <source> (Muted)</source>
+        <translation> (Micro coupé)</translation>
     </message>
 </context>
 <context>

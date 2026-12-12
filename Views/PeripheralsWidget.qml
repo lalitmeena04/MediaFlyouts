@@ -53,9 +53,9 @@ DockableWidget {
         }
     }
     onActiveSectionChanged: {
-        if(root.activeSection === "")
+        if(!root.pageActive)
             return
-        if(!root.pageShown || root.displayedSection === "") {
+        if(!root.pageShown || !root.stacked) {
             root.displayedSection = root.activeSection
             return
         }
@@ -77,12 +77,14 @@ DockableWidget {
     function toggleVisibility() {
         root.userHidden = !root.userHidden
     }
-    readonly property int naturalWidth: {
+    function sectionsWidth(sections) {
         var total = 0
-        for(var i = 0; i < shownSections.length; i++)
-            total += sectionWidth(shownSections[i])
-        return Math.max(32, total + Math.max(0, shownSections.length - 1) * 14)
+        for(var i = 0; i < sections.length; i++)
+            total += sectionWidth(sections[i])
+        return Math.max(32, total + Math.max(0, sections.length - 1) * 14)
     }
+    readonly property int naturalWidth: root.sectionsWidth(root.shownSections)
+    readonly property int allSectionsWidth: root.sectionsWidth(root.deviceSections)
     readonly property int naturalHeight: settings.taskbarWidgetSize === 0 ? 28
         : (settings.taskbarWidgetSize === 2 ? 40 : 32)
     readonly property int widestSectionWidth: {
@@ -96,7 +98,7 @@ DockableWidget {
 
     readonly property bool eligible: settings.onboardingCompleted && pro.peripheralsWidgetEnabled
         && devices.length > 0 && !settings.focusMode && !root.userHidden && !root.blocked
-    readonly property bool pageActive: !root.stacked || root.activeSection !== ""
+    readonly property bool pageActive: !root.stacked || root.stack.showsPeripherals
     property bool pageShown: root.pageActive
     visible: root.eligible && root.pageShown
 

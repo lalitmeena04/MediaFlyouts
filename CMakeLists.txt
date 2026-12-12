@@ -47,13 +47,17 @@ set(MEDIAFLYOUTS_TRIAL_DAYS "15" CACHE STRING "Pro trial length in days")
 set(MEDIAFLYOUTS_CHROME_EXTENSION_ID "" CACHE STRING "Published Chrome extension ID")
 set(MEDIAFLYOUTS_EDGE_EXTENSION_ID "" CACHE STRING "Published Edge extension ID")
 set(MEDIAFLYOUTS_FIREFOX_EXTENSION_URL "https://addons.mozilla.org/en-US/firefox/addon/mediaflyoutsbrowserintegration/" CACHE STRING "Published Firefox extension URL")
+set(MEDIAFLYOUTS_DISCORD_CLIENT_ID "" CACHE STRING "Discord RPC application client ID")
+set(MEDIAFLYOUTS_DISCORD_REDIRECT_URI "http://127.0.0.1" CACHE STRING "Discord OAuth redirect URI")
 add_compile_definitions(
     MEDIAFLYOUTS_PRO_ADDON_STORE_ID="${MEDIAFLYOUTS_PRO_ADDON_STORE_ID}"
     MEDIAFLYOUTS_STORE_CUTOVER_UTC="${MEDIAFLYOUTS_STORE_CUTOVER_UTC}"
     MEDIAFLYOUTS_TRIAL_DAYS="${MEDIAFLYOUTS_TRIAL_DAYS}"
     MEDIAFLYOUTS_CHROME_EXTENSION_ID="${MEDIAFLYOUTS_CHROME_EXTENSION_ID}"
     MEDIAFLYOUTS_EDGE_EXTENSION_ID="${MEDIAFLYOUTS_EDGE_EXTENSION_ID}"
-    MEDIAFLYOUTS_FIREFOX_EXTENSION_URL="${MEDIAFLYOUTS_FIREFOX_EXTENSION_URL}")
+    MEDIAFLYOUTS_FIREFOX_EXTENSION_URL="${MEDIAFLYOUTS_FIREFOX_EXTENSION_URL}"
+    MEDIAFLYOUTS_DISCORD_CLIENT_ID="${MEDIAFLYOUTS_DISCORD_CLIENT_ID}"
+    MEDIAFLYOUTS_DISCORD_REDIRECT_URI="${MEDIAFLYOUTS_DISCORD_REDIRECT_URI}")
 if(MEDIAFLYOUTS_STORE_CUTOVER_UTC STREQUAL "")
     message(STATUS "MediaFlyouts Pro gating: off (no cutover)")
 else()
@@ -170,6 +174,8 @@ qt_add_library(mediaflyout_core STATIC
     Model/SwipeRecognizer.h
     Model/TaskbarLayout.cpp
     Model/TaskbarLayout.h
+    Model/DiscordRpcProtocol.cpp
+    Model/DiscordRpcProtocol.h
     Model/TrackInfo.cpp
     Model/TrackInfo.h
     Model/WiredPeripheralRules.cpp
@@ -249,6 +255,8 @@ qt_add_executable(MediaFlyouts WIN32
     Controllers/SwipeDetector.h
     Controllers/ThemeController.cpp
     Controllers/ThemeController.h
+    Controllers/DiscordVoiceController.cpp
+    Controllers/DiscordVoiceController.h
     Controllers/WindowScaleRefresher.cpp
     Controllers/WindowScaleRefresher.h
     Controllers/AppIcon.h
@@ -337,6 +345,7 @@ qt_add_qml_module(MediaFlyouts
         Views/ClickArea.qml
         Views/Dashboard.qml
         Views/DeviceIcons.qml
+        Views/DiscordWidget.qml
         Views/DockableWidget.qml
         Views/Fluent.qml
         Views/FlyoutBase.qml

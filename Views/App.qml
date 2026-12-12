@@ -45,6 +45,12 @@ QtObject {
     property WidgetStack widgetStack: WidgetStack {
         mediaWidget: app.taskbarWidget
         peripheralsWidget: app.peripheralsWidget
+        discordWidget: app.discordWidget
+    }
+    property DiscordWidget discordWidget: DiscordWidget {
+        stack: widgetStack
+        mediaWidget: app.taskbarWidget
+        peripheralsWidget: app.peripheralsWidget
     }
 
     Component.onCompleted: {

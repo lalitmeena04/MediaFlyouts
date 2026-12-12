@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
 #include <memory>
+#include <cmath>
 
 #include <QColor>
 #include <QDir>
@@ -11,8 +12,10 @@
 #include <QQmlContext>
 #include <QQmlEngine>
 #include <QQmlPropertyMap>
+#include <QQmlProperty>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <QWheelEvent>
 #include <QRegularExpression>
 #include <QSignalSpy>
 #include <QString>
@@ -24,6 +27,8 @@
 #include "Settings.h"
 #include "TestSupport/IsolatedSettings.h"
 #include "ThemeController.h"
+#include "DiscordVoiceController.h"
+#include "ProGate.h"
 
 namespace {
 
@@ -51,6 +56,16 @@ void expectContains(const QString& source, const QString& expected) {
     EXPECT_TRUE(source.contains(expected)) << "Missing QML contract: " << expected.toStdString();
 }
 
+QQuickItem* findVisualItem(QQuickItem* parent, const QString& name) {
+    if(parent->objectName() == name)
+        return parent;
+    for(auto* child : parent->childItems()) {
+        if(auto* found = findVisualItem(child, name))
+            return found;
+    }
+    return nullptr;
+}
+
 } // namespace
 
 TEST(QmlContractTest, DashboardCompilesWithoutQmlErrors) {
@@ -62,6 +77,316 @@ TEST(QmlContractTest, DashboardCompilesWithoutQmlErrors) {
                             QUrl::fromLocalFile(QStringLiteral(MEDIAFLYOUTS_SOURCE_DIR "/Views/Dashboard.qml")),
                             QQmlComponent::PreferSynchronous);
     ASSERT_TRUE(component.isReady()) << component.errorString().toStdString();
+}
+
+TEST(QmlContractTest, DiscordVoiceChannelCanShowInWidgetWithoutMedia) {
+    const QString widget = loadSource("Views/DiscordWidget.qml");
+    expectContains(widget, QStringLiteral("pro.discordVoiceChannelEnabled"));
+    expectContains(widget, QStringLiteral("discordVoice.channelActive && !settings.focusMode"));
+    expectContains(widget, QStringLiteral("model: discordVoice.participants"));
+    EXPECT_FALSE(widget.contains(QStringLiteral("settings.taskbarWidgetEnabled")));
+    EXPECT_FALSE(widget.contains(QStringLiteral("nowPlaying")));
+    EXPECT_FALSE(loadSource("Views/TaskbarWidget.qml").contains(QStringLiteral("discordVoice")));
+    expectContains(loadSource("Views/App.qml"), QStringLiteral("property DiscordWidget discordWidget"));
+}
+
+TEST(QmlContractTest, DisabledDiscordSettingsHideConnectionUiButKeepAuthorizationRemoval) {
+    const QString dashboard = loadSource("Views/Dashboard.qml");
+    const int start = dashboard.indexOf(QStringLiteral("id: discordWidgetSection"));
+    const int end = dashboard.indexOf(QStringLiteral("id: peripheralWidgetSection"), start);
+    ASSERT_GE(start, 0);
+    ASSERT_GT(end, start);
+    const QString card = dashboard.mid(start, end - start);
+    expectContains(card, QStringLiteral("connectionEnabled: discordVoice.configured && pro.discordVoiceChannelEnabled"));
+    expectContains(card, QStringLiteral("visible: discordWidgetSection.connectionEnabled && discordVoice.status.length > 0"));
+    expectContains(card, QStringLiteral("visible: discordWidgetSection.connectionEnabled && discordVoice.controlError.length > 0"));
+    expectContains(card, QStringLiteral("visible: discordWidgetSection.connectionEnabled && !discordVoice.voiceControlsAuthorized"));
+    expectContains(card, QStringLiteral("qsTr(\"Turn on Discord Widget to connect.\")"));
+    expectContains(card, QStringLiteral("visible: discordVoice.configured\n"
+                                       "                                    glyph: Fluent.dismiss\n"
+                                       "                                    text: qsTr(\"Forget Discord authorization\")"));
+}
+
+TEST(QmlContractTest, DiscordWidgetIsIndependentAndUpdatesSpeakingRingWithoutReplacingAvatar) {
+    mftest::clearUserSettings();
+    Settings settings;
+    settings.setOnboardingCompleted(true);
+    settings.setTaskbarWidgetEnabled(false);
+    settings.setReduceMotion(true);
+    settings.setAppTheme(2);
+    ThemeController widgetTheme(&settings);
+    SourceUrls sourceUrls;
+    QQmlEngine engine;
+    engine.addUrlInterceptor(&sourceUrls);
+    engine.addImportPath(QStringLiteral(MEDIAFLYOUTS_QML_IMPORT_DIR));
+    QSignalSpy warnings(&engine, &QQmlEngine::warnings);
+    QQmlComponent platform(&engine);
+    platform.setData(R"(import QtQuick
+        QtObject {
+            property bool discordVoiceChannelEnabled: true
+            property bool taskbarWidgetAdaptiveColors: false
+            property int taskbarWidgetLayout: 0
+            property bool peripheralsWidgetSeparatePages: true
+            property color accent: "#5865F2"
+            property color border: "#333333"
+            signal changed()
+            function widgetPosition(monitor, side, offset, width, height) { return Qt.point(offset, 100) }
+            function geometry(monitor) { return Qt.rect(0, 0, 1920, 1080) }
+            function pinAboveTaskbar(widget) {}
+            function debug(text) {}
+            function isLocked() { return false }
+            function isFullscreen(monitor) { return false }
+            function widgetFits(monitor) { return true }
+        })", QUrl());
+    std::unique_ptr<QObject> mock(platform.create());
+    ASSERT_TRUE(mock) << platform.errorString().toStdString();
+    for(const char* name : {"pro", "taskbar", "log", "fullscreen", "monitors", "taskbarBackdrop"})
+        engine.rootContext()->setContextProperty(QString::fromLatin1(name), mock.get());
+    engine.rootContext()->setContextProperty(QStringLiteral("theme"), &widgetTheme);
+    engine.rootContext()->setContextProperty(QStringLiteral("settings"), &settings);
+    DiscordParticipantModel participants;
+    QVector<mf::DiscordVoiceParticipant> members{{"1", "Member", "", false, false, false}};
+    participants.setParticipants(members);
+    QQmlComponent voiceComponent(&engine);
+    voiceComponent.setData(R"(import QtQuick
+        QtObject {
+            property bool channelActive: true
+            property string channelName: "General"
+            property string guildName: "Server"
+            property var participants
+            property bool connected: true
+            property bool connectionBusy: false
+            property bool voiceControlsAuthorized: false
+            property bool canControlVoice: false
+            property bool voiceSettingsKnown: true
+            property bool selfMuted: false
+            property bool selfDeafened: false
+            property string currentUserId: "self"
+            property int leaveRequests: 0
+            property string muteTarget: ""
+            property bool requestedMute: false
+            signal controlErrorOccurred(string message)
+            function authorizeVoiceControls() { voiceControlsAuthorized = true; canControlVoice = true }
+            function reconnect() { connected = true }
+            function setSelfMuted(muted) { selfMuted = muted }
+            function setSelfDeafened(deafened) { selfDeafened = deafened }
+            function setParticipantMuted(userId, muted) { muteTarget = userId; requestedMute = muted }
+            function leaveVoiceChannel() { leaveRequests++ }
+        })", QUrl());
+    std::unique_ptr<QObject> voice(voiceComponent.create());
+    ASSERT_TRUE(voice) << voiceComponent.errorString().toStdString();
+    voice->setProperty("participants", QVariant::fromValue<QObject*>(&participants));
+    engine.rootContext()->setContextProperty(QStringLiteral("discordVoice"), voice.get());
+    QQmlComponent component(&engine, QUrl::fromLocalFile(QStringLiteral(MEDIAFLYOUTS_SOURCE_DIR "/Views/DiscordWidget.qml")),
+                            QQmlComponent::PreferSynchronous);
+    std::unique_ptr<QObject> widget(component.create());
+    ASSERT_TRUE(widget) << component.errorString().toStdString();
+    EXPECT_TRUE(widget->property("visible").toBool());
+    EXPECT_FALSE(settings.taskbarWidgetEnabled());
+    auto* window = qobject_cast<QQuickWindow*>(widget.get());
+    ASSERT_TRUE(window);
+    auto* avatar = findVisualItem(window->contentItem(), QStringLiteral("discordParticipant-1"));
+    ASSERT_TRUE(avatar);
+    QObject* ring = avatar->findChild<QObject*>(QStringLiteral("speakingRing"));
+    ASSERT_TRUE(ring);
+    members[0].speaking = true;
+    participants.setParticipants(members);
+    EXPECT_EQ(findVisualItem(window->contentItem(), QStringLiteral("discordParticipant-1")), avatar);
+    EXPECT_EQ(QQmlProperty(ring, QStringLiteral("border.color")).read().value<QColor>(), QColor("#43B581"));
+    EXPECT_EQ(QQmlProperty(ring, QStringLiteral("border.width")).read().toInt(), 2);
+    members[0].speaking = false;
+    participants.setParticipants(members);
+    EXPECT_EQ(QQmlProperty(ring, QStringLiteral("border.width")).read().toInt(), 1);
+    participants.upsertParticipant({"2", "New member", "", false, false, false});
+    EXPECT_EQ(findVisualItem(window->contentItem(), QStringLiteral("discordParticipant-1")), avatar);
+    EXPECT_NE(findVisualItem(window->contentItem(), QStringLiteral("discordParticipant-2")), nullptr);
+    participants.removeParticipant("2");
+    EXPECT_EQ(findVisualItem(window->contentItem(), QStringLiteral("discordParticipant-1")), avatar);
+    auto* menu = widget->findChild<QObject*>(QStringLiteral("discordControlsMenu"));
+    auto* selfMute = widget->findChild<QObject*>(QStringLiteral("selfMuteControl"));
+    auto* selfDeafen = widget->findChild<QObject*>(QStringLiteral("selfDeafenControl"));
+    auto* localMute = widget->findChild<QObject*>(QStringLiteral("participantMuteControl"));
+    auto* leave = widget->findChild<QObject*>(QStringLiteral("leaveVoiceControl"));
+    auto* authorize = widget->findChild<QObject*>(QStringLiteral("authorizeVoiceControls"));
+    ASSERT_TRUE(menu);
+    ASSERT_TRUE(selfMute);
+    ASSERT_TRUE(selfDeafen);
+    ASSERT_TRUE(localMute);
+    ASSERT_TRUE(leave);
+    ASSERT_TRUE(authorize);
+    EXPECT_FALSE(selfMute->property("enabled").toBool());
+    EXPECT_FALSE(selfDeafen->property("enabled").toBool());
+    EXPECT_FALSE(leave->property("enabled").toBool());
+    ASSERT_TRUE(QMetaObject::invokeMethod(widget.get(), "openControls",
+                                         Q_ARG(QVariant, QVariant::fromValue<QObject*>(avatar))));
+    auto* menuContent = menu->property("contentItem").value<QQuickItem*>();
+    ASSERT_TRUE(menuContent);
+    ASSERT_TRUE(QTest::qWaitFor([menuContent, window] {
+        return menuContent->window() && menuContent->window() != window && menuContent->window()->isVisible();
+    }));
+    EXPECT_GT(menuContent->window()->height(), window->height());
+    auto* separator = widget->findChild<QObject*>(QStringLiteral("selfControlsSeparator"));
+    ASSERT_TRUE(separator);
+    const auto expectSelfControls = [&](bool shown) {
+        for(auto* action : {selfMute, selfDeafen, leave, separator}) {
+            EXPECT_EQ(action->property("visible").toBool(), shown);
+            if(shown)
+                EXPECT_GT(action->property("height").toDouble(), 0);
+            else
+                EXPECT_EQ(action->property("height").toDouble(), 0);
+        }
+    };
+    expectSelfControls(false);
+    EXPECT_TRUE(localMute->property("visible").toBool());
+    voice->setProperty("currentUserId", "1");
+    expectSelfControls(true);
+    EXPECT_FALSE(localMute->property("visible").toBool());
+    voice->setProperty("currentUserId", "");
+    expectSelfControls(false);
+    EXPECT_FALSE(localMute->property("visible").toBool());
+    voice->setProperty("currentUserId", "self");
+    menu->setProperty("targetParticipant", QVariant::fromValue<QObject*>(nullptr));
+    expectSelfControls(true);
+    EXPECT_FALSE(localMute->property("visible").toBool());
+    const auto luminance = [](const QColor& color) {
+        const auto linear = [](double c) { return c <= 0.04045 ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4); };
+        return 0.2126 * linear(color.redF()) + 0.7152 * linear(color.greenF()) + 0.0722 * linear(color.blueF());
+    };
+    const auto verifyContrast = [&] {
+        QObject* background = widget->findChild<QObject*>(QStringLiteral("voiceMenuBackground"));
+        ASSERT_TRUE(background);
+        const double back = luminance(background->property("color").value<QColor>());
+        for(auto* action : {selfMute, selfDeafen, leave, authorize}) {
+            QObject* label = action->findChild<QObject*>(QStringLiteral("menuActionLabel"));
+            ASSERT_TRUE(label);
+            const double foreground = luminance(label->property("color").value<QColor>());
+            EXPECT_GE((qMax(back, foreground) + 0.05) / (qMin(back, foreground) + 0.05), 4.5);
+            EXPECT_EQ(label->property("opacity").toDouble(), 1.0);
+        }
+    };
+    verifyContrast();
+    settings.setAppTheme(1);
+    verifyContrast();
+    QMetaObject::invokeMethod(menu, "close");
+    voice->setProperty("connected", false);
+    voice->setProperty("connectionBusy", true);
+    EXPECT_FALSE(authorize->property("enabled").toBool());
+    voice->setProperty("connectionBusy", false);
+    EXPECT_TRUE(authorize->property("enabled").toBool());
+    EXPECT_EQ(authorize->property("text").toString(), QStringLiteral("Reconnect"));
+    QMetaObject::invokeMethod(authorize, "triggered");
+    EXPECT_TRUE(voice->property("connected").toBool());
+    QMetaObject::invokeMethod(authorize, "triggered");
+    EXPECT_TRUE(selfMute->property("enabled").toBool());
+    EXPECT_TRUE(selfDeafen->property("enabled").toBool());
+    QMetaObject::invokeMethod(selfDeafen, "triggered");
+    EXPECT_TRUE(voice->property("selfDeafened").toBool());
+    EXPECT_EQ(selfDeafen->property("text").toString(), QStringLiteral("Undeafen myself"));
+    QMetaObject::invokeMethod(selfDeafen, "triggered");
+    EXPECT_FALSE(voice->property("selfDeafened").toBool());
+    verifyContrast();
+    settings.setAppTheme(2);
+    verifyContrast();
+    QMetaObject::invokeMethod(selfMute, "triggered");
+    EXPECT_TRUE(voice->property("selfMuted").toBool());
+    EXPECT_EQ(selfMute->property("text").toString(), QStringLiteral("Unmute microphone"));
+    menu->setProperty("targetParticipant", QVariant::fromValue<QObject*>(avatar));
+    EXPECT_FALSE(selfMute->property("enabled").toBool());
+    EXPECT_FALSE(selfDeafen->property("enabled").toBool());
+    EXPECT_FALSE(leave->property("enabled").toBool());
+    EXPECT_EQ(localMute->property("text").toString(), QStringLiteral("Mute for me"));
+    QMetaObject::invokeMethod(localMute, "triggered");
+    EXPECT_EQ(voice->property("muteTarget").toString(), QStringLiteral("1"));
+    EXPECT_TRUE(voice->property("requestedMute").toBool());
+    participants.setLocallyMuted("1", true);
+    EXPECT_EQ(localMute->property("text").toString(), QStringLiteral("Unmute for me"));
+    menu->setProperty("targetParticipant", QVariant::fromValue<QObject*>(nullptr));
+    QMetaObject::invokeMethod(leave, "triggered");
+    EXPECT_EQ(voice->property("leaveRequests").toInt(), 1);
+    QQmlPropertyMap media;
+    media.insert("visible", true);
+    media.insert("width", 180);
+    media.insert("eligible", true);
+    media.insert("naturalWidth", 180);
+    media.insert("naturalHeight", 40);
+    QQmlPropertyMap peripheral;
+    peripheral.insert("visible", true);
+    peripheral.insert("width", 60);
+    peripheral.insert("eligible", true);
+    peripheral.insert("widestSectionWidth", 60);
+    peripheral.insert("naturalHeight", 32);
+    peripheral.insert("deviceSections", QVariantList{QVariantMap{{"label", "Bluetooth"}}});
+    widget->setProperty("mediaWidget", QVariant::fromValue<QObject*>(&media));
+    widget->setProperty("peripheralsWidget", QVariant::fromValue<QObject*>(&peripheral));
+    EXPECT_EQ(widget->property("precedingWidth").toInt(), 256);
+    QQmlComponent stackComponent(&engine,
+        QUrl::fromLocalFile(QStringLiteral(MEDIAFLYOUTS_SOURCE_DIR "/Views/WidgetStack.qml")));
+    std::unique_ptr<QObject> stack(stackComponent.create());
+    ASSERT_TRUE(stack) << stackComponent.errorString().toStdString();
+    stack->setProperty("mediaWidget", QVariant::fromValue<QObject*>(&media));
+    stack->setProperty("peripheralsWidget", QVariant::fromValue<QObject*>(&peripheral));
+    stack->setProperty("discordWidget", QVariant::fromValue<QObject*>(widget.get()));
+    widget->setProperty("stack", QVariant::fromValue<QObject*>(stack.get()));
+    mock->setProperty("taskbarWidgetLayout", 1);
+    EXPECT_EQ(stack->property("pages").value<QJSValue>().toVariant().toStringList(),
+              (QStringList{"media", "discord", "Bluetooth"}));
+    EXPECT_EQ(stack->property("current").toString(), QStringLiteral("media"));
+    EXPECT_EQ(widget->property("precedingWidth").toInt(), 0);
+    ASSERT_TRUE(QTest::qWaitFor([&widget] { return !widget->property("visible").toBool(); }));
+    ASSERT_TRUE(QMetaObject::invokeMethod(stack.get(), "cycle", Q_ARG(QVariant, 1)));
+    EXPECT_EQ(stack->property("current").toString(), QStringLiteral("discord"));
+    EXPECT_TRUE(stack->property("activeSection").toString().isEmpty());
+    ASSERT_TRUE(QTest::qWaitFor([&widget] { return widget->property("visible").toBool(); }));
+    EXPECT_EQ(widget->property("height").toInt(), 40);
+    EXPECT_EQ(widget->property("x").toInt(), settings.taskbarWidgetOffset());
+    for(int i = 2; i <= 9; ++i)
+        participants.upsertParticipant({QString::number(i), QStringLiteral("Member %1").arg(i), ""});
+    EXPECT_GT(widget->property("naturalWidth").toInt(), media.value("naturalWidth").toInt());
+    EXPECT_EQ(stack->property("frameWidth").toInt(), widget->property("naturalWidth").toInt());
+    EXPECT_EQ(widget->property("width").toInt(), stack->property("frameWidth").toInt());
+    auto* viewport = findVisualItem(window->contentItem(), QStringLiteral("discordAvatarViewport"));
+    ASSERT_TRUE(viewport);
+    ASSERT_TRUE(QTest::qWaitFor([&stack] { return !stack->property("cooldown").toBool(); }));
+    const auto wheelOverAvatars = [window](const QPoint& delta) {
+        const QPoint point(150, window->height() / 2);
+        QTest::mouseMove(window, point);
+        QWheelEvent event(point, window->mapToGlobal(point), {}, delta,
+                          Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        QCoreApplication::sendEvent(window, &event);
+    };
+    wheelOverAvatars(QPoint(-120, 0));
+    EXPECT_EQ(stack->property("current").toString(), QStringLiteral("discord"));
+    ASSERT_TRUE(QTest::qWaitFor([viewport] { return viewport->property("contentX").toDouble() > 0; }));
+    wheelOverAvatars(QPoint(0, -120));
+    EXPECT_EQ(stack->property("current").toString(), QStringLiteral("Bluetooth"));
+    EXPECT_EQ(stack->property("activeSection").toString(), QStringLiteral("Bluetooth"));
+    ASSERT_TRUE(QTest::qWaitFor([&widget] { return !widget->property("visible").toBool(); }));
+    media.insert("eligible", false);
+    peripheral.insert("eligible", false);
+    EXPECT_EQ(stack->property("current").toString(), QStringLiteral("discord"));
+    ASSERT_TRUE(QTest::qWaitFor([&widget] { return widget->property("visible").toBool(); }));
+    voice->setProperty("channelActive", false);
+    EXPECT_TRUE(stack->property("current").toString().isEmpty());
+    EXPECT_FALSE(widget->property("visible").toBool());
+    voice->setProperty("channelActive", true);
+    ASSERT_TRUE(QTest::qWaitFor([&widget] { return widget->property("visible").toBool(); }));
+    mock->setProperty("taskbarWidgetLayout", 0);
+    EXPECT_EQ(widget->property("precedingWidth").toInt(), 256);
+    EXPECT_EQ(widget->property("width").toInt(), widget->property("naturalWidth").toInt());
+    EXPECT_TRUE(widget->property("visible").toBool());
+    mock->setProperty("discordVoiceChannelEnabled", false);
+    EXPECT_FALSE(widget->property("visible").toBool());
+    mock->setProperty("discordVoiceChannelEnabled", true);
+    settings.setFocusMode(true);
+    EXPECT_FALSE(widget->property("visible").toBool());
+    settings.setFocusMode(false);
+    voice->setProperty("channelActive", false);
+    EXPECT_FALSE(widget->property("visible").toBool());
+    widget->setProperty("stack", QVariant::fromValue<QObject*>(nullptr));
+    for(const auto& record : warnings) {
+        for(const auto& error : record[0].value<QList<QQmlError>>())
+            ADD_FAILURE() << error.toString().toStdString();
+    }
 }
 
 TEST(QmlContractTest, MediaEventsSwitchOneFlyoutAndRespectTriggerSettings) {
@@ -385,6 +710,7 @@ TEST(QmlContractTest, EverySettingsCardKeepsItsMasterSettingAndGuardsInTheHeader
         {"peripheralFlyoutSection", "peripheralFlyoutEnabled", "locked: entitlement.locked.peripheralBattery"},
         {"chargerFlyoutSection", "chargerFlyoutEnabled", "available: capabilities.chargerAvailable"},
         {"mediaWidgetSection", "taskbarWidgetEnabled", ""},
+        {"discordWidgetSection", "discordVoiceChannelEnabled", "locked: entitlement.locked.taskbarWidgetOptions"},
         {"peripheralWidgetSection", "peripheralsWidgetEnabled", "locked: entitlement.locked.peripheralBattery"}
     };
     for(const auto& card : cards) {
@@ -639,17 +965,21 @@ TEST(QmlContractTest, TaskbarWidgetPageKeepsSharedSettingsAboveCollapsibleSectio
     const int page = source.indexOf(QStringLiteral("id: taskbarWidgetPage"));
     const int widgetSide = source.indexOf(QStringLiteral("label: qsTr(\"Widget side\")"), page);
     const int mediaSection = source.indexOf(QStringLiteral("text: qsTr(\"Media Widget\")"), page);
+    const int discordSection = source.indexOf(QStringLiteral("text: qsTr(\"Discord Widget\")"), page);
     const int peripheralSection = source.indexOf(QStringLiteral("text: qsTr(\"Peripheral Widget\")"), page);
     ASSERT_GE(page, 0);
     ASSERT_GE(widgetSide, 0);
     ASSERT_GE(mediaSection, 0);
+    ASSERT_GE(discordSection, 0);
     ASSERT_GE(peripheralSection, 0);
     EXPECT_LT(widgetSide, mediaSection);
+    EXPECT_LT(mediaSection, discordSection);
+    EXPECT_LT(discordSection, peripheralSection);
     EXPECT_LT(mediaSection, peripheralSection);
     const QString section = loadSource("Views/SettingSection.qml");
     const int nextPage = source.indexOf(QStringLiteral("visible: dash.currentIndex === 3"), page);
     ASSERT_GT(nextPage, page);
-    EXPECT_EQ(source.mid(page, nextPage - page).count(QStringLiteral("SettingSection {")), 2);
+    EXPECT_EQ(source.mid(page, nextPage - page).count(QStringLiteral("SettingSection {")), 3);
     expectContains(section, QStringLiteral("default property alias contentData: body.data"));
     expectContains(section, QStringLiteral("visible: section.expanded"));
     EXPECT_EQ(source.count(QStringLiteral("visible: taskbarWidgetPage.verticalTaskbar")), 1);
@@ -1135,10 +1465,11 @@ TEST(QmlContractTest, TaskbarWidgetOffersPauseAllWithOptionalPlayAll) {
     EXPECT_EQ(widget.count(QStringLiteral("nowPlaying.pauseAll()")), 1);
     expectContains(widget, QStringLiteral("id: pauseAllButton"));
     expectContains(widget, QStringLiteral("anchors.right: parent.right"));
-    expectContains(widget, QStringLiteral("anchors.rightMargin: 3 + (root.pauseAllVisible ? root.pauseAllSlot : 0)"));
+    expectContains(widget, QStringLiteral("anchors.rightMargin: 3 + (root.pauseAllVisible && nowPlaying.hasMedia ? root.pauseAllSlot : 0)"));
     expectContains(widget, QStringLiteral("(root.compact ? 184 : (root.large ? 260 : 220))"));
-    expectContains(widget, QStringLiteral("+ (root.pauseAllVisible ? root.pauseAllSlot : 0)"));
+    expectContains(widget, QStringLiteral("+ (root.pauseAllVisible && nowPlaying.hasMedia ? root.pauseAllSlot : 0)"));
     expectContains(widget, QStringLiteral("pauseAllButtonShown: root.pauseAllVisible"));
+    expectContains(widget, QStringLiteral("&& nowPlaying.hasMedia && (pro.taskbarWidgetPlayAllEnabled || !nowPlaying.canResumeAll)"));
     expectContains(widget, QStringLiteral("&& (pro.taskbarWidgetPlayAllEnabled || !nowPlaying.canResumeAll)"));
     expectContains(widget, QStringLiteral("opacity: root.pauseAllButtonShown ? 1 : 0"));
     expectContains(widget, QStringLiteral("enabled: root.pauseAllButtonShown"));
@@ -1151,18 +1482,22 @@ TEST(QmlContractTest, TaskbarWidgetOffersPauseAllWithOptionalPlayAll) {
     expectContains(dashboard, QStringLiteral("settings.taskbarWidgetPlayAllEnabled = value"));
 }
 
-TEST(QmlContractTest, WidgetStackPagesMediaAndPeripheralSections) {
+TEST(QmlContractTest, WidgetStackPagesMediaDiscordAndPeripheralSections) {
     const QString stack = loadSource("Views/WidgetStack.qml");
     expectContains(stack, QStringLiteral("enabled: pro.taskbarWidgetLayout === 1"));
     expectContains(stack, QStringLiteral("list.push(stack.mediaPage)"));
+    expectContains(stack, QStringLiteral("list.push(stack.discordPage)"));
     expectContains(stack, QStringLiteral("list.push(sections[i].label)"));
     expectContains(stack, QStringLiteral("function cycle(step)"));
     EXPECT_LT(stack.indexOf(QStringLiteral("list.push(stack.mediaPage)")),
+              stack.indexOf(QStringLiteral("list.push(stack.discordPage)")));
+    EXPECT_LT(stack.indexOf(QStringLiteral("list.push(stack.discordPage)")),
               stack.indexOf(QStringLiteral("list.push(sections[i].label)")));
 
     const QString app = loadSource("Views/App.qml");
     expectContains(app, QStringLiteral("property WidgetStack widgetStack"));
-    EXPECT_EQ(app.count(QStringLiteral("stack: widgetStack")), 2);
+    EXPECT_EQ(app.count(QStringLiteral("stack: widgetStack")), 3);
+    expectContains(app, QStringLiteral("discordWidget: app.discordWidget"));
 
     const QString media = loadSource("Views/TaskbarWidget.qml");
     expectContains(media, QStringLiteral("visible: root.eligible && root.pageShown"));
@@ -1170,7 +1505,7 @@ TEST(QmlContractTest, WidgetStackPagesMediaAndPeripheralSections) {
 
     const QString peripherals = loadSource("Views/PeripheralsWidget.qml");
     expectContains(peripherals, QStringLiteral("visible: root.eligible && root.pageShown"));
-    expectContains(peripherals, QStringLiteral("pageActive: !root.stacked || root.activeSection !== \"\""));
+    expectContains(peripherals, QStringLiteral("pageActive: !root.stacked || root.stack.showsPeripherals"));
     expectContains(peripherals, QStringLiteral("return deviceSections.filter(function(section) { return section.label === root.displayedSection })"));
     expectContains(peripherals, QStringLiteral("model: root.shownSections"));
     expectContains(peripherals, QStringLiteral("root.stack.cycle(event.angleDelta.y > 0 ? -1 : 1)"));
@@ -1179,15 +1514,129 @@ TEST(QmlContractTest, WidgetStackPagesMediaAndPeripheralSections) {
     const QString dashboard = loadSource("Views/Dashboard.qml");
     expectContains(dashboard, QStringLiteral("model: [qsTr(\"Side by side\"), qsTr(\"Stack\")]"));
     expectContains(dashboard, QStringLiteral("onActivated: settings.taskbarWidgetLayout = index"));
+    expectContains(dashboard, QStringLiteral("model: [qsTr(\"One row\"), qsTr(\"Separate pages\")]"));
+    expectContains(dashboard, QStringLiteral("onActivated: settings.peripheralsWidgetSeparatePages = index === 1"));
+    expectContains(stack, QStringLiteral("pro.peripheralsWidgetSeparatePages"));
+}
+
+TEST(QmlContractTest, PeripheralStackCanGroupConnectionTypesWithoutClippingOrChangingSideBySide) {
+    mftest::clearUserSettings();
+    Settings settings;
+    settings.setOnboardingCompleted(true);
+    settings.setReduceMotion(true);
+    settings.setPeripheralsWidgetEnabled(true);
+    settings.setPeripheralsWidgetWiredEnabled(true);
+    settings.setTaskbarWidgetLayout(1);
+    settings.setTaskbarWidgetAdaptiveColors(false);
+    ProGate pro(&settings, nullptr);
+    ThemeController theme(&settings);
+    SourceUrls sourceUrls;
+    QQmlEngine engine;
+    engine.addUrlInterceptor(&sourceUrls);
+    engine.addImportPath(QStringLiteral(MEDIAFLYOUTS_QML_IMPORT_DIR));
+    QSignalSpy warnings(&engine, &QQmlEngine::warnings);
+    QQmlComponent platform(&engine);
+    platform.setData(R"(import QtQuick
+        QtObject {
+            property var devices: []
+            signal changed()
+            function widgetPosition(monitor, side, offset, width, height) { return Qt.point(offset, 100) }
+            function geometry(monitor) { return Qt.rect(0, 0, 1920, 1080) }
+            function pinAboveTaskbar(widget) {}
+            function debug(text) {}
+            function isLocked() { return false }
+            function isFullscreen(monitor) { return false }
+            function widgetFits(monitor) { return true }
+        })", QUrl());
+    std::unique_ptr<QObject> mock(platform.create());
+    ASSERT_TRUE(mock) << platform.errorString().toStdString();
+    for(const char* name : {"batteryStatus", "taskbar", "log", "fullscreen", "monitors", "taskbarBackdrop"})
+        engine.rootContext()->setContextProperty(QString::fromLatin1(name), mock.get());
+    engine.rootContext()->setContextProperty(QStringLiteral("settings"), &settings);
+    engine.rootContext()->setContextProperty(QStringLiteral("pro"), &pro);
+    engine.rootContext()->setContextProperty(QStringLiteral("theme"), &theme);
+    const auto device = [](const QString& name, const QString& kind) {
+        return QVariantMap{{"name", name}, {"connectionKind", kind}, {"percent", 80},
+                           {"charging", false}, {"category", "mouse"}, {"components", QVariantList{}}};
+    };
+    mock->setProperty("devices", QVariantList{device("Mouse", "wireless"), device("Keyboard", "wireless"),
+                                             device("Headset", "bluetooth"), device("Controller", "usb")});
+    QQmlComponent widgetComponent(&engine,
+        QUrl::fromLocalFile(QStringLiteral(MEDIAFLYOUTS_SOURCE_DIR "/Views/PeripheralsWidget.qml")));
+    std::unique_ptr<QObject> widget(widgetComponent.create());
+    ASSERT_TRUE(widget) << widgetComponent.errorString().toStdString();
+    QQmlComponent stackComponent(&engine,
+        QUrl::fromLocalFile(QStringLiteral(MEDIAFLYOUTS_SOURCE_DIR "/Views/WidgetStack.qml")));
+    std::unique_ptr<QObject> stack(stackComponent.create());
+    ASSERT_TRUE(stack) << stackComponent.errorString().toStdString();
+    QQmlPropertyMap media;
+    media.insert("eligible", true);
+    media.insert("naturalWidth", 180);
+    media.insert("naturalHeight", 40);
+    QQmlPropertyMap discord;
+    discord.insert("eligible", true);
+    discord.insert("naturalWidth", 150);
+    discord.insert("naturalHeight", 38);
+    stack->setProperty("mediaWidget", QVariant::fromValue<QObject*>(&media));
+    stack->setProperty("discordWidget", QVariant::fromValue<QObject*>(&discord));
+    stack->setProperty("peripheralsWidget", QVariant::fromValue<QObject*>(widget.get()));
+    widget->setProperty("stack", QVariant::fromValue<QObject*>(stack.get()));
+    const auto pages = [&stack] { return stack->property("pages").value<QJSValue>().toVariant().toStringList(); };
+    const auto shownSections = [&widget] {
+        return widget->property("shownSections").value<QJSValue>().toVariant().toList();
+    };
+    EXPECT_EQ(pages(), (QStringList{"media", "discord", "peripherals"}));
+    stack->setProperty("wanted", "peripherals");
+    ASSERT_TRUE(QTest::qWaitFor([&] { return widget->property("visible").toBool() && shownSections().size() == 3; }));
+    EXPECT_EQ(widget->property("width").toInt(), widget->property("allSectionsWidth").toInt());
+    settings.setPeripheralsWidgetSeparatePages(true);
+    EXPECT_EQ(pages(), (QStringList{"media", "discord", "2.4 GHz", "Bluetooth", "Wired"}));
+    stack->setProperty("wanted", "Bluetooth");
+    ASSERT_TRUE(QTest::qWaitFor([&] { return widget->property("visible").toBool() && shownSections().size() == 1; }));
+    EXPECT_EQ(widget->property("displayedSection").toString(), QStringLiteral("Bluetooth"));
+    EXPECT_EQ(widget->property("width").toInt(), 180);
+
+    settings.setPeripheralsWidgetSeparatePages(false);
+    EXPECT_EQ(pages(), (QStringList{"media", "discord", "peripherals"}));
+    EXPECT_EQ(stack->property("current").toString(), QStringLiteral("peripherals"));
+    ASSERT_TRUE(QTest::qWaitFor([&] { return shownSections().size() == 3; }));
+    EXPECT_TRUE(widget->property("visible").toBool());
+    EXPECT_TRUE(widget->property("displayedSection").toString().isEmpty());
+    EXPECT_GT(widget->property("allSectionsWidth").toInt(), 180);
+    EXPECT_EQ(widget->property("width").toInt(), widget->property("allSectionsWidth").toInt());
+    EXPECT_EQ(widget->property("width").toInt(), widget->property("naturalWidth").toInt());
+
+    settings.setPeripheralsWidgetSeparatePages(true);
+    EXPECT_EQ(stack->property("current").toString(), QStringLiteral("2.4 GHz"));
+    ASSERT_TRUE(QTest::qWaitFor([&] { return shownSections().size() == 1; }));
+    EXPECT_EQ(shownSections()[0].toMap()["devices"].toList().size(), 2);
+    EXPECT_EQ(widget->property("width").toInt(), 180);
+    settings.setTaskbarWidgetLayout(0);
+    ASSERT_TRUE(QTest::qWaitFor([&] { return shownSections().size() == 3; }));
+    const int sideWidth = widget->property("width").toInt();
+    settings.setPeripheralsWidgetSeparatePages(false);
+    EXPECT_EQ(widget->property("width").toInt(), sideWidth);
+    EXPECT_EQ(shownSections().size(), 3);
+    settings.setTaskbarWidgetLayout(1);
+    stack->setProperty("wanted", "peripherals");
+    mock->setProperty("devices", QVariantList{});
+    EXPECT_EQ(pages(), (QStringList{"media", "discord"}));
+    EXPECT_FALSE(widget->property("visible").toBool());
+    widget->setProperty("stack", QVariant::fromValue<QObject*>(nullptr));
+    for(const auto& record : warnings) {
+        for(const auto& error : record[0].value<QList<QQmlError>>())
+            ADD_FAILURE() << error.toString().toStdString();
+    }
 }
 
 TEST(QmlContractTest, WidgetStackUsesOneFrameSizedToTheLargestWidget) {
     const QString stack = loadSource("Views/WidgetStack.qml");
     expectContains(stack, QStringLiteral("frameWidth: Math.max(mediaWidget ? mediaWidget.naturalWidth : 0,"));
-    expectContains(stack, QStringLiteral("peripheralsWidget ? peripheralsWidget.widestSectionWidth : 0)"));
+    expectContains(stack, QStringLiteral("? peripheralsWidget.widestSectionWidth : peripheralsWidget.allSectionsWidth) : 0,"));
+    expectContains(stack, QStringLiteral("discordWidget && discordWidget.eligible ? discordWidget.naturalWidth : 0)"));
     expectContains(stack, QStringLiteral("frameHeight: Math.max(mediaWidget ? mediaWidget.naturalHeight : 0,"));
 
-    for(const char* path : {"Views/TaskbarWidget.qml", "Views/PeripheralsWidget.qml"}) {
+    for(const char* path : {"Views/TaskbarWidget.qml", "Views/PeripheralsWidget.qml", "Views/DiscordWidget.qml"}) {
         const QString source = loadSource(path);
         expectContains(source, QStringLiteral("width: root.stacked ? root.stack.frameWidth : root.naturalWidth"));
         expectContains(source, QStringLiteral("height: root.stacked ? root.stack.frameHeight : root.naturalHeight"));
@@ -1197,7 +1646,7 @@ TEST(QmlContractTest, WidgetStackUsesOneFrameSizedToTheLargestWidget) {
 
     const QString media = loadSource("Views/TaskbarWidget.qml");
     expectContains(media, QStringLiteral("(root.compact ? 184 : (root.large ? 260 : 220))"));
-    expectContains(media, QStringLiteral("+ (root.pauseAllVisible ? root.pauseAllSlot : 0)"));
+    expectContains(media, QStringLiteral("+ (root.pauseAllVisible && nowPlaying.hasMedia ? root.pauseAllSlot : 0)"));
     const QString peripherals = loadSource("Views/PeripheralsWidget.qml");
     expectContains(peripherals, QStringLiteral("function sectionWidth(section)"));
     expectContains(peripherals, QStringLiteral("widest = Math.max(widest, sectionWidth(deviceSections[i]))"));
@@ -1528,6 +1977,7 @@ TEST(QmlContractTest, GatedBehaviourBindsToTheProGateNotToSettings) {
     expectContains(widget, QStringLiteral("pro.taskbarWidgetPlayAllEnabled"));
     expectContains(widget, QStringLiteral("pro.taskbarWidgetShowPauseOverlay"));
     expectContains(widget, QStringLiteral("pro.taskbarWidgetScrollingEnabled"));
+    expectContains(loadSource("Views/DiscordWidget.qml"), QStringLiteral("pro.discordVoiceChannelEnabled"));
     expectNotContains(widget, QStringLiteral("settings.taskbarVisualizerEnabled"));
     expectNotContains(widget, QStringLiteral("settings.taskbarWidgetControlsEnabled"));
     expectNotContains(widget, QStringLiteral("settings.taskbarWidgetPauseAllEnabled"));

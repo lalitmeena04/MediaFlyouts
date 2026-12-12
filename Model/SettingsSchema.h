@@ -30,6 +30,7 @@
     X(focusMode, setFocusMode, false) \
     X(reduceMotion, setReduceMotion, systemPrefersReducedMotion()) \
     X(taskbarWidgetEnabled, setTaskbarWidgetEnabled, true) \
+    X(discordVoiceChannelEnabled, setDiscordVoiceChannelEnabled, false) \
     X(taskbarWidgetControlsEnabled, setTaskbarWidgetControlsEnabled, true) \
     X(flyoutMonitorOverrideEnabled, setFlyoutMonitorOverrideEnabled, false) \
     X(taskbarWidgetShowPauseOverlay, setTaskbarWidgetShowPauseOverlay, true) \
@@ -41,6 +42,7 @@
     X(taskbarVisualizerCentered, setTaskbarVisualizerCentered, true) \
     X(peripheralsWidgetEnabled, setPeripheralsWidgetEnabled, false) \
     X(peripheralsWidgetWiredEnabled, setPeripheralsWidgetWiredEnabled, false) \
+    X(peripheralsWidgetSeparatePages, setPeripheralsWidgetSeparatePages, false) \
     X(batteryRingUseAccent, setBatteryRingUseAccent, false) \
     X(peripheralFlyoutEnabled, setPeripheralFlyoutEnabled, false) \
     X(peripheralFlyoutOnConnect, setPeripheralFlyoutOnConnect, true) \

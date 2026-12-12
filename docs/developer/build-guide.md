@@ -89,6 +89,58 @@ gated UI without a Store. Debug builds also honour
 (the app then reads `<folder>\MediaFlyouts\MediaFlyouts.ini`); the Store
 screenshot script uses it.
 
+### Discord voice-channel widget
+
+The optional voice-channel widget connects to Discord desktop over its local
+RPC pipe. Builds leave the feature unavailable unless a Discord application
+client ID is configured. Enable **Public Client** on the application's OAuth2
+page and register an OAuth redirect URI. This allows PKCE authorization without
+an embedded client secret. Set both CMake cache variables before building:
+
+| Variable | Meaning |
+|---|---|
+| `MEDIAFLYOUTS_DISCORD_CLIENT_ID` | Discord application client ID |
+| `MEDIAFLYOUTS_DISCORD_REDIRECT_URI` | OAuth redirect URI registered with the application (defaults to `http://127.0.0.1`) |
+
+```powershell
+.\mediaflyouts.ps1 build -Config release -Define @(
+    "MEDIAFLYOUTS_DISCORD_CLIENT_ID=<client-id>",
+    "MEDIAFLYOUTS_DISCORD_REDIRECT_URI=http://127.0.0.1"
+)
+```
+
+Discord may restrict RPC authorization to approved applications and their
+testers. Users also need Discord desktop open and must authorize the `rpc` and
+`rpc.voice.read` scopes. The app checks the scopes returned by `AUTHENTICATE` and
+requests consent again when an existing authorization lacks voice-event access.
+It does not request `voice`, `identify`, `guilds`, `guilds.members.read`, or DM
+access: participant information comes from the selected channel's local RPC
+response, and the widget does not join calls or capture audio.
+**Enable voice controls** explicitly requests the optional `rpc.voice.write`
+scope. Without that grant, viewing still works. Controls use `SET_VOICE_SETTINGS`
+for self-mute and self-deafen, `SET_USER_VOICE_SETTINGS` for local participant mute, and
+`SELECT_VOICE_CHANNEL` with a null channel ID to leave. No control is sent as
+part of authorization. Replies and events confirm state; timed-out writes are
+not automatically retried. Participant local mute is distinct from their
+self/server mute. Server-role moderation would need a separate server-installed
+bot/backend with permission enforcement (`MUTE_MEMBERS` and `DEAFEN_MEMBERS`);
+it is not exposed by these RPC commands.
+Permission upgrades open a fresh IPC session before `AUTHORIZE`. If an upgrade
+is rejected, another fresh session authenticates the saved read-only token.
+Authentication failures expose a **Reconnect** action instead of a channel-data
+error.
+The Discord Widget card is gated by the existing Pro taskbar-widget
+options entitlement. The app stores OAuth tokens in Windows Credential Manager
+and reads voice-channel participants over local RPC. A separate taskbar window
+shows their avatars and speaking rings, independently of the media widget.
+In Stack layout it participates in `WidgetStack`, sharing the same frame and
+page transitions as media and peripheral pages.
+Channel-scoped voice-state and speaking subscriptions are replaced when the
+selected channel changes. Avatars load from Discord's CDN; no audio is captured.
+The participant model owns the live member list. Join/leave events insert or
+remove individual rows; speaking events update only the affected row and role.
+See the [privacy policy](../PRIVACY.md).
+
 ### Browser integration extension
 
 The build stages a native messaging host and unpacked extension packages under

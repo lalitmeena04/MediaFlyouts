@@ -4,6 +4,14 @@
 #include <QVariantMap>
 #include <QCoreApplication>
 #include <QSignalSpy>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QLocalServer>
+#include <QLocalSocket>
+#include <QTest>
+#include <QUuid>
+#include <QSet>
+#include <QPersistentModelIndex>
 
 #include <windows.h>
 
@@ -12,6 +20,7 @@
 #include "AudioCapture.h"
 #include "BatteryProviders/WiredPeripheralProvider.h"
 #include "BluetoothConnectionWatcher.h"
+#include "DiscordVoiceController.h"
 #include "HidChangeWatcher.h"
 #include "MonitorMapper.h"
 #include "PowerStatusController.h"
@@ -63,6 +72,438 @@ TEST(Win32ControllersTest, AudioCaptureStartsSilentAndInactive) {
         EXPECT_DOUBLE_EQ(band.toDouble(), 0.0);
 }
 
+TEST(Win32ControllersTest, DiscordVoiceControllerStartsDisconnected) {
+    DiscordVoiceController controller;
+    EXPECT_FALSE(controller.connected());
+    EXPECT_FALSE(controller.channelActive());
+    EXPECT_TRUE(controller.channelName().isEmpty());
+    EXPECT_TRUE(controller.guildName().isEmpty());
+}
+
+TEST(DiscordParticipantModelTest, SortsSnapshotsByDisplayNameIgnoringCaseWithStableTies) {
+    DiscordParticipantModel model;
+    model.setParticipants({{"3", "zoe", ""}, {"2", "alice", ""}, {"4", "Bob", ""}, {"1", "ALICE", ""}});
+    const auto ids = [&model] {
+        QStringList result;
+        for(int row = 0; row < model.rowCount(); ++row)
+            result.append(model.data(model.index(row), DiscordParticipantModel::UserIdRole).toString());
+        return result;
+    };
+    EXPECT_EQ(ids(), (QStringList{"1", "2", "4", "3"}));
+    QSignalSpy reset(&model, &QAbstractItemModel::modelReset);
+    model.setParticipants({{"4", "Bob", ""}, {"1", "ALICE", ""}, {"3", "zoe", ""}, {"2", "alice", ""}});
+    EXPECT_EQ(ids(), (QStringList{"1", "2", "4", "3"}));
+    EXPECT_EQ(reset.count(), 0);
+    model.setParticipants({{"1", "carol", ""}, {"2", "dana", ""}, {"4", "Eve", ""}, {"3", "fred", ""}});
+    EXPECT_EQ(ids(), (QStringList{"1", "2", "4", "3"}));
+    EXPECT_EQ(model.data(model.index(3), DiscordParticipantModel::NameRole).toString(), QStringLiteral("fred"));
+    EXPECT_EQ(reset.count(), 0);
+}
+
+TEST(DiscordParticipantModelTest, InsertsAndMovesRenamedMembersWithoutResettingActivity) {
+    DiscordParticipantModel model;
+    model.setParticipants({{"2", "Bob", ""}, {"4", "Dave", ""}});
+    model.setSpeaking("4", true);
+    QPersistentModelIndex tracked(model.index(1));
+    QSignalSpy reset(&model, &QAbstractItemModel::modelReset);
+    QSignalSpy moves(&model, &QAbstractItemModel::rowsMoved);
+    model.upsertParticipant({"1", "aaron", ""});
+    EXPECT_EQ(tracked.row(), 2);
+    EXPECT_EQ(model.data(model.index(0), DiscordParticipantModel::UserIdRole).toString(), QStringLiteral("1"));
+    model.upsertParticipant({"4", "Bea", ""});
+    EXPECT_EQ(tracked.row(), 1);
+    EXPECT_EQ(tracked.data(DiscordParticipantModel::NameRole).toString(), QStringLiteral("Bea"));
+    EXPECT_TRUE(tracked.data(DiscordParticipantModel::SpeakingRole).toBool());
+    model.upsertParticipant({"4", "Zoe", ""});
+    EXPECT_EQ(tracked.row(), 2);
+    EXPECT_EQ(moves.count(), 2);
+    model.setSpeaking("4", false);
+    model.setLocallyMuted("4", true);
+    EXPECT_EQ(moves.count(), 2);
+    EXPECT_EQ(reset.count(), 0);
+    EXPECT_EQ(tracked.data(DiscordParticipantModel::UserIdRole).toString(), QStringLiteral("4"));
+    EXPECT_TRUE(tracked.data(DiscordParticipantModel::LocallyMutedRole).toBool());
+}
+
+class DiscordVoiceControllerTest : public ::testing::Test {
+    protected:
+        DiscordVoiceController controller;
+        QLocalServer server;
+        QLocalSocket* peer = nullptr;
+
+        void SetUp() override {
+            ASSERT_TRUE(server.listen(QStringLiteral("MediaFlyouts.DiscordTest.") + QUuid::createUuid().toString()));
+            controller.m_socket->connectToServer(server.serverName());
+            ASSERT_TRUE(QTest::qWaitFor([this] { return server.hasPendingConnections(); }));
+            peer = server.nextPendingConnection();
+            controller.m_timeoutTimer.stop();
+            controller.m_enabled = true;
+            controller.m_stage = DiscordVoiceController::Stage::Ready;
+            ASSERT_TRUE(QTest::qWaitFor([this] { return peer->bytesAvailable() > 0; }));
+            peer->readAll();
+        }
+        void TearDown() override { controller.setEnabled(false); }
+        void acceptReconnect() {
+            ASSERT_TRUE(QTest::qWaitFor([this] { return server.hasPendingConnections(); }));
+            delete peer;
+            peer = server.nextPendingConnection();
+            ASSERT_TRUE(QTest::qWaitFor([this] { return peer->bytesAvailable() > 0; }));
+            QByteArray frames = peer->readAll();
+            mf::DiscordRpcFrame handshake;
+            ASSERT_EQ(mf::takeDiscordRpcFrame(&frames, &handshake), mf::DiscordRpcReadResult::Ready);
+            EXPECT_EQ(handshake.opcode, 0u);
+            EXPECT_TRUE(frames.isEmpty());
+            controller.handlePayload({{"cmd", "DISPATCH"}, {"evt", "READY"}, {"data", QJsonObject{}}});
+        }
+        QJsonObject member(const QString& id = QStringLiteral("1")) {
+            return {{"user", QJsonObject{{"id", id}, {"username", "Member"}}}};
+        }
+        void selectChannel(const QString& id, const QJsonArray& members) {
+            controller.m_pendingCommands.insert("selected", {"GET_SELECTED_VOICE_CHANNEL", controller.m_channelGeneration});
+            controller.handlePayload({{"nonce", "selected"}, {"data", QJsonObject{{"id", id}, {"name", "General"},
+                                         {"type", 2}, {"voice_states", members}}}});
+        }
+        void dispatch(const QString& event, const QJsonObject& data) {
+            controller.handlePayload({{"cmd", "DISPATCH"}, {"evt", event}, {"data", data}});
+        }
+        QVariant participantData(int row, int role) {
+            return controller.participants()->data(controller.participants()->index(row, 0), role);
+        }
+        void authenticateWithScopes(const QJsonArray& scopes) {
+            controller.m_stage = DiscordVoiceController::Stage::Authenticating;
+            controller.m_pendingCommands.insert("authenticate", {"AUTHENTICATE", controller.m_channelGeneration});
+            controller.handlePayload({{"nonce", "authenticate"}, {"data", QJsonObject{{"scopes", scopes},
+                                      {"user", QJsonObject{{"id", "1"}}}}}});
+        }
+        void enableControls() {
+            authenticateWithScopes(QJsonArray{"rpc", "rpc.voice.read", "rpc.voice.write"});
+            selectChannel("channel", QJsonArray{member(), member("2")});
+            dispatch("VOICE_SETTINGS_UPDATE", {{"mute", false}, {"deaf", false}});
+        }
+        void savedReadAuthorization() {
+            controller.m_tokens = {"test-access-token", "test-refresh-token", 9999999999};
+            authenticateWithScopes(QJsonArray{"rpc", "rpc.voice.read"});
+        }
+        QJsonObject takeRequest(const QString& command) {
+            EXPECT_TRUE(QTest::qWaitFor([this] { return framesWritten(); }));
+            QByteArray frames = peer->readAll();
+            while(!frames.isEmpty()) {
+                mf::DiscordRpcFrame frame;
+                if(mf::takeDiscordRpcFrame(&frames, &frame) != mf::DiscordRpcReadResult::Ready) {
+                    ADD_FAILURE() << "Incomplete request frame";
+                    return {};
+                }
+                const auto payload = QJsonDocument::fromJson(frame.payload).object();
+                if(payload["cmd"].toString() == command)
+                    return payload;
+            }
+            ADD_FAILURE() << "Missing request: " << command.toStdString();
+            return {};
+        }
+        void answerAction(const QJsonValue& data, bool error = false) {
+            controller.handlePayload({{"nonce", controller.m_controlNonce}, {"data", data},
+                                      {"evt", error ? QJsonValue("ERROR") : QJsonValue::Null}});
+        }
+        QString actionNonce() const { return controller.m_controlNonce; }
+        void lateAction(const QString& nonce, const QJsonObject& data) {
+            controller.handlePayload({{"nonce", nonce}, {"data", data}});
+        }
+        void expireAction() { QMetaObject::invokeMethod(&controller.m_controlTimer, "timeout"); }
+        void declineAuthorization(int code = 4001) {
+            controller.m_stage = DiscordVoiceController::Stage::Authorizing;
+            controller.m_pendingCommands.insert("authorize", {"AUTHORIZE", controller.m_channelGeneration});
+            controller.handlePayload({{"nonce", "authorize"}, {"evt", "ERROR"},
+                                      {"data", QJsonObject{{"code", code}}}});
+        }
+        void rejectAuthentication(int code) {
+            controller.m_stage = DiscordVoiceController::Stage::Authenticating;
+            controller.m_pendingCommands.insert("authenticate", {"AUTHENTICATE", controller.m_channelGeneration});
+            controller.handlePayload({{"nonce", "authenticate"}, {"evt", "ERROR"},
+                                      {"data", QJsonObject{{"code", code}}}});
+        }
+        bool retryActive() const { return controller.m_retryTimer.isActive(); }
+        bool timeoutActive() const { return controller.m_timeoutTimer.isActive(); }
+        void retryConnection() { controller.connectToDiscord(); }
+        void missingAuthorizationCode() {
+            controller.m_pendingCommands.insert("authorize", {"AUTHORIZE", controller.m_channelGeneration});
+            controller.handlePayload({{"nonce", "authorize"}, {"data", QJsonObject{}}});
+        }
+        void rememberSelection() {
+            controller.m_pendingCommands.insert("stale", {"GET_SELECTED_VOICE_CHANNEL", controller.m_channelGeneration});
+        }
+        void staleSelection() {
+            controller.handlePayload({{"nonce", "stale"}, {"data", QJsonObject{{"id", "old-channel"},
+                                      {"name", "Old"}, {"type", 2}, {"voice_states", QJsonArray{member()}}}}});
+        }
+        bool framesWritten() const { return controller.m_socket->bytesToWrite() == 0 && peer->bytesAvailable() > 0; }
+};
+
+TEST_F(DiscordVoiceControllerTest, MembershipAndSpeakingUpdatesKeepAvatarDelegatesStable) {
+    selectChannel("channel", QJsonArray{member()});
+    ASSERT_EQ(controller.participants()->rowCount(), 1);
+    QSignalSpy reset(controller.participants(), &QAbstractItemModel::modelReset);
+    QSignalSpy updates(controller.participants(), &QAbstractItemModel::dataChanged);
+    QSignalSpy inserted(controller.participants(), &QAbstractItemModel::rowsInserted);
+    QSignalSpy removed(controller.participants(), &QAbstractItemModel::rowsRemoved);
+    QSignalSpy controllerChanges(&controller, &DiscordVoiceController::changed);
+    dispatch("SPEAKING_START", {{"user_id", "1"}});
+    EXPECT_TRUE(participantData(0, DiscordParticipantModel::SpeakingRole).toBool());
+    ASSERT_EQ(updates.count(), 1);
+    EXPECT_EQ(updates[0][2].value<QList<int>>(), QList<int>{DiscordParticipantModel::SpeakingRole});
+    EXPECT_EQ(reset.count(), 0);
+    dispatch("SPEAKING_START", {{"user_id", "1"}});
+    EXPECT_EQ(updates.count(), 1);
+    dispatch("SPEAKING_STOP", {{"user_id", "1"}});
+    EXPECT_FALSE(participantData(0, DiscordParticipantModel::SpeakingRole).toBool());
+    dispatch("VOICE_STATE_CREATE", member("2"));
+    EXPECT_EQ(controller.participants()->rowCount(), 2);
+    QJsonObject muted = member("2");
+    muted.insert("voice_state", QJsonObject{{"self_mute", true}});
+    dispatch("SPEAKING_START", {{"user_id", "2"}});
+    dispatch("VOICE_STATE_UPDATE", muted);
+    dispatch("SPEAKING_START", {{"user_id", "2"}});
+    EXPECT_TRUE(participantData(1, DiscordParticipantModel::MutedRole).toBool());
+    EXPECT_FALSE(participantData(1, DiscordParticipantModel::SpeakingRole).toBool());
+    dispatch("VOICE_STATE_DELETE", {{"user", QJsonObject{{"id", "1"}}}});
+    ASSERT_EQ(controller.participants()->rowCount(), 1);
+    EXPECT_EQ(participantData(0, DiscordParticipantModel::UserIdRole).toString(), QStringLiteral("2"));
+    EXPECT_EQ(inserted.count(), 1);
+    EXPECT_EQ(removed.count(), 1);
+    EXPECT_EQ(reset.count(), 0);
+    EXPECT_EQ(controllerChanges.count(), 0);
+    controller.setEnabled(false);
+    EXPECT_EQ(controller.participants()->rowCount(), 0);
+}
+
+TEST_F(DiscordVoiceControllerTest, SubscribesToChannelAndDropsOldSelectionResponses) {
+    selectChannel("old-channel", QJsonArray{member()});
+    rememberSelection();
+    dispatch("VOICE_CHANNEL_SELECT", {{"channel_id", "new-channel"}});
+    EXPECT_FALSE(controller.channelActive());
+    EXPECT_EQ(controller.participants()->rowCount(), 0);
+    staleSelection();
+    EXPECT_FALSE(controller.channelActive());
+    selectChannel("new-channel", QJsonArray{member("2")});
+    dispatch("SPEAKING_START", {{"user_id", "2"}, {"channel_id", "old-channel"}});
+    EXPECT_FALSE(participantData(0, DiscordParticipantModel::SpeakingRole).toBool());
+    ASSERT_TRUE(QTest::qWaitFor([this] { return framesWritten(); }));
+    QByteArray frames = peer->readAll();
+    QSet<QString> subscribed;
+    QSet<QString> unsubscribed;
+    while(!frames.isEmpty()) {
+        mf::DiscordRpcFrame frame;
+        ASSERT_EQ(mf::takeDiscordRpcFrame(&frames, &frame), mf::DiscordRpcReadResult::Ready);
+        const QJsonObject payload = QJsonDocument::fromJson(frame.payload).object();
+        if(payload["cmd"] == "SUBSCRIBE" && payload["args"].toObject()["channel_id"] == "new-channel")
+            subscribed.insert(payload["evt"].toString());
+        if(payload["cmd"] == "UNSUBSCRIBE" && payload["args"].toObject()["channel_id"] == "old-channel")
+            unsubscribed.insert(payload["evt"].toString());
+    }
+    const QSet<QString> expected{"VOICE_STATE_CREATE", "VOICE_STATE_UPDATE", "VOICE_STATE_DELETE", "SPEAKING_START", "SPEAKING_STOP"};
+    EXPECT_EQ(subscribed, expected);
+    EXPECT_EQ(unsubscribed, expected);
+}
+
+TEST_F(DiscordVoiceControllerTest, RequestsVoiceReadPermissionForAnExistingAuthorization) {
+    authenticateWithScopes(QJsonArray{"rpc"});
+    acceptReconnect();
+    EXPECT_FALSE(controller.connected());
+    ASSERT_TRUE(QTest::qWaitFor([this] { return framesWritten(); }));
+    QByteArray frames = peer->readAll();
+    mf::DiscordRpcFrame frame;
+    ASSERT_EQ(mf::takeDiscordRpcFrame(&frames, &frame), mf::DiscordRpcReadResult::Ready);
+    const QJsonObject payload = QJsonDocument::fromJson(frame.payload).object();
+    ASSERT_EQ(payload["cmd"].toString(), QStringLiteral("AUTHORIZE"));
+    const auto args = payload["args"].toObject();
+    EXPECT_EQ(args["scopes"].toArray(), (QJsonArray{"rpc", "rpc.voice.read"}));
+    EXPECT_EQ(args["prompt"].toString(), QStringLiteral("consent"));
+    EXPECT_EQ(args["code_challenge_method"].toString(), QStringLiteral("S256"));
+    EXPECT_FALSE(args["code_challenge"].toString().isEmpty());
+    authenticateWithScopes(QJsonArray{"rpc", "rpc.voice.read"});
+    EXPECT_TRUE(controller.connected());
+}
+
+TEST_F(DiscordVoiceControllerTest, MissingVoicePermissionAfterConsentDoesNotLoop) {
+    selectChannel("channel", QJsonArray{member()});
+    authenticateWithScopes(QJsonArray{"rpc"});
+    acceptReconnect();
+    authenticateWithScopes(QJsonArray{"rpc"});
+    EXPECT_FALSE(controller.connected());
+    EXPECT_FALSE(controller.channelActive());
+    EXPECT_FALSE(timeoutActive());
+    EXPECT_FALSE(retryActive());
+    EXPECT_TRUE(controller.status().contains(QStringLiteral("required voice permissions")));
+}
+
+TEST_F(DiscordVoiceControllerTest, IncompleteAuthorizationStopsReconnectAndTimeout) {
+    authenticateWithScopes(QJsonArray{"rpc"});
+    acceptReconnect();
+    ASSERT_TRUE(timeoutActive());
+    missingAuthorizationCode();
+    EXPECT_FALSE(timeoutActive());
+    EXPECT_FALSE(retryActive());
+    EXPECT_TRUE(controller.status().contains(QStringLiteral("did not return a code")));
+}
+
+TEST_F(DiscordVoiceControllerTest, DeclinedAuthorizationDoesNotRetryWithoutUserAction) {
+    authenticateWithScopes(QJsonArray{"rpc"});
+    acceptReconnect();
+    declineAuthorization();
+    EXPECT_FALSE(timeoutActive());
+    EXPECT_FALSE(retryActive());
+    retryConnection();
+    EXPECT_TRUE(controller.status().contains(QStringLiteral("declined")));
+}
+
+TEST_F(DiscordVoiceControllerTest, VoiceWriteConsentIsOptionalAndDoesNotPerformAnAction) {
+    savedReadAuthorization();
+    selectChannel("channel", QJsonArray{member(), member("2")});
+    dispatch("VOICE_SETTINGS_UPDATE", {{"mute", false}, {"deaf", false}});
+    EXPECT_FALSE(controller.voiceControlsAuthorized());
+    EXPECT_FALSE(controller.canControlVoice());
+    controller.setSelfMuted(true);
+    EXPECT_TRUE(actionNonce().isEmpty());
+    EXPECT_FALSE(controller.controlError().isEmpty());
+    controller.authorizeVoiceControls();
+    EXPECT_TRUE(controller.connectionBusy());
+    EXPECT_FALSE(controller.connected());
+    acceptReconnect();
+    const auto request = takeRequest("AUTHORIZE");
+    EXPECT_EQ(request["args"].toObject()["scopes"].toArray(), (QJsonArray{"rpc", "rpc.voice.read", "rpc.voice.write"}));
+    EXPECT_TRUE(actionNonce().isEmpty());
+    declineAuthorization(4002);
+    acceptReconnect();
+    EXPECT_FALSE(takeRequest("AUTHENTICATE").isEmpty());
+    authenticateWithScopes(QJsonArray{"rpc", "rpc.voice.read"});
+    EXPECT_TRUE(controller.connected());
+    EXPECT_FALSE(controller.connectionBusy());
+    EXPECT_EQ(controller.status(), QStringLiteral("Connected to Discord."));
+    EXPECT_FALSE(controller.voiceControlsAuthorized());
+    EXPECT_FALSE(controller.controlError().isEmpty());
+}
+
+TEST_F(DiscordVoiceControllerTest, AuthenticationFailureOffersRecoveryInsteadOfChannelError) {
+    rejectAuthentication(4002);
+    EXPECT_FALSE(controller.connected());
+    EXPECT_FALSE(controller.connectionBusy());
+    EXPECT_FALSE(timeoutActive());
+    EXPECT_TRUE(controller.status().contains("4002"));
+    EXPECT_TRUE(controller.status().contains("Reconnect"));
+    EXPECT_FALSE(controller.status().contains("voice channel information"));
+}
+
+TEST_F(DiscordVoiceControllerTest, SelfMuteAndLocalMuteWaitForConfirmedResponses) {
+    enableControls();
+    ASSERT_TRUE(controller.canControlVoice());
+    controller.setSelfMuted(true);
+    EXPECT_FALSE(controller.selfMuted());
+    EXPECT_FALSE(controller.canControlVoice());
+    EXPECT_EQ(takeRequest("SET_VOICE_SETTINGS")["args"].toObject(), (QJsonObject{{"mute", true}}));
+    answerAction(QJsonObject{{"mute", true}, {"deaf", false}});
+    EXPECT_TRUE(controller.selfMuted());
+    EXPECT_TRUE(controller.canControlVoice());
+    controller.setSelfMuted(false);
+    EXPECT_EQ(takeRequest("SET_VOICE_SETTINGS")["args"].toObject(), (QJsonObject{{"mute", false}}));
+    EXPECT_TRUE(controller.selfMuted());
+    answerAction(QJsonObject{{"mute", false}, {"deaf", false}});
+    EXPECT_FALSE(controller.selfMuted());
+    dispatch("VOICE_SETTINGS_UPDATE", {{"mute", true}, {"deaf", false}});
+    EXPECT_TRUE(controller.selfMuted());
+    dispatch("VOICE_SETTINGS_UPDATE", {{"mute", false}, {"deaf", false}});
+    EXPECT_FALSE(controller.selfMuted());
+
+    QJsonObject serverMuted = member("2");
+    serverMuted.insert("voice_state", QJsonObject{{"mute", true}});
+    dispatch("VOICE_STATE_UPDATE", serverMuted);
+    controller.setParticipantMuted("2", true);
+    EXPECT_EQ(takeRequest("SET_USER_VOICE_SETTINGS")["args"].toObject(),
+              (QJsonObject{{"user_id", "2"}, {"mute", true}}));
+    EXPECT_FALSE(participantData(1, DiscordParticipantModel::LocallyMutedRole).toBool());
+    answerAction(QJsonObject{{"user_id", "2"}, {"mute", true}});
+    EXPECT_TRUE(participantData(1, DiscordParticipantModel::LocallyMutedRole).toBool());
+    controller.setParticipantMuted("2", false);
+    answerAction(QJsonObject{{"user_id", "2"}, {"mute", false}});
+    EXPECT_FALSE(participantData(1, DiscordParticipantModel::LocallyMutedRole).toBool());
+    EXPECT_TRUE(participantData(1, DiscordParticipantModel::MutedRole).toBool());
+}
+
+TEST_F(DiscordVoiceControllerTest, LeaveUsesNullChannelAndWaitsForConfirmation) {
+    enableControls();
+    controller.leaveVoiceChannel();
+    EXPECT_EQ(takeRequest("SELECT_VOICE_CHANNEL")["args"].toObject(),
+              (QJsonObject{{"channel_id", QJsonValue::Null}}));
+    EXPECT_TRUE(controller.channelActive());
+    answerAction(QJsonValue::Null);
+    EXPECT_FALSE(controller.channelActive());
+    EXPECT_FALSE(controller.canControlVoice());
+    EXPECT_EQ(controller.participants()->rowCount(), 0);
+}
+
+TEST_F(DiscordVoiceControllerTest, SelfDeafenPreservesDiscordMuteStateAndRequiresConfirmation) {
+    savedReadAuthorization();
+    selectChannel("channel", QJsonArray{member()});
+    dispatch("VOICE_SETTINGS_UPDATE", {{"mute", false}, {"deaf", false}});
+    controller.setSelfDeafened(true);
+    EXPECT_TRUE(actionNonce().isEmpty());
+    EXPECT_FALSE(controller.selfDeafened());
+    enableControls();
+    controller.setSelfDeafened(true);
+    EXPECT_EQ(takeRequest("SET_VOICE_SETTINGS")["args"].toObject(), (QJsonObject{{"deaf", true}}));
+    EXPECT_FALSE(controller.selfDeafened());
+    answerAction(QJsonObject{{"mute", true}, {"deaf", true}});
+    EXPECT_TRUE(controller.selfDeafened());
+    EXPECT_TRUE(controller.selfMuted());
+    controller.setSelfDeafened(false);
+    EXPECT_EQ(takeRequest("SET_VOICE_SETTINGS")["args"].toObject(), (QJsonObject{{"deaf", false}}));
+    EXPECT_TRUE(controller.selfDeafened());
+    answerAction(QJsonObject{{"mute", true}, {"deaf", false}});
+    EXPECT_FALSE(controller.selfDeafened());
+    EXPECT_TRUE(controller.selfMuted());
+    dispatch("VOICE_SETTINGS_UPDATE", {{"mute", true}, {"deaf", true}});
+    EXPECT_TRUE(controller.selfDeafened());
+    controller.setSelfDeafened(false);
+    answerAction(QJsonObject{{"code", 4005}}, true);
+    EXPECT_TRUE(controller.selfDeafened());
+    controller.setSelfDeafened(false);
+    answerAction(QJsonObject{{"mute", false}});
+    EXPECT_TRUE(controller.selfDeafened());
+    EXPECT_TRUE(controller.selfMuted());
+    EXPECT_TRUE(controller.controlError().contains("invalid voice settings"));
+}
+
+TEST_F(DiscordVoiceControllerTest, VoiceControlsRejectInvalidTargetsFailuresAndStaleReplies) {
+    enableControls();
+    controller.setParticipantMuted("1", true);
+    EXPECT_TRUE(actionNonce().isEmpty());
+    controller.setParticipantMuted("missing", true);
+    EXPECT_TRUE(actionNonce().isEmpty());
+    controller.setSelfMuted(true);
+    const auto pending = actionNonce();
+    controller.leaveVoiceChannel();
+    EXPECT_EQ(actionNonce(), pending);
+    answerAction(QJsonObject{{"code", 4006}}, true);
+    EXPECT_FALSE(controller.selfMuted());
+    EXPECT_FALSE(controller.controlError().isEmpty());
+    EXPECT_TRUE(controller.canControlVoice());
+    controller.setParticipantMuted("2", true);
+    answerAction(QJsonObject{{"user_id", "different-user"}, {"mute", true}});
+    EXPECT_FALSE(participantData(1, DiscordParticipantModel::LocallyMutedRole).toBool());
+    EXPECT_TRUE(controller.controlError().contains("invalid voice settings"));
+    controller.setSelfMuted(true);
+    expireAction();
+    EXPECT_TRUE(actionNonce().isEmpty());
+    EXPECT_FALSE(controller.selfMuted());
+    EXPECT_TRUE(controller.controlError().contains("did not confirm"));
+    controller.setSelfMuted(true);
+    const auto stale = actionNonce();
+    dispatch("VOICE_CHANNEL_SELECT", {{"channel_id", "new-channel"}});
+    selectChannel("new-channel", QJsonArray{member()});
+    lateAction(stale, {{"mute", true}, {"deaf", false}});
+    EXPECT_FALSE(controller.selfMuted());
+    controller.setEnabled(false);
+    controller.leaveVoiceChannel();
+    EXPECT_TRUE(actionNonce().isEmpty());
+}
 TEST(Win32ControllersTest, VolumeMixerDefaultsEmptyAndIgnoresBadIndices) {
     VolumeMixer mixer;
     EXPECT_TRUE(mixer.sessions().isEmpty());

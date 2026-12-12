@@ -330,6 +330,14 @@ Unavailable: %1</source>
         <translation>विजेट नियंत्रण</translation>
     </message>
     <message>
+        <source>Discord voice channel</source>
+        <translation>Discord ???? ????</translation>
+    </message>
+    <message>
+        <source>Discord Widget</source>
+        <translation>Discord ?????</translation>
+    </message>
+    <message>
         <source>Widget alignment</source>
         <translation>विजेट संरेखण</translation>
     </message>
@@ -344,6 +352,10 @@ Unavailable: %1</source>
     <message>
         <source>Stack</source>
         <translation>स्टैक</translation>
+    </message>
+    <message>
+        <source>Peripheral pages</source>
+        <translation>पेरिफेरल पेज</translation>
     </message>
     <message>
         <source>Widget size</source>
@@ -618,6 +630,26 @@ Unavailable: %1</source>
         <translation>मीडिया चला रहे ऐप का नाम दिखाएँ।</translation>
     </message>
     <message>
+        <source>Media, Discord and peripheral widgets share one slot. Scroll over the widget to switch pages.</source>
+        <translation>मीडिया, Discord और पेरिफेरल विजेट एक ही स्थान साझा करते हैं। पेज बदलने के लिए विजेट पर स्क्रॉल करें।</translation>
+    </message>
+    <message>
+        <source>Media, Discord and peripheral widgets sit next to each other on the taskbar.</source>
+        <translation>मीडिया, Discord और पेरिफेरल विजेट टास्कबार पर साथ-साथ दिखाई देते हैं।</translation>
+    </message>
+    <message>
+        <source>Show connection types on separate pages or together in one row.</source>
+        <translation>कनेक्शन प्रकारों को अलग-अलग पेज पर या एक ही पंक्ति में साथ दिखाएँ।</translation>
+    </message>
+    <message>
+        <source>One row</source>
+        <translation>एक पंक्ति</translation>
+    </message>
+    <message>
+        <source>Separate pages</source>
+        <translation>अलग-अलग पेज</translation>
+    </message>
+    <message>
         <source>Choose a compact size for small taskbars or a larger size for easier reading.</source>
         <translation>छोटे टास्कबार के लिए कॉम्पैक्ट या आसानी से पढ़ने के लिए बड़ा आकार चुनें।</translation>
     </message>
@@ -652,6 +684,38 @@ Unavailable: %1</source>
     <message>
         <source>The browser extension is not published yet.</source>
         <translation>ब्राउज़र एक्सटेंशन अभी प्रकाशित नहीं हुआ है।</translation>
+    </message>
+    <message>
+        <source>Show channel participants and live speaking activity in a separate taskbar widget.</source>
+        <translation>अलग टास्कबार विजेट में चैनल के प्रतिभागियों और उनकी लाइव बोलने की गतिविधि दिखाएँ।</translation>
+    </message>
+    <message>
+        <source>Discord RPC is not configured for this build.</source>
+        <translation>?? ????? ??? Discord RPC ????????? ???? ???</translation>
+    </message>
+    <message>
+        <source>Voice controls enabled</source>
+        <translation>वॉइस नियंत्रण सक्षम हैं</translation>
+    </message>
+    <message>
+        <source>Read-only</source>
+        <translation>केवल जानकारी</translation>
+    </message>
+    <message>
+        <source>Enable voice controls</source>
+        <translation>वॉइस नियंत्रण सक्षम करें</translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation>फिर से कनेक्ट करें</translation>
+    </message>
+    <message>
+        <source>Click the channel or an avatar for voice controls. Muting others affects only what you hear, not the server.</source>
+        <translation>वॉइस नियंत्रण के लिए चैनल या अवतार पर क्लिक करें। दूसरों को म्यूट करने से केवल आपको सुनाई देने वाली आवाज़ बदलती है, सर्वर नहीं।</translation>
+    </message>
+    <message>
+        <source>Forget Discord authorization</source>
+        <translation>Discord ?????? ?????</translation>
     </message>
     <message>
         <source>User guide</source>
@@ -938,14 +1002,6 @@ Firefox: Firefox चुनें, ब्राउज़र एक्सटें
         <translation>दाएँ</translation>
     </message>
     <message>
-        <source>Media and peripheral widgets share one slot. Scroll over the widget to page between media, 2.4 GHz, Bluetooth and wired devices.</source>
-        <translation>मीडिया और पेरिफेरल विजेट एक ही स्लॉट साझा करते हैं। मीडिया, 2.4 GHz, ब्लूटूथ और वायर्ड डिवाइस के बीच बदलने के लिए विजेट पर स्क्रॉल करें।</translation>
-    </message>
-    <message>
-        <source>Media and peripheral widgets sit next to each other on the taskbar.</source>
-        <translation>मीडिया और पेरिफेरल विजेट टास्कबार पर एक-दूसरे के बगल में रहते हैं।</translation>
-    </message>
-    <message>
         <source>Side by side</source>
         <translation>अगल-बगल</translation>
     </message>
@@ -1164,6 +1220,10 @@ Firefox: Firefox चुनें, ब्राउज़र एक्सटें
     <message>
         <source>Show a live spectrum of the system audio behind the widget. Hidden while Reduce motion is on.</source>
         <translation>विजेट के पीछे सिस्टम ऑडियो का लाइव स्पेक्ट्रम दिखाएँ। गतिविधि कम होने पर छिपा रहता है।</translation>
+    </message>
+    <message>
+        <source>Turn on Discord Widget to connect.</source>
+        <translation>कनेक्ट करने के लिए Discord विजेट चालू करें।</translation>
     </message>
     <message>
         <source>Off shows every app. Blacklist hides the listed apps; whitelist shows only the listed apps.</source>
@@ -1423,6 +1483,196 @@ Firefox: Firefox चुनें, ब्राउज़र एक्सटें
     <message>
         <source>USB</source>
         <translation>USB</translation>
+    </message>
+</context>
+<context>
+    <name>DiscordVoiceController</name>
+    <message>
+        <source>Discord did not confirm the voice action. Check Discord before trying again.</source>
+        <translation>Discord ने वॉइस कार्रवाई की पुष्टि नहीं की। फिर से कोशिश करने से पहले Discord जाँचें।</translation>
+    </message>
+    <message>
+        <source>Discord voice control authorization timed out.</source>
+        <translation>Discord वॉइस नियंत्रण की अनुमति का समय समाप्त हो गया।</translation>
+    </message>
+    <message>
+        <source>Discord did not respond. Reconnecting.</source>
+        <translation>Discord ?? ???? ???? ????? ??? ?? ?????? ?? ??? ???</translation>
+    </message>
+    <message>
+        <source>Connecting to Discord.</source>
+        <translation>Discord ?? ?????? ?? ??? ???</translation>
+    </message>
+    <message>
+        <source>Discord disconnected. Reconnecting.</source>
+        <translation>Discord ?????????? ?? ???? ??? ?? ?????? ?? ??? ???</translation>
+    </message>
+    <message>
+        <source>Connect to Discord before enabling voice controls.</source>
+        <translation>वॉइस नियंत्रण सक्षम करने से पहले Discord से कनेक्ट करें।</translation>
+    </message>
+    <message>
+        <source>Discord voice settings are not available yet.</source>
+        <translation>Discord की वॉइस सेटिंग अभी उपलब्ध नहीं हैं।</translation>
+    </message>
+    <message>
+        <source>This participant is no longer available for local mute.</source>
+        <translation>यह प्रतिभागी अब स्थानीय म्यूट के लिए उपलब्ध नहीं है।</translation>
+    </message>
+    <message>
+        <source>Voice controls require authorization, an active channel, and no pending action.</source>
+        <translation>वॉइस नियंत्रण के लिए अनुमति, सक्रिय चैनल और कोई लंबित कार्रवाई न होना आवश्यक है।</translation>
+    </message>
+    <message>
+        <source>Could not send the voice action to Discord.</source>
+        <translation>Discord को वॉइस कार्रवाई नहीं भेजी जा सकी।</translation>
+    </message>
+    <message>
+        <source>Discord returned invalid voice settings.</source>
+        <translation>Discord ने अमान्य वॉइस सेटिंग लौटाईं।</translation>
+    </message>
+    <message>
+        <source>Discord RPC is not configured for this build.</source>
+        <translation>?? ????? ??? Discord RPC ????????? ???? ???</translation>
+    </message>
+    <message>
+        <source>Discord authorization removed.</source>
+        <translation>Discord ?????? ??? ?? ???</translation>
+    </message>
+    <message>
+        <source>Open Discord desktop to show your voice channel.</source>
+        <translation>???? ???? ?????? ?? ??? Discord ???????? ??????</translation>
+    </message>
+    <message>
+        <source>Discord rejected the voice action. Check its permissions and try again.</source>
+        <translation>Discord ने वॉइस कार्रवाई अस्वीकार कर दी। अनुमतियाँ जाँचें और फिर कोशिश करें।</translation>
+    </message>
+    <message>
+        <source>Discord did not confirm leaving the voice channel.</source>
+        <translation>Discord ने वॉइस चैनल छोड़ने की पुष्टि नहीं की।</translation>
+    </message>
+    <message>
+        <source>Discord authorization did not return a code.</source>
+        <translation>Discord ?????? ?? ??? ??? ???? ?????</translation>
+    </message>
+    <message>
+        <source>Discord did not grant the required voice permissions.</source>
+        <translation>Discord ने आवश्यक वॉइस अनुमतियाँ नहीं दीं।</translation>
+    </message>
+    <message>
+        <source>Connected to Discord.</source>
+        <translation>Discord ?? ?????? ?? ????</translation>
+    </message>
+    <message>
+        <source>Discord did not grant voice control permission. The widget remains read-only.</source>
+        <translation>Discord ने वॉइस नियंत्रण की अनुमति नहीं दी। विजेट केवल जानकारी दिखाता रहेगा।</translation>
+    </message>
+    <message>
+        <source>Discord authorization was declined or is not available for this app.</source>
+        <translation>Discord ?????? ???????? ?? ?? ?? ?? ?? ?? ??? ?????? ???? ???</translation>
+    </message>
+    <message>
+        <source>Discord authentication failed (code %1). Reconnect to try again.</source>
+        <translation>Discord प्रमाणीकरण विफल हुआ (कोड %1)। दोबारा कोशिश करने के लिए फिर से कनेक्ट करें।</translation>
+    </message>
+    <message>
+        <source>Discord could not provide voice channel information.</source>
+        <translation>Discord ???? ???? ?? ??????? ???? ?? ????</translation>
+    </message>
+    <message>
+        <source>Approve MediaFlyouts in Discord.</source>
+        <translation>Discord ??? MediaFlyouts ?? ?????? ????</translation>
+    </message>
+    <message>
+        <source>Authenticating with Discord.</source>
+        <translation>Discord ?? ?????????? ?? ??? ???</translation>
+    </message>
+    <message>
+        <source>Refreshing Discord authorization.</source>
+        <translation>Discord ?????? ???????? ?? ??? ???</translation>
+    </message>
+    <message>
+        <source>Completing Discord authorization.</source>
+        <translation>Discord ?????? ???? ?? ?? ??? ???</translation>
+    </message>
+    <message>
+        <source>Discord authorization could not be completed.</source>
+        <translation>Discord ?????? ???? ???? ?? ?? ????</translation>
+    </message>
+    <message>
+        <source>Discord did not provide a refresh token.</source>
+        <translation>Discord ?? ???????? ???? ???? ?????</translation>
+    </message>
+    <message>
+        <source>Discord authorization could not be saved securely.</source>
+        <translation>Discord ?????? ???????? ??? ?? ????? ???? ?? ????</translation>
+    </message>
+    <message>
+        <source>Discord voice channel integration is available only on Windows.</source>
+        <translation>Discord ???? ???? ?????? ???? Windows ?? ?????? ???</translation>
+    </message>
+</context>
+<context>
+    <name>DiscordWidget</name>
+    <message>
+        <source>Voice controls enabled</source>
+        <translation>वॉइस नियंत्रण सक्षम हैं</translation>
+    </message>
+    <message>
+        <source>Read-only</source>
+        <translation>केवल जानकारी</translation>
+    </message>
+    <message>
+        <source>Enable voice controls</source>
+        <translation>वॉइस नियंत्रण सक्षम करें</translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation>फिर से कनेक्ट करें</translation>
+    </message>
+    <message>
+        <source>Unmute microphone</source>
+        <translation>माइक्रोफ़ोन अनम्यूट करें</translation>
+    </message>
+    <message>
+        <source>Mute microphone</source>
+        <translation>माइक्रोफ़ोन म्यूट करें</translation>
+    </message>
+    <message>
+        <source>Undeafen myself</source>
+        <translation>अपना ऑडियो चालू करें</translation>
+    </message>
+    <message>
+        <source>Deafen myself</source>
+        <translation>अपना ऑडियो बंद करें</translation>
+    </message>
+    <message>
+        <source>Unmute for me</source>
+        <translation>मेरे लिए अनम्यूट करें</translation>
+    </message>
+    <message>
+        <source>Mute for me</source>
+        <translation>मेरे लिए म्यूट करें</translation>
+    </message>
+    <message>
+        <source>Leave voice channel</source>
+        <translation>वॉइस चैनल छोड़ें</translation>
+    </message>
+    <message>
+        <source>Discord</source>
+        <translation>Discord</translation>
+    </message>
+    <message>
+        <source>%1 - %2</source>
+        <translation>%1 - %2</translation>
+    </message>
+    <message>
+        <source> (Deafened)</source>
+        <translation> (ऑडियो बंद)</translation>
+    </message>
+    <message>
+        <source> (Muted)</source>
+        <translation> (म्यूट)</translation>
     </message>
 </context>
 <context>

@@ -330,6 +330,14 @@ Tidak tersedia: %1</translation>
         <translation>Kontrol widget</translation>
     </message>
     <message>
+        <source>Discord voice channel</source>
+        <translation>Saluran suara Discord</translation>
+    </message>
+    <message>
+        <source>Discord Widget</source>
+        <translation>Widget Discord</translation>
+    </message>
+    <message>
         <source>Widget alignment</source>
         <translation>Perataan widget</translation>
     </message>
@@ -344,6 +352,10 @@ Tidak tersedia: %1</translation>
     <message>
         <source>Stack</source>
         <translation>Tumpuk</translation>
+    </message>
+    <message>
+        <source>Peripheral pages</source>
+        <translation>Halaman periferal</translation>
     </message>
     <message>
         <source>Widget size</source>
@@ -618,6 +630,26 @@ Tidak tersedia: %1</translation>
         <translation>Tampilkan nama aplikasi yang memutar media.</translation>
     </message>
     <message>
+        <source>Media, Discord and peripheral widgets share one slot. Scroll over the widget to switch pages.</source>
+        <translation>Widget media, Discord, dan periferal berbagi satu tempat. Gulir di atas widget untuk berpindah halaman.</translation>
+    </message>
+    <message>
+        <source>Media, Discord and peripheral widgets sit next to each other on the taskbar.</source>
+        <translation>Widget media, Discord, dan periferal berada berdampingan di bilah tugas.</translation>
+    </message>
+    <message>
+        <source>Show connection types on separate pages or together in one row.</source>
+        <translation>Tampilkan jenis koneksi di halaman terpisah atau bersama dalam satu baris.</translation>
+    </message>
+    <message>
+        <source>One row</source>
+        <translation>Satu baris</translation>
+    </message>
+    <message>
+        <source>Separate pages</source>
+        <translation>Halaman terpisah</translation>
+    </message>
+    <message>
         <source>Choose a compact size for small taskbars or a larger size for easier reading.</source>
         <translation>Pilih ukuran ringkas untuk taskbar kecil atau ukuran lebih besar agar mudah dibaca.</translation>
     </message>
@@ -652,6 +684,38 @@ Tidak tersedia: %1</translation>
     <message>
         <source>The browser extension is not published yet.</source>
         <translation>Ekstensi browser belum diterbitkan.</translation>
+    </message>
+    <message>
+        <source>Show channel participants and live speaking activity in a separate taskbar widget.</source>
+        <translation>Tampilkan peserta kanal dan aktivitas suara langsung dalam widget bilah tugas terpisah.</translation>
+    </message>
+    <message>
+        <source>Discord RPC is not configured for this build.</source>
+        <translation>Discord RPC belum dikonfigurasi untuk build ini.</translation>
+    </message>
+    <message>
+        <source>Voice controls enabled</source>
+        <translation>Kontrol suara aktif</translation>
+    </message>
+    <message>
+        <source>Read-only</source>
+        <translation>Hanya baca</translation>
+    </message>
+    <message>
+        <source>Enable voice controls</source>
+        <translation>Aktifkan kontrol suara</translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation>Hubungkan kembali</translation>
+    </message>
+    <message>
+        <source>Click the channel or an avatar for voice controls. Muting others affects only what you hear, not the server.</source>
+        <translation>Klik kanal atau avatar untuk membuka kontrol suara. Membisukan orang lain hanya memengaruhi suara yang Anda dengar, bukan server.</translation>
+    </message>
+    <message>
+        <source>Forget Discord authorization</source>
+        <translation>Hapus otorisasi Discord</translation>
     </message>
     <message>
         <source>User guide</source>
@@ -938,14 +1002,6 @@ Ekstensi menampilkan ikon situs saat artwork media tidak tersedia dan memungkink
         <translation>Kanan</translation>
     </message>
     <message>
-        <source>Media and peripheral widgets share one slot. Scroll over the widget to page between media, 2.4 GHz, Bluetooth and wired devices.</source>
-        <translation>Widget media dan periferal berbagi satu slot. Gulir di atas widget untuk berpindah antara media, 2,4 GHz, Bluetooth, dan perangkat berkabel.</translation>
-    </message>
-    <message>
-        <source>Media and peripheral widgets sit next to each other on the taskbar.</source>
-        <translation>Widget media dan periferal berdampingan di bilah tugas.</translation>
-    </message>
-    <message>
         <source>Side by side</source>
         <translation>Berdampingan</translation>
     </message>
@@ -1164,6 +1220,10 @@ Ekstensi menampilkan ikon situs saat artwork media tidak tersedia dan memungkink
     <message>
         <source>Show a live spectrum of the system audio behind the widget. Hidden while Reduce motion is on.</source>
         <translation>Tampilkan spektrum audio sistem di belakang widget. Disembunyikan saat Kurangi gerakan aktif.</translation>
+    </message>
+    <message>
+        <source>Turn on Discord Widget to connect.</source>
+        <translation>Aktifkan Widget Discord untuk terhubung.</translation>
     </message>
     <message>
         <source>Off shows every app. Blacklist hides the listed apps; whitelist shows only the listed apps.</source>
@@ -1423,6 +1483,196 @@ Ekstensi menampilkan ikon situs saat artwork media tidak tersedia dan memungkink
     <message>
         <source>USB</source>
         <translation>USB</translation>
+    </message>
+</context>
+<context>
+    <name>DiscordVoiceController</name>
+    <message>
+        <source>Discord did not confirm the voice action. Check Discord before trying again.</source>
+        <translation>Discord tidak mengonfirmasi tindakan suara. Periksa Discord sebelum mencoba lagi.</translation>
+    </message>
+    <message>
+        <source>Discord voice control authorization timed out.</source>
+        <translation>Otorisasi kontrol suara Discord kehabisan waktu.</translation>
+    </message>
+    <message>
+        <source>Discord did not respond. Reconnecting.</source>
+        <translation>Discord tidak merespons. Menghubungkan kembali.</translation>
+    </message>
+    <message>
+        <source>Connecting to Discord.</source>
+        <translation>Menghubungkan ke Discord.</translation>
+    </message>
+    <message>
+        <source>Discord disconnected. Reconnecting.</source>
+        <translation>Discord terputus. Menghubungkan kembali.</translation>
+    </message>
+    <message>
+        <source>Connect to Discord before enabling voice controls.</source>
+        <translation>Hubungkan ke Discord sebelum mengaktifkan kontrol suara.</translation>
+    </message>
+    <message>
+        <source>Discord voice settings are not available yet.</source>
+        <translation>Pengaturan suara Discord belum tersedia.</translation>
+    </message>
+    <message>
+        <source>This participant is no longer available for local mute.</source>
+        <translation>Peserta ini tidak lagi tersedia untuk dibisukan secara lokal.</translation>
+    </message>
+    <message>
+        <source>Voice controls require authorization, an active channel, and no pending action.</source>
+        <translation>Kontrol suara memerlukan otorisasi, kanal aktif, dan tidak ada tindakan tertunda.</translation>
+    </message>
+    <message>
+        <source>Could not send the voice action to Discord.</source>
+        <translation>Tidak dapat mengirim tindakan suara ke Discord.</translation>
+    </message>
+    <message>
+        <source>Discord returned invalid voice settings.</source>
+        <translation>Discord mengembalikan pengaturan suara yang tidak valid.</translation>
+    </message>
+    <message>
+        <source>Discord RPC is not configured for this build.</source>
+        <translation>Discord RPC belum dikonfigurasi untuk build ini.</translation>
+    </message>
+    <message>
+        <source>Discord authorization removed.</source>
+        <translation>Otorisasi Discord dihapus.</translation>
+    </message>
+    <message>
+        <source>Open Discord desktop to show your voice channel.</source>
+        <translation>Buka Discord desktop untuk menampilkan saluran suara.</translation>
+    </message>
+    <message>
+        <source>Discord rejected the voice action. Check its permissions and try again.</source>
+        <translation>Discord menolak tindakan suara. Periksa izinnya dan coba lagi.</translation>
+    </message>
+    <message>
+        <source>Discord did not confirm leaving the voice channel.</source>
+        <translation>Discord tidak mengonfirmasi keluar dari kanal suara.</translation>
+    </message>
+    <message>
+        <source>Discord authorization did not return a code.</source>
+        <translation>Otorisasi Discord tidak mengembalikan kode.</translation>
+    </message>
+    <message>
+        <source>Discord did not grant the required voice permissions.</source>
+        <translation>Discord tidak memberikan izin suara yang diperlukan.</translation>
+    </message>
+    <message>
+        <source>Connected to Discord.</source>
+        <translation>Terhubung ke Discord.</translation>
+    </message>
+    <message>
+        <source>Discord did not grant voice control permission. The widget remains read-only.</source>
+        <translation>Discord tidak memberikan izin kontrol suara. Widget tetap hanya-baca.</translation>
+    </message>
+    <message>
+        <source>Discord authorization was declined or is not available for this app.</source>
+        <translation>Otorisasi Discord ditolak atau tidak tersedia untuk aplikasi ini.</translation>
+    </message>
+    <message>
+        <source>Discord authentication failed (code %1). Reconnect to try again.</source>
+        <translation>Autentikasi Discord gagal (kode %1). Hubungkan kembali untuk mencoba lagi.</translation>
+    </message>
+    <message>
+        <source>Discord could not provide voice channel information.</source>
+        <translation>Discord tidak dapat memberikan informasi saluran suara.</translation>
+    </message>
+    <message>
+        <source>Approve MediaFlyouts in Discord.</source>
+        <translation>Setujui MediaFlyouts di Discord.</translation>
+    </message>
+    <message>
+        <source>Authenticating with Discord.</source>
+        <translation>Mengautentikasi dengan Discord.</translation>
+    </message>
+    <message>
+        <source>Refreshing Discord authorization.</source>
+        <translation>Memperbarui otorisasi Discord.</translation>
+    </message>
+    <message>
+        <source>Completing Discord authorization.</source>
+        <translation>Menyelesaikan otorisasi Discord.</translation>
+    </message>
+    <message>
+        <source>Discord authorization could not be completed.</source>
+        <translation>Otorisasi Discord tidak dapat diselesaikan.</translation>
+    </message>
+    <message>
+        <source>Discord did not provide a refresh token.</source>
+        <translation>Discord tidak memberikan token penyegaran.</translation>
+    </message>
+    <message>
+        <source>Discord authorization could not be saved securely.</source>
+        <translation>Otorisasi Discord tidak dapat disimpan dengan aman.</translation>
+    </message>
+    <message>
+        <source>Discord voice channel integration is available only on Windows.</source>
+        <translation>Integrasi saluran suara Discord hanya tersedia di Windows.</translation>
+    </message>
+</context>
+<context>
+    <name>DiscordWidget</name>
+    <message>
+        <source>Voice controls enabled</source>
+        <translation>Kontrol suara aktif</translation>
+    </message>
+    <message>
+        <source>Read-only</source>
+        <translation>Hanya baca</translation>
+    </message>
+    <message>
+        <source>Enable voice controls</source>
+        <translation>Aktifkan kontrol suara</translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation>Hubungkan kembali</translation>
+    </message>
+    <message>
+        <source>Unmute microphone</source>
+        <translation>Aktifkan mikrofon</translation>
+    </message>
+    <message>
+        <source>Mute microphone</source>
+        <translation>Bisukan mikrofon</translation>
+    </message>
+    <message>
+        <source>Undeafen myself</source>
+        <translation>Aktifkan audio saya</translation>
+    </message>
+    <message>
+        <source>Deafen myself</source>
+        <translation>Nonaktifkan audio saya</translation>
+    </message>
+    <message>
+        <source>Unmute for me</source>
+        <translation>Bunyikan untuk saya</translation>
+    </message>
+    <message>
+        <source>Mute for me</source>
+        <translation>Bisukan untuk saya</translation>
+    </message>
+    <message>
+        <source>Leave voice channel</source>
+        <translation>Keluar dari kanal suara</translation>
+    </message>
+    <message>
+        <source>Discord</source>
+        <translation>Discord</translation>
+    </message>
+    <message>
+        <source>%1 - %2</source>
+        <translation>%1 - %2</translation>
+    </message>
+    <message>
+        <source> (Deafened)</source>
+        <translation> (Audio dinonaktifkan)</translation>
+    </message>
+    <message>
+        <source> (Muted)</source>
+        <translation> (Dibisukan)</translation>
     </message>
 </context>
 <context>
