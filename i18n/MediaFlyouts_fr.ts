@@ -691,7 +691,7 @@ Indisponible : %1</translation>
     </message>
     <message>
         <source>Discord RPC is not configured for this build.</source>
-        <translation>Le RPC Discord n?est pas configur? dans cette version.</translation>
+        <translation>Le RPC Discord n’est pas configuré dans cette version.</translation>
     </message>
     <message>
         <source>Voice controls enabled</source>
@@ -715,7 +715,7 @@ Indisponible : %1</translation>
     </message>
     <message>
         <source>Forget Discord authorization</source>
-        <translation>Oublier l?autorisation Discord</translation>
+        <translation>Oublier l’autorisation Discord</translation>
     </message>
     <message>
         <source>User guide</source>
@@ -1497,15 +1497,15 @@ L’extension affiche l’icône du site quand la pochette est absente et permet
     </message>
     <message>
         <source>Discord did not respond. Reconnecting.</source>
-        <translation>Discord ne r?pond pas. Reconnexion en cours.</translation>
+        <translation>Discord ne répond pas. Reconnexion en cours.</translation>
     </message>
     <message>
         <source>Connecting to Discord.</source>
-        <translation>Connexion ? Discord.</translation>
+        <translation>Connexion à Discord.</translation>
     </message>
     <message>
         <source>Discord disconnected. Reconnecting.</source>
-        <translation>Discord d?connect?. Reconnexion en cours.</translation>
+        <translation>Discord déconnecté. Reconnexion en cours.</translation>
     </message>
     <message>
         <source>Connect to Discord before enabling voice controls.</source>
@@ -1533,11 +1533,11 @@ L’extension affiche l’icône du site quand la pochette est absente et permet
     </message>
     <message>
         <source>Discord RPC is not configured for this build.</source>
-        <translation>Le RPC Discord n?est pas configur? dans cette version.</translation>
+        <translation>Le RPC Discord n’est pas configuré dans cette version.</translation>
     </message>
     <message>
         <source>Discord authorization removed.</source>
-        <translation>Autorisation Discord supprim?e.</translation>
+        <translation>Autorisation Discord supprimée.</translation>
     </message>
     <message>
         <source>Open Discord desktop to show your voice channel.</source>
@@ -1553,7 +1553,7 @@ L’extension affiche l’icône du site quand la pochette est absente et permet
     </message>
     <message>
         <source>Discord authorization did not return a code.</source>
-        <translation>L?autorisation Discord n?a renvoy? aucun code.</translation>
+        <translation>L’autorisation Discord n’a renvoyé aucun code.</translation>
     </message>
     <message>
         <source>Discord did not grant the required voice permissions.</source>
@@ -1561,7 +1561,7 @@ L’extension affiche l’icône du site quand la pochette est absente et permet
     </message>
     <message>
         <source>Connected to Discord.</source>
-        <translation>Connect? ? Discord.</translation>
+        <translation>Connecté à Discord.</translation>
     </message>
     <message>
         <source>Discord did not grant voice control permission. The widget remains read-only.</source>
@@ -1569,7 +1569,7 @@ L’extension affiche l’icône du site quand la pochette est absente et permet
     </message>
     <message>
         <source>Discord authorization was declined or is not available for this app.</source>
-        <translation>L?autorisation Discord a ?t? refus?e ou n?est pas disponible pour cette application.</translation>
+        <translation>L’autorisation Discord a été refusée ou n’est pas disponible pour cette application.</translation>
     </message>
     <message>
         <source>Discord authentication failed (code %1). Reconnect to try again.</source>
@@ -1577,7 +1577,7 @@ L’extension affiche l’icône du site quand la pochette est absente et permet
     </message>
     <message>
         <source>Discord could not provide voice channel information.</source>
-        <translation>Discord n?a pas pu fournir les informations du salon vocal.</translation>
+        <translation>Discord n’a pas pu fournir les informations du salon vocal.</translation>
     </message>
     <message>
         <source>Approve MediaFlyouts in Discord.</source>
@@ -1585,31 +1585,35 @@ L’extension affiche l’icône du site quand la pochette est absente et permet
     </message>
     <message>
         <source>Authenticating with Discord.</source>
-        <translation>Authentification aupr?s de Discord.</translation>
+        <translation>Authentification auprès de Discord.</translation>
     </message>
     <message>
         <source>Refreshing Discord authorization.</source>
-        <translation>Actualisation de l?autorisation Discord.</translation>
+        <translation>Actualisation de l’autorisation Discord.</translation>
     </message>
     <message>
         <source>Completing Discord authorization.</source>
-        <translation>Finalisation de l?autorisation Discord.</translation>
+        <translation>Finalisation de l’autorisation Discord.</translation>
+    </message>
+    <message>
+        <source>Discord authorization could not be refreshed. Retrying.</source>
+        <translation>Impossible de renouveler l’autorisation Discord. Nouvelle tentative en cours.</translation>
     </message>
     <message>
         <source>Discord authorization could not be completed.</source>
-        <translation>Impossible de finaliser l?autorisation Discord.</translation>
+        <translation>Impossible de finaliser l’autorisation Discord.</translation>
     </message>
     <message>
         <source>Discord did not provide a refresh token.</source>
-        <translation>Discord n?a pas fourni de jeton d?actualisation.</translation>
+        <translation>Discord n’a pas fourni de jeton d’actualisation.</translation>
     </message>
     <message>
         <source>Discord authorization could not be saved securely.</source>
-        <translation>Impossible d?enregistrer l?autorisation Discord de mani?re s?curis?e.</translation>
+        <translation>Impossible d’enregistrer l’autorisation Discord de manière sécurisée.</translation>
     </message>
     <message>
         <source>Discord voice channel integration is available only on Windows.</source>
-        <translation>L?int?gration des salons vocaux Discord est disponible uniquement sous Windows.</translation>
+        <translation>L’intégration des salons vocaux Discord est disponible uniquement sous Windows.</translation>
     </message>
 </context>
 <context>

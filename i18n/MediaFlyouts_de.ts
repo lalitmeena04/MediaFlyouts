@@ -1541,7 +1541,7 @@ Die Erweiterung zeigt das Website-Symbol, wenn das Mediencover fehlt, und kann m
     </message>
     <message>
         <source>Open Discord desktop to show your voice channel.</source>
-        <translation>?ffne Discord Desktop, um deinen Sprachkanal anzuzeigen.</translation>
+        <translation>Öffne Discord Desktop, um deinen Sprachkanal anzuzeigen.</translation>
     </message>
     <message>
         <source>Discord rejected the voice action. Check its permissions and try again.</source>
@@ -1569,7 +1569,7 @@ Die Erweiterung zeigt das Website-Symbol, wenn das Mediencover fehlt, und kann m
     </message>
     <message>
         <source>Discord authorization was declined or is not available for this app.</source>
-        <translation>Die Discord-Autorisierung wurde abgelehnt oder ist f?r diese App nicht verf?gbar.</translation>
+        <translation>Die Discord-Autorisierung wurde abgelehnt oder ist für diese App nicht verfügbar.</translation>
     </message>
     <message>
         <source>Discord authentication failed (code %1). Reconnect to try again.</source>
@@ -1596,6 +1596,10 @@ Die Erweiterung zeigt das Website-Symbol, wenn das Mediencover fehlt, und kann m
         <translation>Discord-Autorisierung wird abgeschlossen.</translation>
     </message>
     <message>
+        <source>Discord authorization could not be refreshed. Retrying.</source>
+        <translation>Die Discord-Autorisierung konnte nicht erneuert werden. Ein neuer Versuch folgt.</translation>
+    </message>
+    <message>
         <source>Discord authorization could not be completed.</source>
         <translation>Discord-Autorisierung konnte nicht abgeschlossen werden.</translation>
     </message>
@@ -1609,7 +1613,7 @@ Die Erweiterung zeigt das Website-Symbol, wenn das Mediencover fehlt, und kann m
     </message>
     <message>
         <source>Discord voice channel integration is available only on Windows.</source>
-        <translation>Die Discord-Sprachkanalintegration ist nur unter Windows verf?gbar.</translation>
+        <translation>Die Discord-Sprachkanalintegration ist nur unter Windows verfügbar.</translation>
     </message>
 </context>
 <context>

@@ -19,9 +19,11 @@ Window {
 
         Text {
             id: tipText
+            objectName: "widgetTooltipText"
             anchors.centerIn: parent
             color: "#EEEEEE"
             font.pixelSize: 11
+            textFormat: Text.PlainText
         }
     }
 

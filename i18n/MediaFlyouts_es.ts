@@ -691,7 +691,7 @@ No disponible: %1</translation>
     </message>
     <message>
         <source>Discord RPC is not configured for this build.</source>
-        <translation>Discord RPC no est? configurado para esta compilaci?n.</translation>
+        <translation>Discord RPC no está configurado para esta compilación.</translation>
     </message>
     <message>
         <source>Voice controls enabled</source>
@@ -715,7 +715,7 @@ No disponible: %1</translation>
     </message>
     <message>
         <source>Forget Discord authorization</source>
-        <translation>Olvidar autorizaci?n de Discord</translation>
+        <translation>Olvidar autorización de Discord</translation>
     </message>
     <message>
         <source>User guide</source>
@@ -1497,7 +1497,7 @@ La extensión muestra el icono del sitio cuando falta la carátula y permite que
     </message>
     <message>
         <source>Discord did not respond. Reconnecting.</source>
-        <translation>Discord no respondi?. Reconectando.</translation>
+        <translation>Discord no respondió. Reconectando.</translation>
     </message>
     <message>
         <source>Connecting to Discord.</source>
@@ -1505,7 +1505,7 @@ La extensión muestra el icono del sitio cuando falta la carátula y permite que
     </message>
     <message>
         <source>Discord disconnected. Reconnecting.</source>
-        <translation>Discord se desconect?. Reconectando.</translation>
+        <translation>Discord se desconectó. Reconectando.</translation>
     </message>
     <message>
         <source>Connect to Discord before enabling voice controls.</source>
@@ -1533,11 +1533,11 @@ La extensión muestra el icono del sitio cuando falta la carátula y permite que
     </message>
     <message>
         <source>Discord RPC is not configured for this build.</source>
-        <translation>Discord RPC no est? configurado para esta compilaci?n.</translation>
+        <translation>Discord RPC no está configurado para esta compilación.</translation>
     </message>
     <message>
         <source>Discord authorization removed.</source>
-        <translation>Autorizaci?n de Discord eliminada.</translation>
+        <translation>Autorización de Discord eliminada.</translation>
     </message>
     <message>
         <source>Open Discord desktop to show your voice channel.</source>
@@ -1553,7 +1553,7 @@ La extensión muestra el icono del sitio cuando falta la carátula y permite que
     </message>
     <message>
         <source>Discord authorization did not return a code.</source>
-        <translation>La autorizaci?n de Discord no devolvi? un c?digo.</translation>
+        <translation>La autorización de Discord no devolvió un código.</translation>
     </message>
     <message>
         <source>Discord did not grant the required voice permissions.</source>
@@ -1569,7 +1569,7 @@ La extensión muestra el icono del sitio cuando falta la carátula y permite que
     </message>
     <message>
         <source>Discord authorization was declined or is not available for this app.</source>
-        <translation>Se rechaz? la autorizaci?n de Discord o no est? disponible para esta aplicaci?n.</translation>
+        <translation>Se rechazó la autorización de Discord o no está disponible para esta aplicación.</translation>
     </message>
     <message>
         <source>Discord authentication failed (code %1). Reconnect to try again.</source>
@@ -1577,7 +1577,7 @@ La extensión muestra el icono del sitio cuando falta la carátula y permite que
     </message>
     <message>
         <source>Discord could not provide voice channel information.</source>
-        <translation>Discord no pudo proporcionar informaci?n del canal de voz.</translation>
+        <translation>Discord no pudo proporcionar información del canal de voz.</translation>
     </message>
     <message>
         <source>Approve MediaFlyouts in Discord.</source>
@@ -1589,27 +1589,31 @@ La extensión muestra el icono del sitio cuando falta la carátula y permite que
     </message>
     <message>
         <source>Refreshing Discord authorization.</source>
-        <translation>Renovando la autorizaci?n de Discord.</translation>
+        <translation>Renovando la autorización de Discord.</translation>
     </message>
     <message>
         <source>Completing Discord authorization.</source>
-        <translation>Completando la autorizaci?n de Discord.</translation>
+        <translation>Completando la autorización de Discord.</translation>
+    </message>
+    <message>
+        <source>Discord authorization could not be refreshed. Retrying.</source>
+        <translation>No se pudo renovar la autorización de Discord. Reintentando.</translation>
     </message>
     <message>
         <source>Discord authorization could not be completed.</source>
-        <translation>No se pudo completar la autorizaci?n de Discord.</translation>
+        <translation>No se pudo completar la autorización de Discord.</translation>
     </message>
     <message>
         <source>Discord did not provide a refresh token.</source>
-        <translation>Discord no proporcion? un token de actualizaci?n.</translation>
+        <translation>Discord no proporcionó un token de actualización.</translation>
     </message>
     <message>
         <source>Discord authorization could not be saved securely.</source>
-        <translation>No se pudo guardar la autorizaci?n de Discord de forma segura.</translation>
+        <translation>No se pudo guardar la autorización de Discord de forma segura.</translation>
     </message>
     <message>
         <source>Discord voice channel integration is available only on Windows.</source>
-        <translation>La integraci?n del canal de voz de Discord solo est? disponible en Windows.</translation>
+        <translation>La integración del canal de voz de Discord solo está disponible en Windows.</translation>
     </message>
 </context>
 <context>

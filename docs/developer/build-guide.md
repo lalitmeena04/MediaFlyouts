@@ -127,6 +127,10 @@ bot/backend with permission enforcement (`MUTE_MEMBERS` and `DEAFEN_MEMBERS`);
 it is not exposed by these RPC commands.
 Permission upgrades open a fresh IPC session before `AUTHORIZE`. If an upgrade
 is rejected, another fresh session authenticates the saved read-only token.
+Expired grants are refreshed on reconnect as well as startup. Token requests
+have a 15-second transfer timeout. Transient refresh failures retain the saved
+grant and retry with delays from 5 seconds up to 5 minutes; only an OAuth
+`invalid_grant` response clears it.
 Authentication failures expose a **Reconnect** action instead of a channel-data
 error.
 The Discord Widget card is gated by the existing Pro taskbar-widget
@@ -135,6 +139,7 @@ and reads voice-channel participants over local RPC. A separate taskbar window
 shows their avatars and speaking rings, independently of the media widget.
 In Stack layout it participates in `WidgetStack`, sharing the same frame and
 page transitions as media and peripheral pages.
+The voice menu uses a dedicated window so it also works on Qt 6.7.
 Channel-scoped voice-state and speaking subscriptions are replaced when the
 selected channel changes. Avatars load from Discord's CDN; no audio is captured.
 The participant model owns the live member list. Join/leave events insert or

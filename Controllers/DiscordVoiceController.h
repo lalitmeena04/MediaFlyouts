@@ -117,9 +117,9 @@ class DiscordVoiceController : public QObject {
                 QString userId;
         };
 
-        static bool readTokens(Tokens* tokens);
-        static bool writeTokens(const Tokens& tokens);
-        static void deleteTokens();
+        bool readTokens(Tokens* tokens) const;
+        bool writeTokens(const Tokens& tokens) const;
+        void deleteTokens() const;
         void connectToDiscord();
         void restartRpcSession();
         void tryNextPipe();
@@ -163,9 +163,11 @@ class DiscordVoiceController : public QObject {
         QString m_currentUserId;
         QString m_controlNonce;
         QString m_controlError;
+        QString m_credentialTarget = QStringLiteral("MediaFlyouts.DiscordRPC");
         quint64 m_channelGeneration = 0;
         Stage m_stage = Stage::Idle;
         int m_pipeIndex = 0;
+        int m_tokenRetryStep = 0;
         bool m_enabled = false;
         bool m_authorizationBlocked = false;
         bool m_authorizationAttempted = false;

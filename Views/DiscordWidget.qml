@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Window
 import QtQuick.Controls.Basic
 import MediaFlyouts
 
@@ -20,13 +21,12 @@ DockableWidget {
     readonly property int naturalHeight: root.avatarSize + 10
     width: root.stacked ? root.stack.frameWidth : root.naturalWidth
     height: root.stacked ? root.stack.frameHeight : root.naturalHeight
-    precedingWidth: {
+    precedingWidget: {
         if(root.stacked)
-            return 0
-        var mediaWidth = root.mediaWidget && root.mediaWidget.visible ? root.mediaWidget.width + 8 : 0
-        var peripheralWidth = root.peripheralsWidget && root.peripheralsWidget.visible
-            ? root.peripheralsWidget.width + 8 : 0
-        return mediaWidth + peripheralWidth
+            return null
+        if(root.peripheralsWidget && root.peripheralsWidget.visible)
+            return root.peripheralsWidget
+        return root.mediaWidget && root.mediaWidget.visible ? root.mediaWidget : null
     }
 
     onPageActiveChanged: {
@@ -99,7 +99,26 @@ DockableWidget {
     function openControls(participant) {
         tip.hide()
         controlsMenu.targetParticipant = participant
-        controlsMenu.popup(root.contentItem, 0, -controlsMenu.implicitHeight - 8)
+        var anchor = root.contentItem.mapToGlobal(0, 0)
+        var monitor = monitors.geometry(root.dockMonitor)
+        controlsWindow.x = Math.max(monitor.x + 4, Math.min(anchor.x, monitor.x + monitor.width - controlsWindow.width - 4))
+        controlsWindow.y = Math.max(monitor.y + 4, Math.min(anchor.y - controlsWindow.height - 8,
+            monitor.y + monitor.height - controlsWindow.height - 4))
+        controlsWindow.show()
+        controlsMenu.open()
+        controlsWindow.requestActivate()
+    }
+
+    Window {
+        id: controlsWindow
+        objectName: "discordControlsWindow"
+        transientParent: root
+        flags: Qt.Popup | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
+        color: "transparent"
+        width: controlsMenu.width
+        height: controlsMenu.implicitHeight
+        onClosing: controlsMenu.close()
+        onActiveChanged: if(!active && visible) controlsMenu.close()
     }
 
     component VoiceMenuItem: MenuItem {
@@ -148,11 +167,11 @@ DockableWidget {
     Menu {
         id: controlsMenu
         objectName: "discordControlsMenu"
-        parent: root.contentItem
-        popupType: Popup.Window
+        parent: controlsWindow.contentItem
         width: 300
         padding: 8
-        margins: 8
+        margins: 0
+        onClosed: controlsWindow.hide()
         background: Rectangle {
             objectName: "voiceMenuBackground"
             radius: 12
@@ -303,15 +322,19 @@ DockableWidget {
                 width: 80
                 anchors.verticalCenter: parent.verticalCenter
                 Text {
+                    objectName: "discordChannelName"
                     width: parent.width
                     text: discordVoice.channelName
+                    textFormat: Text.PlainText
                     color: root.fgPrimary
                     font.pixelSize: 11
                     elide: Text.ElideRight
                 }
                 Text {
+                    objectName: "discordGuildName"
                     width: parent.width
                     text: discordVoice.guildName.length > 0 ? discordVoice.guildName : qsTr("Discord")
+                    textFormat: Text.PlainText
                     color: root.fgSecondary
                     font.pixelSize: 9
                     elide: Text.ElideRight
@@ -381,6 +404,7 @@ DockableWidget {
                             Text {
                                 anchors.centerIn: parent
                                 text: participant.displayName.slice(0, 1).toUpperCase()
+                                textFormat: Text.PlainText
                                 color: root.fgPrimary
                                 font.pixelSize: 12
                             }

@@ -11,7 +11,13 @@ Window {
     property int dockMonitor: settings.taskbarWidgetMonitor
     property bool pollActive: false
     property string logName: "DockableWidget"
-    property real precedingWidth: 0
+    property var precedingWidget: null
+    readonly property real precedingWidth: {
+        if(!precedingWidget || !precedingWidget.visible)
+            return 0
+        var step = settings.taskbarWidgetSide === 1 ? (precedingWidget.width + width) / 2 : precedingWidget.width
+        return precedingWidget.precedingWidth + step + 8
+    }
 
     // Widget colors. They follow the taskbar backdrop when adaptive colors are on,
     // so text stays readable over a transparent taskbar or a live wallpaper.

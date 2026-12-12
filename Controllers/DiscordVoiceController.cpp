@@ -16,6 +16,7 @@
 
 #include <cstring>
 #include <algorithm>
+#include <iterator>
 #include <utility>
 
 #ifdef Q_OS_WIN
@@ -42,12 +43,12 @@ constexpr quint32 kPongOpcode = 4;
 constexpr int kPipeCount = 10;
 constexpr int kReconnectMs = 5000;
 constexpr int kCommandTimeoutMs = 15000;
+constexpr int kTokenRetrySeconds[] = {5, 15, 30, 60, 300};
 const QStringList kVoiceEvents{QStringLiteral("VOICE_STATE_CREATE"), QStringLiteral("VOICE_STATE_UPDATE"),
                                QStringLiteral("VOICE_STATE_DELETE"), QStringLiteral("SPEAKING_START"),
                                QStringLiteral("SPEAKING_STOP")};
 const QJsonArray kRequiredScopes{QStringLiteral("rpc"), QStringLiteral("rpc.voice.read")};
 const QString kVoiceWriteScope = QStringLiteral("rpc.voice.write");
-constexpr wchar_t kCredentialTarget[] = L"MediaFlyouts.DiscordRPC";
 const QString kClientId = QString::fromLatin1(MEDIAFLYOUTS_DISCORD_CLIENT_ID).trimmed();
 const QString kRedirectUri = QString::fromLatin1(MEDIAFLYOUTS_DISCORD_REDIRECT_URI).trimmed();
 
@@ -444,7 +445,9 @@ void DiscordVoiceController::setEnabled(bool enabled) {
     m_enabled = enabled;
     m_authorizationBlocked = false;
     m_authorizationAttempted = false;
+    m_tokenRetryStep = 0;
     m_retryTimer.stop();
+    m_retryTimer.setInterval(kReconnectMs);
     m_timeoutTimer.stop();
     if(!enabled) {
         stopConnection();
@@ -458,14 +461,6 @@ void DiscordVoiceController::setEnabled(bool enabled) {
 
     m_tokens = {};
     readTokens(&m_tokens);
-    if(m_tokens.expiresAt <= QDateTime::currentSecsSinceEpoch() + 60 && !m_tokens.refreshToken.isEmpty()) {
-        QUrlQuery fields;
-        fields.addQueryItem(QStringLiteral("client_id"), kClientId);
-        fields.addQueryItem(QStringLiteral("grant_type"), QStringLiteral("refresh_token"));
-        fields.addQueryItem(QStringLiteral("refresh_token"), m_tokens.refreshToken);
-        requestToken(fields, true);
-        return;
-    }
     connectToDiscord();
 }
 
@@ -496,7 +491,7 @@ void DiscordVoiceController::stopConnection() {
 }
 
 void DiscordVoiceController::connectToDiscord() {
-    if(!m_enabled || m_authorizationBlocked || !configured())
+    if(!m_enabled || m_authorizationBlocked || m_tokenReply || !configured())
         return;
     m_retryTimer.stop();
     m_pipeIndex = 0;
@@ -581,8 +576,14 @@ void DiscordVoiceController::handlePayload(const QJsonObject& payload) {
     }
     if(event == QStringLiteral("READY") && m_stage == Stage::Handshaking) {
         m_timeoutTimer.stop();
-        if(!m_requestVoiceControls && !m_tokens.accessToken.isEmpty()
-           && m_tokens.expiresAt > QDateTime::currentSecsSinceEpoch()) {
+        const qint64 now = QDateTime::currentSecsSinceEpoch();
+        if(!m_requestVoiceControls && !m_tokens.refreshToken.isEmpty() && m_tokens.expiresAt <= now + 60) {
+            QUrlQuery fields;
+            fields.addQueryItem(QStringLiteral("client_id"), kClientId);
+            fields.addQueryItem(QStringLiteral("grant_type"), QStringLiteral("refresh_token"));
+            fields.addQueryItem(QStringLiteral("refresh_token"), m_tokens.refreshToken);
+            requestToken(fields, true);
+        } else if(!m_requestVoiceControls && !m_tokens.accessToken.isEmpty() && m_tokens.expiresAt > now) {
             authenticate();
         } else {
             beginAuthorization();
@@ -823,15 +824,17 @@ void DiscordVoiceController::requestToken(const QUrlQuery& fields, bool refreshi
     setStatus(refreshing ? tr("Refreshing Discord authorization.") : tr("Completing Discord authorization."));
     QNetworkRequest request(QUrl(QStringLiteral("https://discord.com/api/oauth2/token")));
     request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/x-www-form-urlencoded"));
+    request.setTransferTimeout(kCommandTimeoutMs);
     m_tokenReply = m_network->post(request, fields.toString(QUrl::FullyEncoded).toUtf8());
     connect(m_tokenReply, &QNetworkReply::finished, this, [this, reply = m_tokenReply, refreshing] {
-        const QByteArray response = reply->readAll();
-        const auto networkError = reply->error();
-        const QString networkErrorText = reply->errorString();
         reply->deleteLater();
         if(reply != m_tokenReply)
             return;
         m_tokenReply = nullptr;
+        const QByteArray response = reply->readAll();
+        const auto networkError = reply->error();
+        const QString networkErrorText = reply->errorString();
+        const int httpStatus = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
 
         const QJsonDocument document = QJsonDocument::fromJson(response);
         const QJsonObject object = document.object();
@@ -840,16 +843,34 @@ void DiscordVoiceController::requestToken(const QUrlQuery& fields, bool refreshi
         const qint64 expiresIn = object.value(QStringLiteral("expires_in")).toVariant().toLongLong();
         if(networkError != QNetworkReply::NoError || accessToken.isEmpty() || expiresIn <= 0) {
             TRC_WARN("discord: token exchange failed: {}", networkErrorText.toStdString());
-            if(refreshing) {
+            const bool invalidGrant = httpStatus == 400
+                && object.value(QStringLiteral("error")).toString() == QStringLiteral("invalid_grant");
+            if(refreshing && invalidGrant) {
                 deleteTokens();
                 m_tokens = {};
-                connectToDiscord();
+                m_tokenRetryStep = 0;
+                m_retryTimer.setInterval(kReconnectMs);
+                if(m_socket->state() == QLocalSocket::ConnectedState)
+                    beginAuthorization();
+                else
+                    connectToDiscord();
+            } else if(refreshing) {
+                m_stage = Stage::Idle;
+                m_socket->abort();
+                const int step = m_tokenRetryStep;
+                m_tokenRetryStep = qMin(step + 1, static_cast<int>(std::size(kTokenRetrySeconds)) - 1);
+                const int delaySeconds = kTokenRetrySeconds[step];
+                TRC_WARN("discord: keeping refresh grant after HTTP {} failure; retry in {} seconds", httpStatus, delaySeconds);
+                setStatus(tr("Discord authorization could not be refreshed. Retrying."));
+                m_retryTimer.start(delaySeconds * 1000);
             } else {
                 blockAuthorization(tr("Discord authorization could not be completed."));
             }
             return;
         }
 
+        m_tokenRetryStep = 0;
+        m_retryTimer.setInterval(kReconnectMs);
         m_tokens.accessToken = accessToken;
         if(!refreshToken.isEmpty())
             m_tokens.refreshToken = refreshToken;
@@ -867,7 +888,7 @@ void DiscordVoiceController::requestToken(const QUrlQuery& fields, bool refreshi
         blockAuthorization(tr("Discord voice channel integration is available only on Windows."));
         return;
 #endif
-        if(refreshing)
+        if(m_socket->state() != QLocalSocket::ConnectedState)
             connectToDiscord();
         else
             authenticate();
@@ -932,12 +953,13 @@ void DiscordVoiceController::clearChannel() {
     emit changed();
 }
 
-bool DiscordVoiceController::readTokens(Tokens* tokens) {
+bool DiscordVoiceController::readTokens(Tokens* tokens) const {
 #ifdef Q_OS_WIN
     if(!tokens)
         return false;
     PCREDENTIALW credential = nullptr;
-    if(!CredReadW(kCredentialTarget, CRED_TYPE_GENERIC, 0, &credential)) {
+    const std::wstring target = m_credentialTarget.toStdWString();
+    if(!CredReadW(target.c_str(), CRED_TYPE_GENERIC, 0, &credential)) {
         if(GetLastError() != ERROR_NOT_FOUND)
             TRC_WARN("discord: could not read saved authorization (err={})", GetLastError());
         return false;
@@ -969,7 +991,7 @@ bool DiscordVoiceController::readTokens(Tokens* tokens) {
 #endif
 }
 
-bool DiscordVoiceController::writeTokens(const Tokens& tokens) {
+bool DiscordVoiceController::writeTokens(const Tokens& tokens) const {
 #ifdef Q_OS_WIN
     const QJsonObject object{{QStringLiteral("accessToken"), tokens.accessToken},
                              {QStringLiteral("refreshToken"), tokens.refreshToken},
@@ -981,8 +1003,9 @@ bool DiscordVoiceController::writeTokens(const Tokens& tokens) {
     }
 
     CREDENTIALW credential{};
+    const std::wstring target = m_credentialTarget.toStdWString();
     credential.Type = CRED_TYPE_GENERIC;
-    credential.TargetName = const_cast<LPWSTR>(kCredentialTarget);
+    credential.TargetName = const_cast<LPWSTR>(target.c_str());
     credential.Persist = CRED_PERSIST_LOCAL_MACHINE;
     credential.CredentialBlobSize = static_cast<DWORD>(json.size());
     credential.CredentialBlob = reinterpret_cast<LPBYTE>(const_cast<char*>(json.constData()));
@@ -997,9 +1020,10 @@ bool DiscordVoiceController::writeTokens(const Tokens& tokens) {
 #endif
 }
 
-void DiscordVoiceController::deleteTokens() {
+void DiscordVoiceController::deleteTokens() const {
 #ifdef Q_OS_WIN
-    if(!CredDeleteW(kCredentialTarget, CRED_TYPE_GENERIC, 0) && GetLastError() != ERROR_NOT_FOUND)
+    const std::wstring target = m_credentialTarget.toStdWString();
+    if(!CredDeleteW(target.c_str(), CRED_TYPE_GENERIC, 0) && GetLastError() != ERROR_NOT_FOUND)
         TRC_WARN("discord: could not remove saved authorization (err={})", GetLastError());
 #endif
 }

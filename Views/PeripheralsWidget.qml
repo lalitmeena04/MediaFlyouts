@@ -9,6 +9,7 @@ DockableWidget {
     property var mediaWidget: null
     property var stack: null
     readonly property bool stacked: root.stack !== null && root.stack.enabled
+    precedingWidget: !root.stacked && root.mediaWidget && root.mediaWidget.visible ? root.mediaWidget : null
     property bool userHidden: false
 
     readonly property var devices: {
@@ -128,19 +129,6 @@ DockableWidget {
         NumberAnimation { duration: Anim.moveMs; easing.type: Easing.OutQuad }
     }
 
-    function updatePosition() {
-        var extraOffset = 0
-        if(!root.stacked && root.mediaWidget && root.mediaWidget.visible)
-            extraOffset = root.mediaWidget.width + 8
-        var p = taskbar.widgetPosition(settings.taskbarWidgetMonitor, settings.taskbarWidgetSide,
-                                       settings.taskbarWidgetOffset + extraOffset, width, height)
-        root.x = p.x
-        root.y = p.y
-        if(root.visible)
-            taskbar.pinAboveTaskbar(root)
-        root.positioned = true
-    }
-
     onVisibleChanged: {
         log.debug("PeripheralsWidget.visible=" + visible
             + " onboardingCompleted=" + settings.onboardingCompleted
@@ -149,20 +137,16 @@ DockableWidget {
             + " userHidden=" + root.userHidden
             + " blocked=" + root.blocked
             + " monitor=" + settings.taskbarWidgetMonitor)
-        if(visible)
+        if(visible) {
             updatePosition()
+            root.positioned = true
+        }
     }
 
     Connections {
         target: batteryStatus
         function onDevicesChanged() { root.updatePosition() }
     }
-    Connections {
-        target: root.mediaWidget
-        function onVisibleChanged() { root.updatePosition() }
-        function onWidthChanged() { root.updatePosition() }
-    }
-
     // Popup or ToolTip would clip to this window bounds.
     WidgetTooltip {
         id: tip

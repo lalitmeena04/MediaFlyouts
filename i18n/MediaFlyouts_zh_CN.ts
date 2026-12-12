@@ -331,11 +331,11 @@ Unavailable: %1</source>
     </message>
     <message>
         <source>Discord voice channel</source>
-        <translation>Discord ????</translation>
+        <translation>Discord 语音频道</translation>
     </message>
     <message>
         <source>Discord Widget</source>
-        <translation>Discord ???</translation>
+        <translation>Discord 小组件</translation>
     </message>
     <message>
         <source>Widget alignment</source>
@@ -691,7 +691,7 @@ Unavailable: %1</source>
     </message>
     <message>
         <source>Discord RPC is not configured for this build.</source>
-        <translation>?????? Discord RPC?</translation>
+        <translation>此版本未配置 Discord RPC。</translation>
     </message>
     <message>
         <source>Voice controls enabled</source>
@@ -715,7 +715,7 @@ Unavailable: %1</source>
     </message>
     <message>
         <source>Forget Discord authorization</source>
-        <translation>?? Discord ??</translation>
+        <translation>忘记 Discord 授权</translation>
     </message>
     <message>
         <source>User guide</source>
@@ -1497,15 +1497,15 @@ Firefox：选择 Firefox 并点击“安装浏览器扩展”，然后在 Mozill
     </message>
     <message>
         <source>Discord did not respond. Reconnecting.</source>
-        <translation>Discord ???????????</translation>
+        <translation>Discord 未响应。正在重新连接。</translation>
     </message>
     <message>
         <source>Connecting to Discord.</source>
-        <translation>???? Discord?</translation>
+        <translation>正在连接 Discord。</translation>
     </message>
     <message>
         <source>Discord disconnected. Reconnecting.</source>
-        <translation>Discord ???????????</translation>
+        <translation>Discord 已断开。正在重新连接。</translation>
     </message>
     <message>
         <source>Connect to Discord before enabling voice controls.</source>
@@ -1533,15 +1533,15 @@ Firefox：选择 Firefox 并点击“安装浏览器扩展”，然后在 Mozill
     </message>
     <message>
         <source>Discord RPC is not configured for this build.</source>
-        <translation>?????? Discord RPC?</translation>
+        <translation>此版本未配置 Discord RPC。</translation>
     </message>
     <message>
         <source>Discord authorization removed.</source>
-        <translation>??? Discord ???</translation>
+        <translation>已移除 Discord 授权。</translation>
     </message>
     <message>
         <source>Open Discord desktop to show your voice channel.</source>
-        <translation>?? Discord ????????</translation>
+        <translation>打开 Discord 桌面应用以显示语音频道。</translation>
     </message>
     <message>
         <source>Discord rejected the voice action. Check its permissions and try again.</source>
@@ -1553,7 +1553,7 @@ Firefox：选择 Firefox 并点击“安装浏览器扩展”，然后在 Mozill
     </message>
     <message>
         <source>Discord authorization did not return a code.</source>
-        <translation>Discord ????????</translation>
+        <translation>Discord 授权未返回代码。</translation>
     </message>
     <message>
         <source>Discord did not grant the required voice permissions.</source>
@@ -1561,7 +1561,7 @@ Firefox：选择 Firefox 并点击“安装浏览器扩展”，然后在 Mozill
     </message>
     <message>
         <source>Connected to Discord.</source>
-        <translation>??? Discord?</translation>
+        <translation>已连接 Discord。</translation>
     </message>
     <message>
         <source>Discord did not grant voice control permission. The widget remains read-only.</source>
@@ -1569,7 +1569,7 @@ Firefox：选择 Firefox 并点击“安装浏览器扩展”，然后在 Mozill
     </message>
     <message>
         <source>Discord authorization was declined or is not available for this app.</source>
-        <translation>??? Discord ??????????????</translation>
+        <translation>Discord 授权被拒绝，或此应用无法使用该授权。</translation>
     </message>
     <message>
         <source>Discord authentication failed (code %1). Reconnect to try again.</source>
@@ -1577,39 +1577,43 @@ Firefox：选择 Firefox 并点击“安装浏览器扩展”，然后在 Mozill
     </message>
     <message>
         <source>Discord could not provide voice channel information.</source>
-        <translation>Discord ???????????</translation>
+        <translation>Discord 无法提供语音频道信息。</translation>
     </message>
     <message>
         <source>Approve MediaFlyouts in Discord.</source>
-        <translation>?? Discord ??? MediaFlyouts?</translation>
+        <translation>请在 Discord 中授权 MediaFlyouts。</translation>
     </message>
     <message>
         <source>Authenticating with Discord.</source>
-        <translation>???? Discord ???</translation>
+        <translation>正在进行 Discord 身份验证。</translation>
     </message>
     <message>
         <source>Refreshing Discord authorization.</source>
-        <translation>???? Discord ???</translation>
+        <translation>正在刷新 Discord 授权。</translation>
     </message>
     <message>
         <source>Completing Discord authorization.</source>
-        <translation>???? Discord ???</translation>
+        <translation>正在完成 Discord 授权。</translation>
+    </message>
+    <message>
+        <source>Discord authorization could not be refreshed. Retrying.</source>
+        <translation>无法刷新 Discord 授权。正在重试。</translation>
     </message>
     <message>
         <source>Discord authorization could not be completed.</source>
-        <translation>???? Discord ???</translation>
+        <translation>无法完成 Discord 授权。</translation>
     </message>
     <message>
         <source>Discord did not provide a refresh token.</source>
-        <translation>Discord ????????</translation>
+        <translation>Discord 未提供刷新令牌。</translation>
     </message>
     <message>
         <source>Discord authorization could not be saved securely.</source>
-        <translation>?????? Discord ???</translation>
+        <translation>无法安全保存 Discord 授权。</translation>
     </message>
     <message>
         <source>Discord voice channel integration is available only on Windows.</source>
-        <translation>Discord ?????????? Windows?</translation>
+        <translation>Discord 语音频道集成仅适用于 Windows。</translation>
     </message>
 </context>
 <context>

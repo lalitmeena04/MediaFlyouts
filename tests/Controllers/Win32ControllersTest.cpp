@@ -12,6 +12,12 @@
 #include <QUuid>
 #include <QSet>
 #include <QPersistentModelIndex>
+#include <QDateTime>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QUrlQuery>
+#include <cstring>
+#include <algorithm>
 
 #include <windows.h>
 
@@ -41,6 +47,58 @@ struct FakeComInterface {
         ++*releaseCount;
         delete this;
     }
+};
+
+class FakeDiscordReply : public QNetworkReply {
+    public:
+        FakeDiscordReply(const QNetworkRequest& request, QObject* parent) : QNetworkReply(parent) {
+            setRequest(request);
+            setUrl(request.url());
+            open(QIODevice::ReadOnly | QIODevice::Unbuffered);
+        }
+        void finish(int status, const QJsonObject& data, NetworkError error = NoError) {
+            m_body = QJsonDocument(data).toJson(QJsonDocument::Compact);
+            setAttribute(QNetworkRequest::HttpStatusCodeAttribute, status);
+            if(error != NoError)
+                setError(error, QStringLiteral("Simulated token endpoint failure"));
+            setFinished(true);
+            emit readyRead();
+            emit finished();
+        }
+        void abort() override {
+            if(!isFinished())
+                finish(0, {}, OperationCanceledError);
+        }
+        qint64 bytesAvailable() const override { return m_body.size() + QNetworkReply::bytesAvailable(); }
+
+    protected:
+        qint64 readData(char* data, qint64 maximum) override {
+            const qint64 count = qMin<qint64>(maximum, m_body.size());
+            if(count == 0)
+                return -1;
+            std::memcpy(data, m_body.constData(), static_cast<size_t>(count));
+            m_body.remove(0, count);
+            return count;
+        }
+
+    private:
+        QByteArray m_body;
+};
+
+class FakeDiscordNetwork : public QNetworkAccessManager {
+    public:
+        using QNetworkAccessManager::QNetworkAccessManager;
+        int requests = 0;
+        QByteArray body;
+        FakeDiscordReply* reply = nullptr;
+
+    protected:
+        QNetworkReply* createRequest(Operation, const QNetworkRequest& request, QIODevice* outgoing) override {
+            ++requests;
+            body = outgoing ? outgoing->readAll() : QByteArray();
+            reply = new FakeDiscordReply(request, this);
+            return reply;
+        }
 };
 
 } // namespace
@@ -130,8 +188,13 @@ class DiscordVoiceControllerTest : public ::testing::Test {
         DiscordVoiceController controller;
         QLocalServer server;
         QLocalSocket* peer = nullptr;
+        FakeDiscordNetwork* network = nullptr;
 
         void SetUp() override {
+            controller.m_credentialTarget = QStringLiteral("MediaFlyouts.DiscordRPC.Test.") + QUuid::createUuid().toString();
+            delete controller.m_network;
+            network = new FakeDiscordNetwork(&controller);
+            controller.m_network = network;
             ASSERT_TRUE(server.listen(QStringLiteral("MediaFlyouts.DiscordTest.") + QUuid::createUuid().toString()));
             controller.m_socket->connectToServer(server.serverName());
             ASSERT_TRUE(QTest::qWaitFor([this] { return server.hasPendingConnections(); }));
@@ -142,7 +205,27 @@ class DiscordVoiceControllerTest : public ::testing::Test {
             ASSERT_TRUE(QTest::qWaitFor([this] { return peer->bytesAvailable() > 0; }));
             peer->readAll();
         }
-        void TearDown() override { controller.setEnabled(false); }
+        void TearDown() override {
+            controller.setEnabled(false);
+            controller.deleteTokens();
+        }
+        void expiredGrant() {
+            controller.m_tokens = {"expired-access-token", "valid-refresh-token", QDateTime::currentSecsSinceEpoch() - 1};
+            ASSERT_TRUE(controller.writeTokens(controller.m_tokens));
+        }
+        void ready() {
+            controller.m_stage = DiscordVoiceController::Stage::Handshaking;
+            controller.handlePayload({{"cmd", "DISPATCH"}, {"evt", "READY"}, {"data", QJsonObject{}}});
+        }
+        QString savedRefreshToken() {
+            DiscordVoiceController::Tokens tokens;
+            return controller.readTokens(&tokens) ? tokens.refreshToken : QString();
+        }
+        int retryInterval() const { return controller.m_retryTimer.interval(); }
+        bool authorizationPending() const {
+            return std::any_of(controller.m_pendingCommands.cbegin(), controller.m_pendingCommands.cend(),
+                               [](const auto& pending) { return pending.command == QStringLiteral("AUTHORIZE"); });
+        }
         void acceptReconnect() {
             ASSERT_TRUE(QTest::qWaitFor([this] { return server.hasPendingConnections(); }));
             delete peer;
@@ -185,20 +268,29 @@ class DiscordVoiceControllerTest : public ::testing::Test {
             authenticateWithScopes(QJsonArray{"rpc", "rpc.voice.read"});
         }
         QJsonObject takeRequest(const QString& command) {
-            EXPECT_TRUE(QTest::qWaitFor([this] { return framesWritten(); }));
-            QByteArray frames = peer->readAll();
-            while(!frames.isEmpty()) {
-                mf::DiscordRpcFrame frame;
-                if(mf::takeDiscordRpcFrame(&frames, &frame) != mf::DiscordRpcReadResult::Ready) {
-                    ADD_FAILURE() << "Incomplete request frame";
-                    return {};
+            QByteArray frames;
+            QJsonObject matched;
+            const bool found = QTest::qWaitFor([&] {
+                frames.append(peer->readAll());
+                while(!frames.isEmpty()) {
+                    mf::DiscordRpcFrame frame;
+                    const auto result = mf::takeDiscordRpcFrame(&frames, &frame);
+                    if(result == mf::DiscordRpcReadResult::Incomplete)
+                        return false;
+                    if(result == mf::DiscordRpcReadResult::Invalid) {
+                        ADD_FAILURE() << "Invalid request frame";
+                        return true;
+                    }
+                    const auto payload = QJsonDocument::fromJson(frame.payload).object();
+                    if(payload["cmd"].toString() == command) {
+                        matched = payload;
+                        return true;
+                    }
                 }
-                const auto payload = QJsonDocument::fromJson(frame.payload).object();
-                if(payload["cmd"].toString() == command)
-                    return payload;
-            }
-            ADD_FAILURE() << "Missing request: " << command.toStdString();
-            return {};
+                return false;
+            });
+            EXPECT_TRUE(found) << "Missing request: " << command.toStdString();
+            return matched;
         }
         void answerAction(const QJsonValue& data, bool error = false) {
             controller.handlePayload({{"nonce", controller.m_controlNonce}, {"data", data},
@@ -321,6 +413,54 @@ TEST_F(DiscordVoiceControllerTest, RequestsVoiceReadPermissionForAnExistingAutho
     EXPECT_FALSE(args["code_challenge"].toString().isEmpty());
     authenticateWithScopes(QJsonArray{"rpc", "rpc.voice.read"});
     EXPECT_TRUE(controller.connected());
+}
+
+TEST_F(DiscordVoiceControllerTest, ReconnectRefreshesExpiredGrantWithABoundedRequestBeforeAuthenticating) {
+    expiredGrant();
+    ready();
+    ASSERT_EQ(network->requests, 1);
+    EXPECT_FALSE(authorizationPending());
+    const QUrlQuery fields(QString::fromUtf8(network->body));
+    EXPECT_EQ(fields.queryItemValue("grant_type"), QStringLiteral("refresh_token"));
+    EXPECT_EQ(fields.queryItemValue("refresh_token"), QStringLiteral("valid-refresh-token"));
+    EXPECT_GT(network->reply->request().transferTimeout(), 0);
+    EXPECT_LE(network->reply->request().transferTimeout(), 30000);
+    retryConnection();
+    EXPECT_EQ(network->requests, 1);
+    network->reply->finish(200, {{"access_token", "refreshed-access"}, {"refresh_token", "rotated-refresh"},
+                                 {"expires_in", 3600}});
+    EXPECT_EQ(takeRequest("AUTHENTICATE")["args"].toObject()["access_token"].toString(), QStringLiteral("refreshed-access"));
+    EXPECT_EQ(savedRefreshToken(), QStringLiteral("rotated-refresh"));
+    EXPECT_FALSE(authorizationPending());
+}
+
+TEST_F(DiscordVoiceControllerTest, TemporaryRefreshFailuresKeepCredentialsAndBackOff) {
+    expiredGrant();
+    const int expectedDelays[] = {5000, 15000, 30000, 60000, 300000, 300000};
+    for(int delay : expectedDelays) {
+        ready();
+        ASSERT_NE(network->reply, nullptr);
+        network->reply->finish(503, {{"error", "server_error"}}, QNetworkReply::ServiceUnavailableError);
+        EXPECT_EQ(savedRefreshToken(), QStringLiteral("valid-refresh-token"));
+        EXPECT_FALSE(controller.connectionBusy());
+        EXPECT_TRUE(retryActive());
+        EXPECT_EQ(retryInterval(), delay);
+        EXPECT_FALSE(authorizationPending());
+    }
+    ready();
+    network->reply->finish(0, {}, QNetworkReply::TimeoutError);
+    EXPECT_EQ(savedRefreshToken(), QStringLiteral("valid-refresh-token"));
+    EXPECT_FALSE(controller.connectionBusy());
+    EXPECT_TRUE(retryActive());
+}
+
+TEST_F(DiscordVoiceControllerTest, OnlyInvalidGrantRemovesRefreshAuthorization) {
+    expiredGrant();
+    ready();
+    network->reply->finish(400, {{"error", "invalid_grant"}}, QNetworkReply::ContentAccessDenied);
+    EXPECT_TRUE(savedRefreshToken().isEmpty());
+    EXPECT_TRUE(authorizationPending());
+    EXPECT_EQ(takeRequest("AUTHORIZE")["args"].toObject()["scopes"].toArray(), (QJsonArray{"rpc", "rpc.voice.read"}));
 }
 
 TEST_F(DiscordVoiceControllerTest, MissingVoicePermissionAfterConsentDoesNotLoop) {

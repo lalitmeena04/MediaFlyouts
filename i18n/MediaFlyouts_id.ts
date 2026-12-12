@@ -1596,6 +1596,10 @@ Ekstensi menampilkan ikon situs saat artwork media tidak tersedia dan memungkink
         <translation>Menyelesaikan otorisasi Discord.</translation>
     </message>
     <message>
+        <source>Discord authorization could not be refreshed. Retrying.</source>
+        <translation>Otorisasi Discord tidak dapat diperbarui. Mencoba lagi.</translation>
+    </message>
+    <message>
         <source>Discord authorization could not be completed.</source>
         <translation>Otorisasi Discord tidak dapat diselesaikan.</translation>
     </message>

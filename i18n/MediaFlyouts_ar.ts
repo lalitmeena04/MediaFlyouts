@@ -331,11 +331,11 @@ Unavailable: %1</source>
     </message>
     <message>
         <source>Discord voice channel</source>
-        <translation>???? Discord ???????</translation>
+        <translation>قناة Discord الصوتية</translation>
     </message>
     <message>
         <source>Discord Widget</source>
-        <translation>???? Discord</translation>
+        <translation>عنصر واجهة Discord</translation>
     </message>
     <message>
         <source>Widget alignment</source>
@@ -691,7 +691,7 @@ Unavailable: %1</source>
     </message>
     <message>
         <source>Discord RPC is not configured for this build.</source>
-        <translation>?? ??? ????? Discord RPC ?? ??? ???????.</translation>
+        <translation>لم يتم إعداد Discord RPC في هذا الإصدار.</translation>
     </message>
     <message>
         <source>Voice controls enabled</source>
@@ -715,7 +715,7 @@ Unavailable: %1</source>
     </message>
     <message>
         <source>Forget Discord authorization</source>
-        <translation>????? ????? Discord</translation>
+        <translation>نسيان تفويض Discord</translation>
     </message>
     <message>
         <source>User guide</source>
@@ -1497,15 +1497,15 @@ Firefox: اختر Firefox واضغط تثبيت إضافة المتصفح، ثم
     </message>
     <message>
         <source>Discord did not respond. Reconnecting.</source>
-        <translation>?? ????? Discord. ???? ????? ???????.</translation>
+        <translation>لم يستجب Discord. تجري إعادة الاتصال.</translation>
     </message>
     <message>
         <source>Connecting to Discord.</source>
-        <translation>???? ??????? ?? Discord.</translation>
+        <translation>جارٍ الاتصال بـ Discord.</translation>
     </message>
     <message>
         <source>Discord disconnected. Reconnecting.</source>
-        <translation>????? ????? Discord. ???? ????? ???????.</translation>
+        <translation>انقطع اتصال Discord. تجري إعادة الاتصال.</translation>
     </message>
     <message>
         <source>Connect to Discord before enabling voice controls.</source>
@@ -1533,15 +1533,15 @@ Firefox: اختر Firefox واضغط تثبيت إضافة المتصفح، ثم
     </message>
     <message>
         <source>Discord RPC is not configured for this build.</source>
-        <translation>?? ??? ????? Discord RPC ?? ??? ???????.</translation>
+        <translation>لم يتم إعداد Discord RPC في هذا الإصدار.</translation>
     </message>
     <message>
         <source>Discord authorization removed.</source>
-        <translation>??? ????? ????? Discord.</translation>
+        <translation>تمت إزالة تفويض Discord.</translation>
     </message>
     <message>
         <source>Open Discord desktop to show your voice channel.</source>
-        <translation>???? Discord ???? ????? ???????.</translation>
+        <translation>افتح تطبيق Discord لسطح المكتب لعرض قناتك الصوتية.</translation>
     </message>
     <message>
         <source>Discord rejected the voice action. Check its permissions and try again.</source>
@@ -1553,7 +1553,7 @@ Firefox: اختر Firefox واضغط تثبيت إضافة المتصفح، ثم
     </message>
     <message>
         <source>Discord authorization did not return a code.</source>
-        <translation>?? ????? ????? Discord ?????.</translation>
+        <translation>لم يُرجع تفويض Discord رمزًا.</translation>
     </message>
     <message>
         <source>Discord did not grant the required voice permissions.</source>
@@ -1561,7 +1561,7 @@ Firefox: اختر Firefox واضغط تثبيت إضافة المتصفح، ثم
     </message>
     <message>
         <source>Connected to Discord.</source>
-        <translation>?? ??????? ?? Discord.</translation>
+        <translation>تم الاتصال بـ Discord.</translation>
     </message>
     <message>
         <source>Discord did not grant voice control permission. The widget remains read-only.</source>
@@ -1569,7 +1569,7 @@ Firefox: اختر Firefox واضغط تثبيت إضافة المتصفح، ثم
     </message>
     <message>
         <source>Discord authorization was declined or is not available for this app.</source>
-        <translation>?? ??? ????? Discord ?? ??? ??? ???? ???? ???????.</translation>
+        <translation>تم رفض تفويض Discord أو أنه غير متاح لهذا التطبيق.</translation>
     </message>
     <message>
         <source>Discord authentication failed (code %1). Reconnect to try again.</source>
@@ -1577,39 +1577,43 @@ Firefox: اختر Firefox واضغط تثبيت إضافة المتصفح، ثم
     </message>
     <message>
         <source>Discord could not provide voice channel information.</source>
-        <translation>???? ??? Discord ????? ??????? ?????? ???????.</translation>
+        <translation>تعذر على Discord توفير معلومات القناة الصوتية.</translation>
     </message>
     <message>
         <source>Approve MediaFlyouts in Discord.</source>
-        <translation>???? ??? MediaFlyouts ?? Discord.</translation>
+        <translation>وافق على MediaFlyouts في Discord.</translation>
     </message>
     <message>
         <source>Authenticating with Discord.</source>
-        <translation>???? ???????? ?? Discord.</translation>
+        <translation>تجري المصادقة مع Discord.</translation>
     </message>
     <message>
         <source>Refreshing Discord authorization.</source>
-        <translation>???? ????? ????? Discord.</translation>
+        <translation>جارٍ تجديد تفويض Discord.</translation>
     </message>
     <message>
         <source>Completing Discord authorization.</source>
-        <translation>???? ????? ????? Discord.</translation>
+        <translation>جارٍ إكمال تفويض Discord.</translation>
+    </message>
+    <message>
+        <source>Discord authorization could not be refreshed. Retrying.</source>
+        <translation>تعذر تجديد تفويض Discord. ستتم إعادة المحاولة.</translation>
     </message>
     <message>
         <source>Discord authorization could not be completed.</source>
-        <translation>???? ????? ????? Discord.</translation>
+        <translation>تعذر إكمال تفويض Discord.</translation>
     </message>
     <message>
         <source>Discord did not provide a refresh token.</source>
-        <translation>?? ???? Discord ??? ?????.</translation>
+        <translation>لم يوفر Discord رمز تحديث.</translation>
     </message>
     <message>
         <source>Discord authorization could not be saved securely.</source>
-        <translation>???? ??? ????? Discord ?????.</translation>
+        <translation>تعذر حفظ تفويض Discord بأمان.</translation>
     </message>
     <message>
         <source>Discord voice channel integration is available only on Windows.</source>
-        <translation>????? ???? Discord ??????? ???? ??? Windows ???.</translation>
+        <translation>تكامل قنوات Discord الصوتية متاح على Windows فقط.</translation>
     </message>
 </context>
 <context>

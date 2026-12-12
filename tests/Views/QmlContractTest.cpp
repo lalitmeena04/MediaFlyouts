@@ -130,7 +130,9 @@ TEST(QmlContractTest, DiscordWidgetIsIndependentAndUpdatesSpeakingRingWithoutRep
             property color accent: "#5865F2"
             property color border: "#333333"
             signal changed()
-            function widgetPosition(monitor, side, offset, width, height) { return Qt.point(offset, 100) }
+            function widgetPosition(monitor, side, offset, width, height) {
+                return Qt.point((side === 1 ? (1920 - width) / 2 : 0) + offset, 100)
+            }
             function geometry(monitor) { return Qt.rect(0, 0, 1920, 1080) }
             function pinAboveTaskbar(widget) {}
             function debug(text) {}
@@ -225,6 +227,19 @@ TEST(QmlContractTest, DiscordWidgetIsIndependentAndUpdatesSpeakingRingWithoutRep
         return menuContent->window() && menuContent->window() != window && menuContent->window()->isVisible();
     }));
     EXPECT_GT(menuContent->window()->height(), window->height());
+    auto* controlsWindow = widget->findChild<QQuickWindow*>(QStringLiteral("discordControlsWindow"));
+    ASSERT_TRUE(controlsWindow);
+    EXPECT_EQ(menuContent->window(), controlsWindow);
+    const QString widgetSource = loadSource("Views/DiscordWidget.qml");
+    EXPECT_FALSE(widgetSource.contains(QStringLiteral("popupType:")));
+    EXPECT_FALSE(widgetSource.contains(QStringLiteral("Popup.Window")));
+    voice->setProperty("channelName", "<b>General</b>");
+    voice->setProperty("guildName", "<i>Server</i>");
+    for(const char* name : {"discordChannelName", "discordGuildName", "widgetTooltipText"}) {
+        auto* label = widget->findChild<QObject*>(QString::fromLatin1(name));
+        ASSERT_TRUE(label) << name;
+        EXPECT_EQ(label->property("textFormat").toInt(), 0); // Text.PlainText.
+    }
     auto* separator = widget->findChild<QObject*>(QStringLiteral("selfControlsSeparator"));
     ASSERT_TRUE(separator);
     const auto expectSelfControls = [&](bool shown) {
@@ -268,6 +283,7 @@ TEST(QmlContractTest, DiscordWidgetIsIndependentAndUpdatesSpeakingRingWithoutRep
     settings.setAppTheme(1);
     verifyContrast();
     QMetaObject::invokeMethod(menu, "close");
+    EXPECT_FALSE(controlsWindow->isVisible());
     voice->setProperty("connected", false);
     voice->setProperty("connectionBusy", true);
     EXPECT_FALSE(authorize->property("enabled").toBool());
@@ -306,12 +322,14 @@ TEST(QmlContractTest, DiscordWidgetIsIndependentAndUpdatesSpeakingRingWithoutRep
     QQmlPropertyMap media;
     media.insert("visible", true);
     media.insert("width", 180);
+    media.insert("precedingWidth", 0);
     media.insert("eligible", true);
     media.insert("naturalWidth", 180);
     media.insert("naturalHeight", 40);
     QQmlPropertyMap peripheral;
     peripheral.insert("visible", true);
     peripheral.insert("width", 60);
+    peripheral.insert("precedingWidth", 188);
     peripheral.insert("eligible", true);
     peripheral.insert("widestSectionWidth", 60);
     peripheral.insert("naturalHeight", 32);
@@ -319,6 +337,23 @@ TEST(QmlContractTest, DiscordWidgetIsIndependentAndUpdatesSpeakingRingWithoutRep
     widget->setProperty("mediaWidget", QVariant::fromValue<QObject*>(&media));
     widget->setProperty("peripheralsWidget", QVariant::fromValue<QObject*>(&peripheral));
     EXPECT_EQ(widget->property("precedingWidth").toInt(), 256);
+    for(int i = 2; i <= 8; ++i)
+        participants.upsertParticipant({QString::number(i), QStringLiteral("Member %1").arg(i), ""});
+    media.insert("visible", false);
+    peripheral.insert("width", 54);
+    peripheral.insert("precedingWidth", 0);
+    settings.setTaskbarWidgetSide(1);
+    EXPECT_EQ(widget->property("naturalWidth").toInt(), 388);
+    const int peripheralX = (1920 - 54) / 2 + settings.taskbarWidgetOffset();
+    EXPECT_EQ(widget->property("x").toInt(), peripheralX + 54 + 8);
+    media.insert("visible", true);
+    media.insert("width", 240);
+    peripheral.insert("precedingWidth", (240 + 54) / 2 + 8);
+    EXPECT_EQ(widget->property("x").toInt(), peripheralX + peripheral.value("precedingWidth").toInt() + 54 + 8);
+    settings.setTaskbarWidgetSide(0);
+    media.insert("width", 180);
+    peripheral.insert("width", 60);
+    peripheral.insert("precedingWidth", 188);
     QQmlComponent stackComponent(&engine,
         QUrl::fromLocalFile(QStringLiteral(MEDIAFLYOUTS_SOURCE_DIR "/Views/WidgetStack.qml")));
     std::unique_ptr<QObject> stack(stackComponent.create());
@@ -1509,7 +1544,7 @@ TEST(QmlContractTest, WidgetStackPagesMediaDiscordAndPeripheralSections) {
     expectContains(peripherals, QStringLiteral("return deviceSections.filter(function(section) { return section.label === root.displayedSection })"));
     expectContains(peripherals, QStringLiteral("model: root.shownSections"));
     expectContains(peripherals, QStringLiteral("root.stack.cycle(event.angleDelta.y > 0 ? -1 : 1)"));
-    expectContains(peripherals, QStringLiteral("if(!root.stacked && root.mediaWidget && root.mediaWidget.visible)"));
+    expectContains(peripherals, QStringLiteral("precedingWidget: !root.stacked && root.mediaWidget && root.mediaWidget.visible"));
 
     const QString dashboard = loadSource("Views/Dashboard.qml");
     expectContains(dashboard, QStringLiteral("model: [qsTr(\"Side by side\"), qsTr(\"Stack\")]"));

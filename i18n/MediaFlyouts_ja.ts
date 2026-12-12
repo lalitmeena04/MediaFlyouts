@@ -331,11 +331,11 @@ Unavailable: %1</source>
     </message>
     <message>
         <source>Discord voice channel</source>
-        <translation>Discord?????????</translation>
+        <translation>Discordボイスチャンネル</translation>
     </message>
     <message>
         <source>Discord Widget</source>
-        <translation>Discord??????</translation>
+        <translation>Discordウィジェット</translation>
     </message>
     <message>
         <source>Widget alignment</source>
@@ -691,7 +691,7 @@ Unavailable: %1</source>
     </message>
     <message>
         <source>Discord RPC is not configured for this build.</source>
-        <translation>???????Discord RPC???????????</translation>
+        <translation>このビルドにはDiscord RPCが設定されていません。</translation>
     </message>
     <message>
         <source>Voice controls enabled</source>
@@ -715,7 +715,7 @@ Unavailable: %1</source>
     </message>
     <message>
         <source>Forget Discord authorization</source>
-        <translation>Discord??????</translation>
+        <translation>Discordの認証を削除</translation>
     </message>
     <message>
         <source>User guide</source>
@@ -1497,15 +1497,15 @@ Firefox：Firefox を選んで「ブラウザー拡張機能をインストー�
     </message>
     <message>
         <source>Discord did not respond. Reconnecting.</source>
-        <translation>Discord????????????????????</translation>
+        <translation>Discordが応答しませんでした。再接続しています。</translation>
     </message>
     <message>
         <source>Connecting to Discord.</source>
-        <translation>Discord?????????</translation>
+        <translation>Discordに接続しています。</translation>
     </message>
     <message>
         <source>Discord disconnected. Reconnecting.</source>
-        <translation>Discord???????????????????</translation>
+        <translation>Discordとの接続が切れました。再接続しています。</translation>
     </message>
     <message>
         <source>Connect to Discord before enabling voice controls.</source>
@@ -1533,15 +1533,15 @@ Firefox：Firefox を選んで「ブラウザー拡張機能をインストー�
     </message>
     <message>
         <source>Discord RPC is not configured for this build.</source>
-        <translation>???????Discord RPC???????????</translation>
+        <translation>このビルドにはDiscord RPCが設定されていません。</translation>
     </message>
     <message>
         <source>Discord authorization removed.</source>
-        <translation>Discord???????????</translation>
+        <translation>Discordの認証を削除しました。</translation>
     </message>
     <message>
         <source>Open Discord desktop to show your voice channel.</source>
-        <translation>Discord??????????????????????????</translation>
+        <translation>ボイスチャンネルを表示するにはDiscordデスクトップアプリを開いてください。</translation>
     </message>
     <message>
         <source>Discord rejected the voice action. Check its permissions and try again.</source>
@@ -1553,7 +1553,7 @@ Firefox：Firefox を選んで「ブラウザー拡張機能をインストー�
     </message>
     <message>
         <source>Discord authorization did not return a code.</source>
-        <translation>Discord??????????????????</translation>
+        <translation>Discordの認証からコードが返されませんでした。</translation>
     </message>
     <message>
         <source>Discord did not grant the required voice permissions.</source>
@@ -1561,7 +1561,7 @@ Firefox：Firefox を選んで「ブラウザー拡張機能をインストー�
     </message>
     <message>
         <source>Connected to Discord.</source>
-        <translation>Discord????????</translation>
+        <translation>Discordに接続しました。</translation>
     </message>
     <message>
         <source>Discord did not grant voice control permission. The widget remains read-only.</source>
@@ -1569,7 +1569,7 @@ Firefox：Firefox を選んで「ブラウザー拡張機能をインストー�
     </message>
     <message>
         <source>Discord authorization was declined or is not available for this app.</source>
-        <translation>Discord??????????????????????????</translation>
+        <translation>Discordの認証が拒否されたか、このアプリでは利用できません。</translation>
     </message>
     <message>
         <source>Discord authentication failed (code %1). Reconnect to try again.</source>
@@ -1577,39 +1577,43 @@ Firefox：Firefox を選んで「ブラウザー拡張機能をインストー�
     </message>
     <message>
         <source>Discord could not provide voice channel information.</source>
-        <translation>Discord????????????????????????</translation>
+        <translation>Discordからボイスチャンネルの情報を取得できませんでした。</translation>
     </message>
     <message>
         <source>Approve MediaFlyouts in Discord.</source>
-        <translation>Discord?MediaFlyouts??????????</translation>
+        <translation>DiscordでMediaFlyoutsを許可してください。</translation>
     </message>
     <message>
         <source>Authenticating with Discord.</source>
-        <translation>Discord?????????</translation>
+        <translation>Discordで認証しています。</translation>
     </message>
     <message>
         <source>Refreshing Discord authorization.</source>
-        <translation>Discord????????????</translation>
+        <translation>Discordの認証を更新しています。</translation>
     </message>
     <message>
         <source>Completing Discord authorization.</source>
-        <translation>Discord????????????</translation>
+        <translation>Discordの認証を完了しています。</translation>
+    </message>
+    <message>
+        <source>Discord authorization could not be refreshed. Retrying.</source>
+        <translation>Discordの認証を更新できませんでした。再試行しています。</translation>
     </message>
     <message>
         <source>Discord authorization could not be completed.</source>
-        <translation>Discord???????????????</translation>
+        <translation>Discordの認証を完了できませんでした。</translation>
     </message>
     <message>
         <source>Discord did not provide a refresh token.</source>
-        <translation>Discord????????????????????</translation>
+        <translation>Discordから更新トークンが提供されませんでした。</translation>
     </message>
     <message>
         <source>Discord authorization could not be saved securely.</source>
-        <translation>Discord??????????????????</translation>
+        <translation>Discordの認証を安全に保存できませんでした。</translation>
     </message>
     <message>
         <source>Discord voice channel integration is available only on Windows.</source>
-        <translation>Discord????????????Windows??????????</translation>
+        <translation>Discordボイスチャンネル連携はWindowsでのみ利用できます。</translation>
     </message>
 </context>
 <context>

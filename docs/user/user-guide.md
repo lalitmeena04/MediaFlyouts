@@ -185,7 +185,8 @@ center-aligned, right if it is left-aligned. You can:
   authorization** remains available.
   **Read-only** means channel viewing works without control permission. Use
   **Reconnect** if authentication fails; you do not need to forget authorization
-  just to retry the connection;
+  just to retry the connection. Temporary token-refresh failures keep your
+  authorization and retry automatically when the connection recovers;
 - choose **Compact**, **Standard** or **Large** widget sizing;
 - assign global **Keyboard shortcuts** for play/pause, next track, mute,
   opening the media flyout, showing or hiding the media or peripheral widget,

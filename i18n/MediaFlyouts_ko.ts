@@ -331,11 +331,11 @@ Unavailable: %1</source>
     </message>
     <message>
         <source>Discord voice channel</source>
-        <translation>Discord ?? ??</translation>
+        <translation>Discord 음성 채널</translation>
     </message>
     <message>
         <source>Discord Widget</source>
-        <translation>Discord ??</translation>
+        <translation>Discord 위젯</translation>
     </message>
     <message>
         <source>Widget alignment</source>
@@ -691,7 +691,7 @@ Unavailable: %1</source>
     </message>
     <message>
         <source>Discord RPC is not configured for this build.</source>
-        <translation>? ???? Discord RPC? ???? ?? ????.</translation>
+        <translation>이 빌드에는 Discord RPC가 설정되어 있지 않습니다.</translation>
     </message>
     <message>
         <source>Voice controls enabled</source>
@@ -715,7 +715,7 @@ Unavailable: %1</source>
     </message>
     <message>
         <source>Forget Discord authorization</source>
-        <translation>Discord ?? ??</translation>
+        <translation>Discord 인증 삭제</translation>
     </message>
     <message>
         <source>User guide</source>
@@ -1497,15 +1497,15 @@ Firefox: Firefox를 선택하고 브라우저 확장 프로그램 설치를 누�
     </message>
     <message>
         <source>Discord did not respond. Reconnecting.</source>
-        <translation>Discord? ???? ????. ?? ?????.</translation>
+        <translation>Discord가 응답하지 않았습니다. 다시 연결합니다.</translation>
     </message>
     <message>
         <source>Connecting to Discord.</source>
-        <translation>Discord? ?? ????.</translation>
+        <translation>Discord에 연결 중입니다.</translation>
     </message>
     <message>
         <source>Discord disconnected. Reconnecting.</source>
-        <translation>Discord ??? ?????. ?? ?????.</translation>
+        <translation>Discord 연결이 끊겼습니다. 다시 연결합니다.</translation>
     </message>
     <message>
         <source>Connect to Discord before enabling voice controls.</source>
@@ -1533,15 +1533,15 @@ Firefox: Firefox를 선택하고 브라우저 확장 프로그램 설치를 누�
     </message>
     <message>
         <source>Discord RPC is not configured for this build.</source>
-        <translation>? ???? Discord RPC? ???? ?? ????.</translation>
+        <translation>이 빌드에는 Discord RPC가 설정되어 있지 않습니다.</translation>
     </message>
     <message>
         <source>Discord authorization removed.</source>
-        <translation>Discord ??? ???????.</translation>
+        <translation>Discord 인증을 삭제했습니다.</translation>
     </message>
     <message>
         <source>Open Discord desktop to show your voice channel.</source>
-        <translation>?? ??? ????? Discord ????? ???.</translation>
+        <translation>음성 채널을 표시하려면 Discord 데스크톱 앱을 여세요.</translation>
     </message>
     <message>
         <source>Discord rejected the voice action. Check its permissions and try again.</source>
@@ -1553,7 +1553,7 @@ Firefox: Firefox를 선택하고 브라우저 확장 프로그램 설치를 누�
     </message>
     <message>
         <source>Discord authorization did not return a code.</source>
-        <translation>Discord ?? ??? ???? ?????.</translation>
+        <translation>Discord 인증에서 코드를 반환하지 않았습니다.</translation>
     </message>
     <message>
         <source>Discord did not grant the required voice permissions.</source>
@@ -1561,7 +1561,7 @@ Firefox: Firefox를 선택하고 브라우저 확장 프로그램 설치를 누�
     </message>
     <message>
         <source>Connected to Discord.</source>
-        <translation>Discord? ???????.</translation>
+        <translation>Discord에 연결되었습니다.</translation>
     </message>
     <message>
         <source>Discord did not grant voice control permission. The widget remains read-only.</source>
@@ -1569,7 +1569,7 @@ Firefox: Firefox를 선택하고 브라우저 확장 프로그램 설치를 누�
     </message>
     <message>
         <source>Discord authorization was declined or is not available for this app.</source>
-        <translation>Discord ??? ?????? ? ??? ??? ? ????.</translation>
+        <translation>Discord 인증이 거부되었거나 이 앱에서 사용할 수 없습니다.</translation>
     </message>
     <message>
         <source>Discord authentication failed (code %1). Reconnect to try again.</source>
@@ -1577,39 +1577,43 @@ Firefox: Firefox를 선택하고 브라우저 확장 프로그램 설치를 누�
     </message>
     <message>
         <source>Discord could not provide voice channel information.</source>
-        <translation>Discord?? ?? ?? ??? ???? ?????.</translation>
+        <translation>Discord에서 음성 채널 정보를 가져오지 못했습니다.</translation>
     </message>
     <message>
         <source>Approve MediaFlyouts in Discord.</source>
-        <translation>Discord?? MediaFlyouts? ?????.</translation>
+        <translation>Discord에서 MediaFlyouts를 승인하세요.</translation>
     </message>
     <message>
         <source>Authenticating with Discord.</source>
-        <translation>Discord ?? ????.</translation>
+        <translation>Discord 인증 중입니다.</translation>
     </message>
     <message>
         <source>Refreshing Discord authorization.</source>
-        <translation>Discord ??? ???? ????.</translation>
+        <translation>Discord 인증을 갱신하고 있습니다.</translation>
     </message>
     <message>
         <source>Completing Discord authorization.</source>
-        <translation>Discord ??? ???? ????.</translation>
+        <translation>Discord 인증을 완료하고 있습니다.</translation>
+    </message>
+    <message>
+        <source>Discord authorization could not be refreshed. Retrying.</source>
+        <translation>Discord 인증을 갱신하지 못했습니다. 다시 시도합니다.</translation>
     </message>
     <message>
         <source>Discord authorization could not be completed.</source>
-        <translation>Discord ??? ??? ? ????.</translation>
+        <translation>Discord 인증을 완료할 수 없습니다.</translation>
     </message>
     <message>
         <source>Discord did not provide a refresh token.</source>
-        <translation>Discord?? ?? ??? ???? ?????.</translation>
+        <translation>Discord에서 갱신 토큰을 제공하지 않았습니다.</translation>
     </message>
     <message>
         <source>Discord authorization could not be saved securely.</source>
-        <translation>Discord ??? ???? ??? ? ????.</translation>
+        <translation>Discord 인증을 안전하게 저장할 수 없습니다.</translation>
     </message>
     <message>
         <source>Discord voice channel integration is available only on Windows.</source>
-        <translation>Discord ?? ?? ??? Windows??? ??? ? ????.</translation>
+        <translation>Discord 음성 채널 연동은 Windows에서만 사용할 수 있습니다.</translation>
     </message>
 </context>
 <context>

@@ -331,11 +331,11 @@ Unavailable: %1</source>
     </message>
     <message>
         <source>Discord voice channel</source>
-        <translation>Discord ???? ????</translation>
+        <translation>Discord वॉइस चैनल</translation>
     </message>
     <message>
         <source>Discord Widget</source>
-        <translation>Discord ?????</translation>
+        <translation>Discord विजेट</translation>
     </message>
     <message>
         <source>Widget alignment</source>
@@ -691,7 +691,7 @@ Unavailable: %1</source>
     </message>
     <message>
         <source>Discord RPC is not configured for this build.</source>
-        <translation>?? ????? ??? Discord RPC ????????? ???? ???</translation>
+        <translation>इस बिल्ड में Discord RPC कॉन्फ़िगर नहीं है।</translation>
     </message>
     <message>
         <source>Voice controls enabled</source>
@@ -715,7 +715,7 @@ Unavailable: %1</source>
     </message>
     <message>
         <source>Forget Discord authorization</source>
-        <translation>Discord ?????? ?????</translation>
+        <translation>Discord की अनुमति भूलें</translation>
     </message>
     <message>
         <source>User guide</source>
@@ -1497,15 +1497,15 @@ Firefox: Firefox चुनें, ब्राउज़र एक्सटें
     </message>
     <message>
         <source>Discord did not respond. Reconnecting.</source>
-        <translation>Discord ?? ???? ???? ????? ??? ?? ?????? ?? ??? ???</translation>
+        <translation>Discord ने जवाब नहीं दिया। फिर से कनेक्ट कर रहे हैं।</translation>
     </message>
     <message>
         <source>Connecting to Discord.</source>
-        <translation>Discord ?? ?????? ?? ??? ???</translation>
+        <translation>Discord से कनेक्ट कर रहे हैं।</translation>
     </message>
     <message>
         <source>Discord disconnected. Reconnecting.</source>
-        <translation>Discord ?????????? ?? ???? ??? ?? ?????? ?? ??? ???</translation>
+        <translation>Discord डिस्कनेक्ट हो गया। फिर से कनेक्ट कर रहे हैं।</translation>
     </message>
     <message>
         <source>Connect to Discord before enabling voice controls.</source>
@@ -1533,15 +1533,15 @@ Firefox: Firefox चुनें, ब्राउज़र एक्सटें
     </message>
     <message>
         <source>Discord RPC is not configured for this build.</source>
-        <translation>?? ????? ??? Discord RPC ????????? ???? ???</translation>
+        <translation>इस बिल्ड में Discord RPC कॉन्फ़िगर नहीं है।</translation>
     </message>
     <message>
         <source>Discord authorization removed.</source>
-        <translation>Discord ?????? ??? ?? ???</translation>
+        <translation>Discord की अनुमति हटा दी गई।</translation>
     </message>
     <message>
         <source>Open Discord desktop to show your voice channel.</source>
-        <translation>???? ???? ?????? ?? ??? Discord ???????? ??????</translation>
+        <translation>अपना वॉइस चैनल दिखाने के लिए Discord डेस्कटॉप खोलें।</translation>
     </message>
     <message>
         <source>Discord rejected the voice action. Check its permissions and try again.</source>
@@ -1553,7 +1553,7 @@ Firefox: Firefox चुनें, ब्राउज़र एक्सटें
     </message>
     <message>
         <source>Discord authorization did not return a code.</source>
-        <translation>Discord ?????? ?? ??? ??? ???? ?????</translation>
+        <translation>Discord की अनुमति से कोई कोड नहीं मिला।</translation>
     </message>
     <message>
         <source>Discord did not grant the required voice permissions.</source>
@@ -1561,7 +1561,7 @@ Firefox: Firefox चुनें, ब्राउज़र एक्सटें
     </message>
     <message>
         <source>Connected to Discord.</source>
-        <translation>Discord ?? ?????? ?? ????</translation>
+        <translation>Discord से कनेक्ट हो गया।</translation>
     </message>
     <message>
         <source>Discord did not grant voice control permission. The widget remains read-only.</source>
@@ -1569,7 +1569,7 @@ Firefox: Firefox चुनें, ब्राउज़र एक्सटें
     </message>
     <message>
         <source>Discord authorization was declined or is not available for this app.</source>
-        <translation>Discord ?????? ???????? ?? ?? ?? ?? ?? ?? ??? ?????? ???? ???</translation>
+        <translation>Discord की अनुमति अस्वीकार हो गई या इस ऐप के लिए उपलब्ध नहीं है।</translation>
     </message>
     <message>
         <source>Discord authentication failed (code %1). Reconnect to try again.</source>
@@ -1577,39 +1577,43 @@ Firefox: Firefox चुनें, ब्राउज़र एक्सटें
     </message>
     <message>
         <source>Discord could not provide voice channel information.</source>
-        <translation>Discord ???? ???? ?? ??????? ???? ?? ????</translation>
+        <translation>Discord वॉइस चैनल की जानकारी नहीं दे सका।</translation>
     </message>
     <message>
         <source>Approve MediaFlyouts in Discord.</source>
-        <translation>Discord ??? MediaFlyouts ?? ?????? ????</translation>
+        <translation>Discord में MediaFlyouts को अनुमति दें।</translation>
     </message>
     <message>
         <source>Authenticating with Discord.</source>
-        <translation>Discord ?? ?????????? ?? ??? ???</translation>
+        <translation>Discord से प्रमाणीकरण कर रहे हैं।</translation>
     </message>
     <message>
         <source>Refreshing Discord authorization.</source>
-        <translation>Discord ?????? ???????? ?? ??? ???</translation>
+        <translation>Discord की अनुमति नवीनीकृत कर रहे हैं।</translation>
     </message>
     <message>
         <source>Completing Discord authorization.</source>
-        <translation>Discord ?????? ???? ?? ?? ??? ???</translation>
+        <translation>Discord की अनुमति पूरी कर रहे हैं।</translation>
+    </message>
+    <message>
+        <source>Discord authorization could not be refreshed. Retrying.</source>
+        <translation>Discord की अनुमति नवीनीकृत नहीं हो सकी। फिर से कोशिश कर रहे हैं।</translation>
     </message>
     <message>
         <source>Discord authorization could not be completed.</source>
-        <translation>Discord ?????? ???? ???? ?? ?? ????</translation>
+        <translation>Discord की अनुमति पूरी नहीं की जा सकी।</translation>
     </message>
     <message>
         <source>Discord did not provide a refresh token.</source>
-        <translation>Discord ?? ???????? ???? ???? ?????</translation>
+        <translation>Discord ने रिफ्रेश टोकन नहीं दिया।</translation>
     </message>
     <message>
         <source>Discord authorization could not be saved securely.</source>
-        <translation>Discord ?????? ???????? ??? ?? ????? ???? ?? ????</translation>
+        <translation>Discord की अनुमति सुरक्षित रूप से सहेजी नहीं जा सकी।</translation>
     </message>
     <message>
         <source>Discord voice channel integration is available only on Windows.</source>
-        <translation>Discord ???? ???? ?????? ???? Windows ?? ?????? ???</translation>
+        <translation>Discord वॉइस चैनल एकीकरण केवल Windows पर उपलब्ध है।</translation>
     </message>
 </context>
 <context>
