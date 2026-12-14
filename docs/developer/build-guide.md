@@ -84,7 +84,32 @@ The configure step prints `MediaFlyouts Pro gating: ...` so a release build
 without a cutover is visible in the log. A bad cutover string also reads as
 "off"; the app logs `pro config: ...` at startup. Debug builds accept
 `MEDIAFLYOUTS_ENTITLEMENT=free|trial|pro` in the environment to test the
-gated UI without a Store. Debug builds also honour
+gated UI without a Store. The run script exposes this with `-Entitlement`:
+
+```powershell
+.\mediaflyouts.ps1 build -Config debug
+# Store user with no Pro license and an expired trial: all Pro features locked.
+.\mediaflyouts.ps1 run -InstallSource store -Entitlement free
+# Other UI states:
+.\mediaflyouts.ps1 run -InstallSource store -Entitlement trial
+.\mediaflyouts.ps1 run -InstallSource store -Entitlement pro
+# Return to normal detection (no entitlement or install-source override).
+.\mediaflyouts.ps1 run
+```
+
+Simulation enables the Store paywall UI even when the debug build has no
+cutover configured. `free` reports zero trial days; `trial` simulates an active
+trial. Overrides take precedence over cached licenses and Store answers but
+are never written to the entitlement cache. The script restores its caller's
+environment after launching, including if launch fails. Settings are still
+your normal settings; the override does not rewrite feature preferences.
+The run command does not rebuild: use a debug executable, not an installed
+release binary. Release builds ignore entitlement overrides and log a warning.
+Simulating the install source does not give an unpackaged app a real Store
+package identity or working in-app purchases. Close other installed copies
+before testing; the script only stops the executable it is about to launch.
+
+Debug builds also honour
 `MEDIAFLYOUTS_SETTINGS_DIR=<folder>` to run on a scratch settings folder
 (the app then reads `<folder>\MediaFlyouts\MediaFlyouts.ini`); the Store
 screenshot script uses it.

@@ -35,7 +35,7 @@ TEST(BrowserArtworkBridgeTest, ReceivesArtworkAndClearsOnDisconnect) {
     client.flush();
     ASSERT_TRUE(received.wait(1000));
     EXPECT_EQ(received.at(0).at(0).toString(), QStringLiteral("brave"));
-    EXPECT_EQ(received.at(0).at(3).value<QImage>().pixelColor(0, 0), QColor(Qt::blue));
+    EXPECT_EQ(received.at(0).at(4).value<QImage>().pixelColor(0, 0), QColor(Qt::blue));
     client.disconnectFromServer();
     ASSERT_TRUE(disconnected.wait(1000));
     EXPECT_EQ(disconnected.at(0).at(0).toString(), QStringLiteral("brave"));
@@ -89,7 +89,8 @@ TEST(BrowserArtworkBridgeTest, MutedPlaybackIsPublishedControlledAndCleared) {
     QJsonObject media{{"playing", true}, {"title", "Muted song"}, {"artist", "Artist"}, {"album", "Album"},
                       {"position", 12.5}, {"duration", 200.0}, {"rate", 1.0},
                       {"art", QString::fromLatin1(coverBytes.toBase64())}};
-    QJsonObject message{{"browser", "brave"}, {"title", "Tab"}, {"audibleCount", 0}, {"icon", ""}, {"media", media}};
+    QJsonObject message{{"browser", "brave"}, {"title", "Tab"}, {"siteHost", "music.youtube.com"},
+                        {"audibleCount", 0}, {"icon", ""}, {"media", media}};
     const auto send = [&client, &message] {
         client.write(QJsonDocument(message).toJson(QJsonDocument::Compact) + '\n');
         client.flush();
@@ -106,6 +107,7 @@ TEST(BrowserArtworkBridgeTest, MutedPlaybackIsPublishedControlledAndCleared) {
     EXPECT_EQ(arts.at(0).pixelColor(0, 0), QColor(Qt::green));
     // The tab artwork part of the same message still arrives.
     EXPECT_EQ(artwork.size(), 1);
+    EXPECT_EQ(artwork.at(0).at(2).toString(), QStringLiteral("music.youtube.com"));
 
     // The same cover again is the same image, so it does not look like new art.
     media.insert(QStringLiteral("playing"), false);

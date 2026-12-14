@@ -453,6 +453,16 @@ TEST_F(SettingsTest, BlacklistHidesListedPlayers) {
     EXPECT_TRUE(s.playerAllowed(QStringLiteral("Spotify")));
 }
 
+TEST_F(SettingsTest, FiltersMatchTheDisplayedBrowserSiteName) {
+    Settings s;
+    s.setFilterMode(1);
+    s.addFilterEntry(QStringLiteral("YouTube Music"));
+    EXPECT_FALSE(s.playerAllowed(QStringLiteral("Brave._crx_abcdefghijklmnopabcdefghijklmnop"),
+                                 QStringLiteral("YouTube Music")));
+    EXPECT_TRUE(s.playerAllowed(QStringLiteral("Brave._crx_abcdefghijklmnopabcdefghijklmnop"),
+                                QStringLiteral("Brave")));
+}
+
 TEST_F(SettingsTest, WhitelistShowsOnlyListedPlayers) {
     Settings s;
     s.setFilterMode(2);

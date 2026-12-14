@@ -240,13 +240,16 @@ QString Settings::lastSeenVersion() const {
 QString Settings::language() const {
     return m_language;
 }
-bool Settings::playerAllowed(const QString& player) const {
+bool Settings::playerAllowed(const QString& player, const QString& displayName) const {
     if(m_filterMode == 0)
         return true;
     bool listed = false;
     for(const QString& e : m_filterList) {
-        if(!player.isEmpty() &&
-           (player.compare(e, Qt::CaseInsensitive) == 0 || player.contains(e, Qt::CaseInsensitive))) {
+        const auto matches = [&e](const QString& name) {
+            return !name.isEmpty() &&
+                   (name.compare(e, Qt::CaseInsensitive) == 0 || name.contains(e, Qt::CaseInsensitive));
+        };
+        if(matches(player) || matches(displayName)) {
             listed = true;
             break;
         }

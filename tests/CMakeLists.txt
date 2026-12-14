@@ -148,6 +148,9 @@ add_test(NAME gtest_all COMMAND mediaflyout_gtest)
 
 # Windows-only audio/DWM controllers get default-state smoke tests
 if(WIN32)
+    find_program(MEDIAFLYOUTS_POWERSHELL NAMES pwsh powershell REQUIRED)
+    add_test(NAME RunScriptTest COMMAND "${MEDIAFLYOUTS_POWERSHELL}" -NoProfile -NonInteractive
+        -File "${CMAKE_CURRENT_SOURCE_DIR}/Scripts/RunScriptTest.ps1" -RepositoryRoot "${CMAKE_SOURCE_DIR}")
     target_sources(mediaflyout_gtest PRIVATE
         ${CMAKE_SOURCE_DIR}/Controllers/GlobalShortcutController.cpp
         ${CMAKE_SOURCE_DIR}/Controllers/GlobalShortcutController.h

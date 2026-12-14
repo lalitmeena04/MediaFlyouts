@@ -80,6 +80,13 @@ TEST(QmlContractTest, DashboardCompilesWithoutQmlErrors) {
     ASSERT_TRUE(component.isReady()) << component.errorString().toStdString();
 }
 
+TEST(QmlContractTest, DashboardSeekbarRespectsInteractiveSettingAndSeeks) {
+    const QString dashboard = loadSource("Views/Dashboard.qml");
+    expectContains(dashboard, QStringLiteral("enabled: nowPlaying.canSeek && settings.seekbarInteractive"));
+    expectContains(dashboard, QStringLiteral("nowPlaying.seekToFraction(fraction)"));
+    expectContains(dashboard, QStringLiteral("dashboardSeekTrack.dragFraction = fraction"));
+}
+
 TEST(QmlContractTest, DiscordVoiceChannelCanShowInWidgetWithoutMedia) {
     const QString widget = loadSource("Views/DiscordWidget.qml");
     expectContains(widget, QStringLiteral("pro.discordVoiceChannelEnabled"));

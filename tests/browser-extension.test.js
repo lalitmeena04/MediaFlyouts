@@ -25,6 +25,7 @@ function createHarness(tabs, userAgent = "Chrome/120", brave = undefined) {
     });
     const context = {
         navigator: { userAgent, brave },
+        URL,
         console,
         AbortSignal,
         btoa: value => Buffer.from(value, "binary").toString("base64"),
@@ -96,9 +97,11 @@ function createHarness(tabs, userAgent = "Chrome/120", brave = undefined) {
 }
 
 test("sends the one audible tab and its icon", async () => {
-    const harness = createHarness([{ title: "Song", favIconUrl: "https://example.com/icon.png" }]);
+    const harness = createHarness([{ title: "Song", url: "https://www.music.youtube.com/watch?v=1",
+                                    favIconUrl: "https://example.com/icon.png" }]);
     await vm.runInContext("updateArtwork()", harness.context);
     assert.equal(harness.messages.at(-1).title, "Song");
+    assert.equal(harness.messages.at(-1).siteHost, "music.youtube.com");
     assert.equal(harness.messages.at(-1).icon, "aWNvbg==");
     assert.equal(harness.messages.at(-1).browser, "chrome");
 });

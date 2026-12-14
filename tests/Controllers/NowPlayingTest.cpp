@@ -371,7 +371,7 @@ TEST(NowPlayingTest, BrowserArtworkIsOnlyUsedForMatchingMediaWithoutAlbumArt) {
 
     QImage favicon(4, 4, QImage::Format_ARGB32);
     favicon.fill(Qt::blue);
-    np.applyBrowserArtwork(QStringLiteral("chrome"), QStringLiteral("Song - Site"), 1, favicon);
+    np.applyBrowserArtwork(QStringLiteral("chrome"), QStringLiteral("Song - Site"), QString(), 1, favicon);
     QSize size;
     EXPECT_EQ(provider.requestImage(QStringLiteral("cover"), &size, QSize()).pixelColor(0, 0), QColor(Qt::blue));
 
@@ -385,7 +385,7 @@ TEST(NowPlayingTest, BrowserArtworkIsOnlyUsedForMatchingMediaWithoutAlbumArt) {
     track.title = QStringLiteral("Other");
     np.applyTrack(track);
     EXPECT_FALSE(np.hasArt());
-    np.applyBrowserArtwork(QStringLiteral("chrome"), QStringLiteral("Other"), 2, favicon);
+    np.applyBrowserArtwork(QStringLiteral("chrome"), QStringLiteral("Other"), QString(), 2, favicon);
     EXPECT_FALSE(np.hasArt());
 }
 
@@ -411,11 +411,11 @@ TEST(NowPlayingTest, BrowserArtworkStaysWhenPausedAndClearsOnDisconnect) {
     np.applyTrack(track);
     QImage favicon(4, 4, QImage::Format_ARGB32);
     favicon.fill(Qt::blue);
-    np.applyBrowserArtwork(QStringLiteral("firefox"), QStringLiteral("Song"), 1, favicon);
+    np.applyBrowserArtwork(QStringLiteral("firefox"), QStringLiteral("Song"), QString(), 1, favicon);
     EXPECT_TRUE(np.hasArt());
     track.state = PlaybackState::Paused;
     np.applyTrack(track);
-    np.applyBrowserArtwork(QStringLiteral("firefox"), QStringLiteral("Song"), 0, favicon);
+    np.applyBrowserArtwork(QStringLiteral("firefox"), QStringLiteral("Song"), QString(), 0, favicon);
     EXPECT_TRUE(np.hasArt());
     track.state = PlaybackState::Playing;
     np.applyTrack(track);
@@ -554,6 +554,23 @@ TEST(NowPlayingTest, PlayerNameExtractsAppIdFromAumid) {
     t.sourceApp = QStringLiteral("Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic");
     np.applyTrack(t);
     EXPECT_EQ(np.playerName(), QStringLiteral("Microsoft.ZuneMusic"));
+}
+
+TEST(NowPlayingTest, ShowsTheMatchingBrowserSiteInsteadOfItsGeneratedAppId) {
+    NowPlaying np;
+    TrackInfo track = makeTrack(QStringLiteral("Song"), QStringLiteral("Band"));
+    track.sourceApp = QStringLiteral("Brave._crx_abcdefghijklmnopabcdefghijklmnop");
+    np.applyTrack(track);
+    EXPECT_EQ(np.playerName(), QStringLiteral("Brave._crx_abcdefghijklmnopabcdefghijklmnop"));
+    EXPECT_EQ(np.playerDisplayName(), QStringLiteral("Brave"));
+
+    np.applyBrowserArtwork(QStringLiteral("brave"), QStringLiteral("Song - YouTube Music"),
+                           QStringLiteral("music.youtube.com"), 1, QImage());
+    EXPECT_EQ(np.playerDisplayName(), QStringLiteral("YouTube Music"));
+
+    np.applyBrowserArtwork(QStringLiteral("brave"), QStringLiteral("Another track"),
+                           QStringLiteral("music.youtube.com"), 1, QImage());
+    EXPECT_EQ(np.playerDisplayName(), QStringLiteral("Brave"));
 }
 
 TEST(NowPlayingTest, ReflectsRepeatShuffleAndCapabilities) {
