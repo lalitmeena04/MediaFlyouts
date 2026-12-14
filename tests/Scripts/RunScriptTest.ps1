@@ -125,7 +125,10 @@ try {
     Assert-Fails { Invoke-Run } 'requires a debug build'
     Assert-Equal $script:stoppedTargets.Count $stopsBeforeValidation 'Reject invalid options before stopping any app.'
 
-    foreach ($name in $variables) { [Environment]::SetEnvironmentVariable($name, $null, 'Process') }
+    foreach ($name in $variables) {
+        Remove-Item -LiteralPath "Env:\$name" -ErrorAction SilentlyContinue
+        Assert-Equal ([Environment]::GetEnvironmentVariable($name, 'Process')) $null "Unset $name before launch."
+    }
     $Config = 'debug'
     Invoke-Run
     foreach ($name in $variables) {
@@ -133,7 +136,13 @@ try {
     }
     Write-Host 'RunScriptTest: all checks passed.'
 } finally {
-    foreach ($name in $variables) { [Environment]::SetEnvironmentVariable($name, $original[$name], 'Process') }
+    foreach ($name in $variables) {
+        if ($null -eq $original[$name]) {
+            Remove-Item -LiteralPath "Env:\$name" -ErrorAction SilentlyContinue
+        } else {
+            [Environment]::SetEnvironmentVariable($name, $original[$name], 'Process')
+        }
+    }
     if (Test-Path -LiteralPath $exePath) { Remove-Item -LiteralPath $exePath -Force }
     if (Test-Path -LiteralPath $scratch) { Remove-Item -LiteralPath $scratch -Force }
 }
