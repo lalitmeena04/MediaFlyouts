@@ -87,6 +87,12 @@ TEST(QmlContractTest, DashboardSeekbarRespectsInteractiveSettingAndSeeks) {
     expectContains(dashboard, QStringLiteral("dashboardSeekTrack.dragFraction = fraction"));
 }
 
+TEST(QmlContractTest, TaskbarShowcaseIncludesMusicAndDiscordWidgets) {
+    const QString scene = loadSource("tools/store/showcase/qml/SceneWidget.qml");
+    expectContains(scene, QStringLiteral("name: \"widget-bars\""));
+    expectContains(scene, QStringLiteral("name: \"discord-widget\""));
+}
+
 TEST(QmlContractTest, DiscordVoiceChannelCanShowInWidgetWithoutMedia) {
     const QString widget = loadSource("Views/DiscordWidget.qml");
     expectContains(widget, QStringLiteral("pro.discordVoiceChannelEnabled"));

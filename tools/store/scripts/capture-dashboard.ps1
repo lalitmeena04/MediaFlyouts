@@ -16,11 +16,11 @@
   Codes to capture. Default: every code in Model/Localization.cpp.
 
 .PARAMETER OutDir
-  Output folder. Default: tools\store\screenshots.
+  Output folder. Default: tools\store\screenshots\dashboard.
 
 .EXAMPLE
-  .\tools\store\capture-dashboard.ps1
-  .\tools\store\capture-dashboard.ps1 -Languages de,ja -Width 1920 -Height 1080
+  .\tools\store\scripts\capture-dashboard.ps1
+  .\tools\store\scripts\capture-dashboard.ps1 -Languages de,ja -Width 1920 -Height 1080
 #>
 [CmdletBinding()]
 param(
@@ -31,8 +31,8 @@ param(
     [int]$SettleMs = 2500
 )
 $ErrorActionPreference = 'Stop'
-$root = Resolve-Path (Join-Path $PSScriptRoot '..\..')
-if (-not $OutDir) { $OutDir = Join-Path $PSScriptRoot 'screenshots' }
+$root = Resolve-Path (Join-Path $PSScriptRoot '..\..\..')
+if (-not $OutDir) { $OutDir = Join-Path $PSScriptRoot '..\screenshots\dashboard' }
 $exe = Join-Path $root 'bin\MediaFlyouts.exe'
 if (-not (Test-Path $exe)) { throw "bin\MediaFlyouts.exe not found. Run .\mediaflyouts.ps1 build first." }
 New-Item -ItemType Directory -Force $OutDir | Out-Null

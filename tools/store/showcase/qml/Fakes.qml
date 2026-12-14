@@ -41,6 +41,7 @@ QtObject {
     }
 
     property QtObject pro: QtObject {
+        readonly property bool discordVoiceChannelEnabled: true
         property bool mixerEnabled
         property int nextUpStyle
         property bool peripheralFlyoutEnabled
@@ -53,6 +54,29 @@ QtObject {
         property bool taskbarWidgetScrollingEnabled
         property bool taskbarWidgetShowPauseOverlay
         property bool visualizerEnabled
+    }
+
+    property QtObject discordVoice: QtObject {
+        readonly property bool connected: true
+        readonly property bool connectionBusy: false
+        readonly property bool channelActive: true
+        readonly property string channelName: "Green Room"
+        readonly property string guildName: ""
+        readonly property string currentUserId: "nova"
+        readonly property bool voiceControlsAuthorized: false
+        readonly property bool canControlVoice: false
+        readonly property bool voiceSettingsKnown: true
+        readonly property bool selfMuted: false
+        readonly property bool selfDeafened: false
+        signal controlErrorOccurred(string message)
+        readonly property ListModel participants: ListModel {
+            Component.onCompleted: {
+                for (const [index, name] of ["Echo", "Nova", "Pixel"].entries())
+                    append({userId: name.toLowerCase(), displayName: name,
+                            avatarUrl: showcase.appIconUrl(index).toString(),
+                            speaking: index === 1, muted: index === 2, deafened: false, locallyMuted: false})
+            }
+        }
     }
 
     property QtObject capabilities: QtObject {

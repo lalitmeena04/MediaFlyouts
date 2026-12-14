@@ -38,8 +38,8 @@
   Use the existing build.
 
 .EXAMPLE
-  .\tools\store\make-screenshots.ps1
-  .\tools\store\make-screenshots.ps1 -SkipBuild -Languages de,ja -Only 01-overview,03-taskbar-widget
+  .\tools\store\scripts\make-screenshots.ps1
+  .\tools\store\scripts\make-screenshots.ps1 -SkipBuild -Languages de,ja -Only 01-overview,03-taskbar-widget
 #>
 [CmdletBinding()]
 param(
@@ -52,7 +52,7 @@ param(
     [switch]$SkipBuild
 )
 $ErrorActionPreference = 'Stop'
-$root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$root = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $buildDir = Join-Path $root "build\msvc-$Config"
 
 if (-not $SkipBuild) {

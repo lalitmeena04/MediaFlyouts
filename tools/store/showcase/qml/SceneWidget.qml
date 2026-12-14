@@ -4,7 +4,6 @@ Poster {
     id: scene
     backdrop.flipped: true
 
-    // Three taskbars, one per visualizer style.
     Item {
         id: group
         width: 3200
@@ -29,7 +28,7 @@ Poster {
             width: parent.width
             y: 420
             tiles: 0
-            Part { name: "widget-wave"; zoom: second.zoom; shadow: false; x: 900; anchors.verticalCenter: parent.verticalCenter }
+            Part { name: "discord-widget"; zoom: second.zoom; shadow: false; x: 900; anchors.verticalCenter: parent.verticalCenter }
         }
         TaskbarStrip {
             id: third

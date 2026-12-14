@@ -7,7 +7,7 @@ listings), fills Title and Description, and points the icon row at the PNG in
 the add-on's import folder. Upload that folder with
 "Import listings > Upload folder" on the add-on's submission page.
 
-    python tools\\store\\make_addon_listing_csv.py pro listingData-<addon>-<submission>.csv
+    python tools\\store\\scripts\\make_addon_listing_csv.py pro listingData-<addon>-<submission>.csv
 
 The first argument picks the add-on text below. Image cells include the import
 folder name, such as "addon-import/pro-icon.png".
@@ -16,7 +16,7 @@ import csv
 import sys
 from pathlib import Path
 
-HERE = Path(__file__).parent
+HERE = Path(__file__).resolve().parent.parent
 LANGS = ["en-us", "ar", "zh-hans", "fr-fr", "de-de", "hi", "id", "ja", "ko", "pt-br", "es-es"]
 LIMITS = {"Title": 100, "Description": 200}
 
@@ -25,7 +25,7 @@ LIMITS = {"Title": 100, "Description": 200}
 ADDONS = {}
 
 ADDONS["pro"] = dict(
-    import_dir="addon-import",
+    import_dir="import/addon-import",
     icon="pro-icon.png",
     text={
         "en-us": dict(

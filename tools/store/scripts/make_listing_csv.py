@@ -5,10 +5,13 @@ localized text, and writes one package per language under
 tools/store/import/<language>/. Each package contains a listing-import.csv and
 only that language's screenshot files. Upload one language folder at a time.
 
-    python tools\\store\\make_listing_csv.py listingData-<app>-<submission>.csv
-    python tools\\store\\make_listing_csv.py listingData-<app>-<submission>.csv --replace-screenshots
-    python tools\\store\\make_listing_csv.py listingData-<app>-<submission>.csv --screenshots-only
-    python tools\\store\\make_listing_csv.py listingData-<app>-<submission>.csv --language de-de
+    python tools\\store\\scripts\\make_listing_csv.py listingData-<app>-<submission>.csv
+    python tools\\store\\scripts\\make_listing_csv.py listingData-<app>-<submission>.csv --replace-screenshots
+    python tools\\store\\scripts\\make_listing_csv.py listingData-<app>-<submission>.csv --screenshots-only
+    python tools\\store\\scripts\\make_listing_csv.py listingData-<app>-<submission>.csv --language de-de
+    python tools\\store\\scripts\\make_listing_csv.py listingData-<app>-<submission>.csv --trailers-only
+    python tools\\store\\scripts\\make_listing_csv.py listingData-<app>-<submission>.csv --all-in-one
+    python tools\\store\\scripts\\make_listing_csv.py listingData-<app>-<submission>.csv --include-trailer --replace-screenshots
 
 Each language gets the same eight localized showcase screenshots. Image cells include the
 package folder name; a bare file name fails the import.
@@ -21,6 +24,10 @@ changed the screenshots. --screenshots-only replaces the screenshots and
 their captions and leaves all other text as exported. Empty image cells for
 other languages prevent those screenshots from being included in this import.
 The language folders are committed as a fallback.
+
+--include-trailer also includes each language's video and thumbnail. Its
+CSV omits other language columns. Partner Center behavior for omitted
+languages must be checked before importing all folders.
 """
 import argparse
 import csv
@@ -36,16 +43,28 @@ parser.add_argument("--replace-screenshots", action="store_true",
                     help="put the screenshot files into every slot, also where Partner Center already has an image")
 parser.add_argument("--screenshots-only", action="store_true",
                     help="replace screenshots and localized captions; keep other text as exported")
+parser.add_argument("--trailers-only", action="store_true",
+                    help="prepare one trailer-only import with all localized films, covers and titles")
+parser.add_argument("--all-in-one", action="store_true",
+                    help="prepare one import containing all listings, screenshots and localized trailers")
+parser.add_argument("--include-trailer", action="store_true",
+                    help="include localized trailers and omit other language columns (verify with Partner Center first)")
 language_group = parser.add_mutually_exclusive_group()
 language_group.add_argument("--language", metavar="CODE",
                             help="generate one package for a Partner Center language code, e.g. de-de")
 language_group.add_argument("--languages", nargs="+", metavar="CODE", default=[],
                             help="generate packages for these Partner Center language codes; default: all")
 ARGS = parser.parse_args()
+if ARGS.trailers_only and (ARGS.language or ARGS.languages or ARGS.screenshots_only or ARGS.replace_screenshots):
+    parser.error("--trailers-only prepares all languages and cannot be combined with screenshot or language options")
+if ARGS.all_in_one and (ARGS.trailers_only or ARGS.language or ARGS.languages or ARGS.screenshots_only):
+    parser.error("--all-in-one requires all languages and cannot be combined with partial import options")
+if ARGS.include_trailer and (ARGS.trailers_only or ARGS.all_in_one or ARGS.screenshots_only):
+    parser.error("--include-trailer cannot be combined with other partial import modes")
 REPLACE_SHOTS = ARGS.replace_screenshots or ARGS.screenshots_only
 
 SRC = ARGS.export
-HERE = Path(__file__).parent
+HERE = Path(__file__).resolve().parent.parent
 SHOTS = HERE / "screenshots"
 OUT_ROOT = HERE / "import"
 
@@ -75,6 +94,12 @@ SCREENSHOTS = [
 DASHBOARD_SCREENSHOT_INDEX = 8
 # App language code -> poster name -> headline, subtitle.
 POSTER_TEXT = json.loads((HERE / "showcase" / "captions.json").read_text(encoding="utf-8"))
+TRAILER_TITLES = {
+    "en-us": "Stay in the flow", "ar": "حافظ على تركيزك", "zh-hans": "专注当下，保持节奏",
+    "fr-fr": "Gardez le rythme", "de-de": "Bleib im Rhythmus", "hi": "अपनी लय बनाए रखें",
+    "id": "Tetap fokus", "ja": "作業の流れを止めずに", "ko": "흐름을 이어 가세요",
+    "pt-br": "Siga no seu ritmo", "es-es": "Sigue a tu ritmo",
+}
 
 
 def import_name(shot: Path) -> str:
@@ -121,17 +146,19 @@ ALSO
 - Eleven languages, switched without a restart
 - Settings backup and restore
 
+The optional Pro Discord widget shows your voice channel and participants, with optional voice controls.
+
 PRIVACY
-No account, no telemetry, no ads. The only network request is an optional update check. Settings stay in a local file you can export, import or delete.
+No MediaFlyouts account, telemetry or ads. Optional features can use the network. Settings stay in a local file you can export, import or delete.
 
 Media Flyouts runs in the tray and starts with Windows if you want it to. Open the dashboard from the tray icon to configure every flyout, position, duration and monitor.""",
     Pro="""MEDIA FLYOUTS PRO
-The app is free. Five features are Pro: the audio visualizer, the per-app volume mixer, peripheral battery (widget, flyout and low-battery notification), Now Playing styles and the media widget options. Everything else is free forever. Every new install gets a 15-day trial of Pro; after that a one-time in-app purchase of MediaFlyouts Pro (about USD 2.69, shown in your local currency) unlocks it for good on every PC you sign in to. No subscription. If you bought Media Flyouts while it was a paid app, you already own Pro.""",
+The app is free. Pro features include: the audio visualizer, the per-app volume mixer, peripheral battery (widget, flyout and low-battery notification), Now Playing styles, media widget options and the Discord voice widget. Everything else is free forever. Every new install gets a 15-day trial of Pro; after that a one-time in-app purchase of MediaFlyouts Pro (about USD 2.69, shown in your local currency) unlocks it for good on every PC you sign in to. No subscription. If you bought Media Flyouts while it was a paid app, you already own Pro.""",
     PrivacyHeading="PRIVACY",
-    ReleaseNotes="""- One media flyout. Now Playing and the media controls now share one flyout. When a track changes on its own you see Now Playing; play, pause or skip turns it into the controls with a smooth animation.
-- More control over when it appears. Under Flyouts > Media Flyout, "Show controls on play, pause or skip" and "Show controls after seeking" decide what brings up the controls. Seeking no longer shows the flyout unless you turn it on.
-- Muted browser playback. With the browser extension, media you play muted in a browser now shows up and can be controlled. This needs the updated extension: click Install browser extension again and reload it in your browser.
-- Fixed: the last played track could stay on screen after its player was closed.""",
+    ReleaseNotes="""- Discord voice widget. Under Taskbar Widget > Discord Widget, connect Discord to see your voice channel, participants and speaking status. This widget is a Pro feature.
+- Optional voice controls. Enable voice controls in the Discord Widget settings to mute, deafen or leave your channel, and mute other participants locally.
+- Clearer browser names. With the updated browser extension, the media widget can show the website name instead of just the browser.
+- Browser connection setup. The Store version now registers its browser connection outside the app package. After updating, run Install browser extension again.""",
     Features=[
         "Fluent-style media flyout with album art, seekbar, repeat and shuffle",
         "Volume flyout that replaces the Windows overlay, with a per-app mixer",
@@ -175,17 +202,19 @@ AUSSERDEM
 - Elf Sprachen, Wechsel ohne Neustart
 - Einstellungen sichern und wiederherstellen
 
+Das optionale Pro-Discord-Widget zeigt deinen Sprachkanal und die Teilnehmer mit optionaler Sprachsteuerung.
+
 DATENSCHUTZ
-Kein Konto, keine Telemetrie, keine Werbung. Die einzige Netzwerkanfrage ist eine optionale Update-Prüfung. Einstellungen bleiben in einer lokalen Datei, die du exportieren, importieren oder löschen kannst.
+Kein MediaFlyouts-Konto, keine Telemetrie, keine Werbung. Optionale Funktionen können das Netzwerk nutzen. Einstellungen bleiben in einer lokalen Datei, die du exportieren, importieren oder löschen kannst.
 
 Media Flyouts läuft im Tray und startet auf Wunsch mit Windows. Über das Tray-Symbol öffnest du das Dashboard und konfigurierst jedes Flyout, Position, Dauer und Monitor.""",
     Pro="""MEDIA FLYOUTS PRO
-Die App ist kostenlos. Fünf Funktionen sind Pro: der Audio-Visualizer, der Lautstärkemixer pro App, der Peripherie-Akku (Widget, Flyout und Warnung bei niedrigem Akku), die Now-Playing-Stile und die Optionen des Medien-Widgets. Alles andere bleibt dauerhaft kostenlos. Jede Neuinstallation erhält 15 Tage Pro zum Testen; danach schaltet ein einmaliger In-App-Kauf von MediaFlyouts Pro (etwa 2,49 €, in deiner Währung angezeigt) alles dauerhaft frei, auf jedem PC mit deinem Konto. Kein Abo. Wer Media Flyouts als Bezahl-App gekauft hat, besitzt Pro bereits.""",
+Die App ist kostenlos. Zu den Pro-Funktionen gehören: der Audio-Visualizer, der Lautstärkemixer pro App, der Peripherie-Akku (Widget, Flyout und Warnung bei niedrigem Akku), die Now-Playing-Stile, die Optionen des Medien-Widgets und das Discord-Sprachwidget. Alles andere bleibt dauerhaft kostenlos. Jede Neuinstallation erhält 15 Tage Pro zum Testen; danach schaltet ein einmaliger In-App-Kauf von MediaFlyouts Pro (etwa 2,49 €, in deiner Währung angezeigt) alles dauerhaft frei, auf jedem PC mit deinem Konto. Kein Abo. Wer Media Flyouts als Bezahl-App gekauft hat, besitzt Pro bereits.""",
     PrivacyHeading="DATENSCHUTZ",
-    ReleaseNotes="""- Ein Medien-Flyout. „Jetzt läuft“ und die Mediensteuerung teilen sich jetzt ein Flyout. Wechselt der Titel von selbst, erscheint „Jetzt läuft“; bei Wiedergabe, Pause oder Titelwechsel wird daraus mit einer weichen Animation die Steuerung.
-- Mehr Kontrolle darüber, wann es erscheint. Unter Flyouts > Medien-Flyout legen „Steuerung bei Wiedergabe, Pause oder manuellem Titelwechsel anzeigen“ und „Steuerung nach einem Positionswechsel anzeigen“ fest, was die Steuerung einblendet. Ein Positionswechsel zeigt das Flyout nur noch, wenn du es einschaltest.
-- Stumme Browser-Wiedergabe. Mit der Browsererweiterung werden Medien, die du im Browser stummgeschaltet abspielst, jetzt angezeigt und lassen sich steuern. Dafür ist die aktualisierte Erweiterung nötig: Klicke erneut auf „Browsererweiterung installieren“ und lade sie im Browser neu.
-- Behoben: Der zuletzt gespielte Titel konnte sichtbar bleiben, nachdem der Player geschlossen wurde.""",
+    ReleaseNotes="""- Discord-Sprachwidget. Verbinde Discord unter Taskleisten-Widget > Discord-Widget, um deinen Sprachkanal, Teilnehmer und Sprechstatus zu sehen. Das Widget ist eine Pro-Funktion.
+- Optionale Sprachsteuerung. Aktiviere sie in den Discord-Widget-Einstellungen, um dich stumm oder taub zu schalten, den Kanal zu verlassen oder andere lokal stummzuschalten.
+- Klarere Browsernamen. Mit der aktualisierten Browsererweiterung kann das Medien-Widget statt nur des Browsers den Namen der Website anzeigen.
+- Browserverbindung. Die Store-Version registriert die Verbindung nun außerhalb des App-Pakets. Führe nach dem Update „Browsererweiterung installieren“ erneut aus.""",
     Features=[
         "Medien-Flyout im Fluent-Stil mit Albumcover, Fortschrittsleiste, Wiederholen und Zufall",
         "Lautstärke-Flyout, das das Windows-Overlay ersetzt, mit App-Mixer",
@@ -229,17 +258,19 @@ ET AUSSI
 - Onze langues, changement sans redémarrage
 - Sauvegarde et restauration des réglages
 
+Le widget Discord Pro facultatif affiche votre salon vocal et ses participants, avec des commandes vocales facultatives.
+
 CONFIDENTIALITÉ
-Pas de compte, pas de télémétrie, pas de publicité. La seule requête réseau est une vérification de mise à jour facultative. Les réglages restent dans un fichier local que vous pouvez exporter, importer ou supprimer.
+Pas de compte MediaFlyouts, de télémétrie ni de publicité. Les fonctions facultatives peuvent utiliser le réseau. Les réglages restent dans un fichier local que vous pouvez exporter, importer ou supprimer.
 
 Media Flyouts tourne dans la zone de notification et démarre avec Windows si vous le souhaitez. Ouvrez le tableau de bord depuis l'icône pour configurer chaque flyout, sa position, sa durée et son écran.""",
     Pro="""MEDIA FLYOUTS PRO
-L'application est gratuite. Cinq fonctions sont Pro : le visualiseur audio, le mixeur de volume par application, la batterie des périphériques (widget, flyout et alerte de batterie faible), les styles Lecture en cours et les options du widget média. Tout le reste reste gratuit pour toujours. Chaque nouvelle installation profite de 15 jours d'essai de Pro ; ensuite un achat unique de MediaFlyouts Pro (environ 2,49 €, affiché dans votre devise) le débloque définitivement sur tous vos PC. Sans abonnement. Si vous avez acheté Media Flyouts quand l'application était payante, vous possédez déjà Pro.""",
+L'application est gratuite. Les fonctions Pro comprennent : le visualiseur audio, le mixeur de volume par application, la batterie des périphériques (widget, flyout et alerte de batterie faible), les styles Lecture en cours, les options du widget média et le widget vocal Discord. Tout le reste reste gratuit pour toujours. Chaque nouvelle installation profite de 15 jours d'essai de Pro ; ensuite un achat unique de MediaFlyouts Pro (environ 2,49 €, affiché dans votre devise) le débloque définitivement sur tous vos PC. Sans abonnement. Si vous avez acheté Media Flyouts quand l'application était payante, vous possédez déjà Pro.""",
     PrivacyHeading="CONFIDENTIALITÉ",
-    ReleaseNotes="""- Un seul volet multimédia. « En lecture » et les commandes multimédias partagent désormais un seul volet. Quand la piste change d'elle-même, « En lecture » s'affiche ; lecture, pause ou changement de piste le transforme en commandes avec une animation fluide.
-- Plus de contrôle sur son affichage. Dans Volets > Volet multimédia, « Afficher les commandes à la lecture, à la pause ou au changement manuel de piste » et « Afficher les commandes après un déplacement dans la piste » déterminent ce qui fait apparaître les commandes. Se déplacer dans la piste n'affiche plus le volet, sauf si vous l'activez.
-- Lecture en sourdine dans le navigateur. Avec l'extension du navigateur, les médias lus en sourdine dans un navigateur s'affichent désormais et peuvent être contrôlés. Il faut l'extension mise à jour : cliquez de nouveau sur « Installer l'extension du navigateur » et rechargez-la dans votre navigateur.
-- Corrigé : la dernière piste lue pouvait rester affichée après la fermeture de son lecteur.""",
+    ReleaseNotes="""- Widget vocal Discord. Dans Widget de barre des tâches > Widget Discord, connectez Discord pour voir votre salon vocal, ses participants et qui parle. Ce widget est une fonction Pro.
+- Commandes vocales facultatives. Activez-les dans les réglages du widget Discord pour couper votre micro ou le son, quitter le salon ou couper localement le son d'autres participants.
+- Noms de navigateur plus clairs. Avec l'extension mise à jour, le widget multimédia peut afficher le nom du site plutôt que seulement celui du navigateur.
+- Connexion au navigateur. La version Store enregistre désormais la connexion hors du package de l'application. Après la mise à jour, relancez l'installation de l'extension du navigateur.""",
     Features=[
         "Flyout média de style Fluent avec pochette, barre de progression, répétition et aléatoire",
         "Flyout volume qui remplace l'overlay Windows, avec mixeur par application",
@@ -283,17 +314,19 @@ ADEMÁS
 - Once idiomas, cambio sin reiniciar
 - Copia de seguridad y restauración de ajustes
 
+El widget opcional de Discord Pro muestra tu canal de voz y sus participantes, con controles de voz opcionales.
+
 PRIVACIDAD
-Sin cuenta, sin telemetría, sin anuncios. La única petición de red es una comprobación de actualizaciones opcional. Los ajustes se guardan en un archivo local que puedes exportar, importar o borrar.
+Sin cuenta de MediaFlyouts, telemetría ni anuncios. Las funciones opcionales pueden usar la red. Los ajustes se guardan en un archivo local que puedes exportar, importar o borrar.
 
 Media Flyouts se ejecuta en la bandeja y arranca con Windows si lo deseas. Abre el panel desde el icono de la bandeja para configurar cada flyout, posición, duración y monitor.""",
     Pro="""MEDIA FLYOUTS PRO
-La aplicación es gratuita. Cinco funciones son Pro: el visualizador de audio, el mezclador de volumen por aplicación, la batería de periféricos (widget, flyout y aviso de batería baja), los estilos de Reproduciendo y las opciones del widget multimedia. Todo lo demás es gratis para siempre. Cada instalación nueva tiene 15 días de prueba de Pro; después, una compra única de MediaFlyouts Pro (unos 2,49 €, en tu moneda) lo desbloquea para siempre en todos tus PC. Sin suscripción. Si compraste Media Flyouts cuando era de pago, ya tienes Pro.""",
+La aplicación es gratuita. Las funciones Pro incluyen: el visualizador de audio, el mezclador de volumen por aplicación, la batería de periféricos (widget, flyout y aviso de batería baja), los estilos de Reproduciendo, las opciones del widget multimedia y el widget de voz de Discord. Todo lo demás es gratis para siempre. Cada instalación nueva tiene 15 días de prueba de Pro; después, una compra única de MediaFlyouts Pro (unos 2,49 €, en tu moneda) lo desbloquea para siempre en todos tus PC. Sin suscripción. Si compraste Media Flyouts cuando era de pago, ya tienes Pro.""",
     PrivacyHeading="PRIVACIDAD",
-    ReleaseNotes="""- Un solo panel multimedia. «Reproduciendo» y los controles multimedia comparten ahora un mismo panel. Cuando la pista cambia sola, se muestra «Reproduciendo»; al reproducir, pausar o saltar de pista se convierte en los controles con una animación fluida.
-- Más control sobre cuándo aparece. En Paneles > Panel multimedia, «Mostrar los controles al reproducir, pausar o saltar de pista» y «Mostrar los controles al cambiar la posición de reproducción» deciden qué hace aparecer los controles. Cambiar la posición ya no muestra el panel, salvo que lo actives.
-- Reproducción silenciada en el navegador. Con la extensión del navegador, el contenido que reproduces silenciado en un navegador ahora se muestra y se puede controlar. Hace falta la extensión actualizada: vuelve a hacer clic en «Instalar extensión del navegador» y recárgala en tu navegador.
-- Corregido: la última pista reproducida podía seguir en pantalla tras cerrar su reproductor.""",
+    ReleaseNotes="""- Widget de voz de Discord. En Widget de la barra de tareas > Widget de Discord, conecta Discord para ver tu canal de voz, sus participantes y quién habla. Es una función Pro.
+- Controles de voz opcionales. Actívalos en los ajustes del widget de Discord para silenciarte, ensordecerte, salir del canal o silenciar a otros participantes solo para ti.
+- Nombres de navegador más claros. Con la extensión actualizada, el widget multimedia puede mostrar el nombre del sitio web en lugar de solo el navegador.
+- Conexión del navegador. La versión de Store registra ahora la conexión fuera del paquete de la aplicación. Tras actualizar, vuelve a instalar la extensión del navegador.""",
     Features=[
         "Flyout multimedia de estilo Fluent con carátula, barra de progreso, repetir y aleatorio",
         "Flyout de volumen que sustituye la superposición de Windows, con mezclador por aplicación",
@@ -337,17 +370,19 @@ E MAIS
 - Onze idiomas, troca sem reiniciar
 - Backup e restauração das configurações
 
+O widget opcional do Discord Pro mostra seu canal de voz e os participantes, com controles de voz opcionais.
+
 PRIVACIDADE
-Sem conta, sem telemetria, sem anúncios. A única solicitação de rede é uma verificação de atualização opcional. As configurações ficam em um arquivo local que você pode exportar, importar ou excluir.
+Sem conta MediaFlyouts, telemetria ou anúncios. Recursos opcionais podem usar a rede. As configurações ficam em um arquivo local que você pode exportar, importar ou excluir.
 
 O Media Flyouts roda na bandeja e inicia com o Windows se você quiser. Abra o painel pelo ícone da bandeja para configurar cada flyout, posição, duração e monitor.""",
     Pro="""MEDIA FLYOUTS PRO
-O app é gratuito. Cinco recursos são Pro: o visualizador de áudio, o mixer de volume por aplicativo, a bateria de periféricos (widget, flyout e aviso de bateria fraca), os estilos de Tocando agora e as opções do widget de mídia. Todo o resto é grátis para sempre. Cada instalação nova ganha 15 dias de teste do Pro; depois, uma compra única do MediaFlyouts Pro (cerca de R$ 12,90, exibido na sua moeda) libera tudo para sempre em todos os seus PCs. Sem assinatura. Se você comprou o Media Flyouts quando ele era pago, já tem o Pro.""",
+O app é gratuito. Os recursos Pro incluem: o visualizador de áudio, o mixer de volume por aplicativo, a bateria de periféricos (widget, flyout e aviso de bateria fraca), os estilos de Tocando agora, as opções do widget de mídia e o widget de voz do Discord. Todo o resto é grátis para sempre. Cada instalação nova ganha 15 dias de teste do Pro; depois, uma compra única do MediaFlyouts Pro (cerca de R$ 12,90, exibido na sua moeda) libera tudo para sempre em todos os seus PCs. Sem assinatura. Se você comprou o Media Flyouts quando ele era pago, já tem o Pro.""",
     PrivacyHeading="PRIVACIDADE",
-    ReleaseNotes="""- Um só painel de mídia. "Tocando agora" e os controles de mídia agora dividem o mesmo painel. Quando a faixa muda sozinha, aparece "Tocando agora"; reproduzir, pausar ou pular a faixa transforma o painel nos controles com uma animação suave.
-- Mais controle sobre quando ele aparece. Em Painéis > Painel de mídia, "Mostrar controles ao reproduzir, pausar ou pular uma faixa" e "Mostrar controles após alterar a posição de reprodução" definem o que faz os controles aparecerem. Alterar a posição não mostra mais o painel, a menos que você ative essa opção.
-- Reprodução sem som no navegador. Com a extensão do navegador, a mídia que você reproduz sem som em um navegador agora aparece e pode ser controlada. É preciso ter a extensão atualizada: clique de novo em "Instalar extensão do navegador" e recarregue-a no navegador.
-- Corrigido: a última faixa reproduzida podia continuar na tela depois que o player era fechado.""",
+    ReleaseNotes="""- Widget de voz do Discord. Em Widget da barra de tarefas > Widget do Discord, conecte o Discord para ver seu canal de voz, os participantes e quem está falando. O widget é um recurso Pro.
+- Controles de voz opcionais. Ative-os nas configurações do widget do Discord para silenciar seu microfone, ensurdecer-se, sair do canal ou silenciar outros participantes apenas para você.
+- Nomes de navegador mais claros. Com a extensão atualizada, o widget de mídia pode mostrar o nome do site em vez de apenas o navegador.
+- Conexão do navegador. A versão da Store agora registra a conexão fora do pacote do aplicativo. Após atualizar, execute novamente a instalação da extensão do navegador.""",
     Features=[
         "Flyout de mídia no estilo Fluent com capa, barra de progresso, repetir e aleatório",
         "Flyout de volume que substitui a sobreposição do Windows, com mixer por aplicativo",
@@ -391,17 +426,19 @@ JUGA
 - Sebelas bahasa, berganti tanpa mulai ulang
 - Cadangkan dan pulihkan pengaturan
 
+Widget Discord Pro opsional menampilkan kanal suara dan pesertanya, dengan kontrol suara opsional.
+
 PRIVASI
-Tanpa akun, tanpa telemetri, tanpa iklan. Satu-satunya permintaan jaringan adalah pemeriksaan pembaruan opsional. Pengaturan tersimpan di file lokal yang bisa Anda ekspor, impor, atau hapus.
+Tanpa akun MediaFlyouts, telemetri, atau iklan. Fitur opsional dapat menggunakan jaringan. Pengaturan tersimpan di file lokal yang bisa Anda ekspor, impor, atau hapus.
 
 Media Flyouts berjalan di tray dan dapat dimulai bersama Windows. Buka dasbor dari ikon tray untuk mengatur setiap flyout, posisi, durasi, dan monitor.""",
     Pro="""MEDIA FLYOUTS PRO
-Aplikasi ini gratis. Lima fitur adalah Pro: visualizer audio, mixer volume per aplikasi, baterai periferal (widget, flyout, dan peringatan baterai lemah), gaya Sedang Diputar, dan opsi widget media. Yang lain gratis selamanya. Setiap instalasi baru mendapat uji coba Pro 15 hari; setelah itu pembelian sekali MediaFlyouts Pro (sekitar Rp 39.000, ditampilkan dalam mata uang Anda) membukanya selamanya di semua PC Anda. Tanpa langganan. Jika Anda membeli Media Flyouts saat masih berbayar, Anda sudah memiliki Pro.""",
+Aplikasi ini gratis. Fitur Pro meliputi: visualizer audio, mixer volume per aplikasi, baterai periferal (widget, flyout, dan peringatan baterai lemah), gaya Sedang Diputar, opsi widget media, dan widget suara Discord. Yang lain gratis selamanya. Setiap instalasi baru mendapat uji coba Pro 15 hari; setelah itu pembelian sekali MediaFlyouts Pro (sekitar Rp 39.000, ditampilkan dalam mata uang Anda) membukanya selamanya di semua PC Anda. Tanpa langganan. Jika Anda membeli Media Flyouts saat masih berbayar, Anda sudah memiliki Pro.""",
     PrivacyHeading="PRIVASI",
-    ReleaseNotes="""- Satu flyout media. Sedang Diputar dan kontrol media kini berbagi satu flyout. Saat trek berganti sendiri, Sedang Diputar ditampilkan; memutar, menjeda, atau melewati trek mengubahnya menjadi kontrol dengan animasi yang halus.
-- Kendali lebih atas kapan flyout muncul. Di Flyout > Flyout Media, "Tampilkan kontrol saat memutar, menjeda, atau melewati trek" dan "Tampilkan kontrol setelah mengubah posisi pemutaran" menentukan apa yang memunculkan kontrol. Mengubah posisi pemutaran tidak lagi menampilkan flyout kecuali Anda mengaktifkannya.
-- Pemutaran browser yang dibisukan. Dengan ekstensi browser, media yang Anda putar dalam keadaan dibisukan di browser kini ditampilkan dan dapat dikontrol. Ini memerlukan ekstensi versi terbaru: klik lagi "Instal ekstensi browser" lalu muat ulang ekstensi di browser Anda.
-- Diperbaiki: trek yang terakhir diputar bisa tetap tampil setelah pemutarnya ditutup.""",
+    ReleaseNotes="""- Widget suara Discord. Di Widget Taskbar > Widget Discord, hubungkan Discord untuk melihat kanal suara, peserta, dan siapa yang berbicara. Widget ini adalah fitur Pro.
+- Kontrol suara opsional. Aktifkan di pengaturan Widget Discord untuk membisukan mikrofon atau suara, keluar dari kanal, atau membisukan peserta lain hanya untuk Anda.
+- Nama browser lebih jelas. Dengan ekstensi browser terbaru, widget media dapat menampilkan nama situs, bukan hanya nama browser.
+- Koneksi browser. Versi Store kini mendaftarkan koneksi di luar paket aplikasi. Setelah memperbarui, jalankan lagi pemasangan ekstensi browser.""",
     Features=[
         "Flyout media bergaya Fluent dengan sampul album, bilah pencarian, ulangi, dan acak",
         "Flyout volume yang menggantikan overlay Windows, dengan mixer per aplikasi",
@@ -445,17 +482,19 @@ Bluetooth、Bluetooth LE、Google Fast Pair、DualSense、Razer、Logitech、Jab
 - 11 言語に対応、再起動なしで切り替え
 - 設定のバックアップと復元
 
+任意の Discord Pro ウィジェットには音声チャンネルと参加者が表示され、音声操作も選べます。
+
 プライバシー
-アカウント不要、テレメトリなし、広告なし。ネットワーク通信は任意の更新チェックのみです。設定はローカル ファイルに保存され、エクスポート、インポート、削除が自由にできます。
+MediaFlyouts のアカウント、テレメトリ、広告はありません。任意の機能でネットワークを使用する場合があります。設定はローカル ファイルに保存され、エクスポート、インポート、削除ができます。
 
 Media Flyouts はトレイに常駐し、必要なら Windows と一緒に起動します。トレイ アイコンからダッシュボードを開いて、各フライアウトの位置、表示時間、モニターを設定できます。""",
     Pro="""MEDIA FLYOUTS PRO
-アプリは無料です。プロ版の機能は 5 つ：オーディオビジュアライザー、アプリ別音量ミキサー、周辺機器のバッテリー（ウィジェット、フライアウト、残量低下の通知）、再生中スタイル、メディアウィジェットのオプション。それ以外はずっと無料です。新規インストールでは 15 日間プロ版をすべて試せます。その後は MediaFlyouts Pro のアプリ内買い切り（約 ¥400、お住まいの通貨で表示）で、同じアカウントのすべての PC で永久に利用できます。サブスクリプションはありません。有料アプリだった頃に Media Flyouts を購入した方は、すでにプロ版をお持ちです。""",
+アプリは無料です。プロ版の機能：オーディオビジュアライザー、アプリ別音量ミキサー、周辺機器のバッテリー（ウィジェット、フライアウト、残量低下の通知）、再生中スタイル、メディアウィジェットのオプション、Discord 音声ウィジェット。それ以外はずっと無料です。新規インストールでは 15 日間プロ版をすべて試せます。その後は MediaFlyouts Pro のアプリ内買い切り（約 ¥400、お住まいの通貨で表示）で、同じアカウントのすべての PC で永久に利用できます。サブスクリプションはありません。有料アプリだった頃に Media Flyouts を購入した方は、すでにプロ版をお持ちです。""",
     PrivacyHeading="プライバシー",
-    ReleaseNotes="""- メディアフライアウトを1つに統合。「再生中」とメディア操作が同じフライアウトを共有するようになりました。曲が自動で切り替わると「再生中」が表示され、再生、一時停止、スキップを行うと滑らかなアニメーションで操作ボタンに切り替わります。
-- 表示のタイミングを細かく設定できます。［フライアウト］>［メディアフライアウト］の「再生、一時停止、スキップ時に操作ボタンを表示」と「再生位置の変更後に操作ボタンを表示」で、操作ボタンを表示するきっかけを選べます。再生位置を変更しても、オンにしない限りフライアウトは表示されなくなりました。
-- ミュート中のブラウザー再生に対応。ブラウザー拡張機能があれば、ブラウザーでミュートして再生しているメディアも表示され、操作できます。更新された拡張機能が必要です。「ブラウザー拡張機能をインストール」をもう一度クリックし、ブラウザーで拡張機能を再読み込みしてください。
-- 修正: プレーヤーを閉じた後も、最後に再生した曲が表示されたままになることがありました。""",
+    ReleaseNotes="""- Discord 音声ウィジェット。［タスクバー ウィジェット］>［Discord ウィジェット］で Discord を接続すると、音声チャンネル、参加者、発話状態を確認できます。このウィジェットは Pro 機能です。
+- 任意の音声操作。Discord ウィジェットの設定で音声操作を有効にすると、自分のミュートやスピーカーのオフ、チャンネル退出、他の参加者のローカルミュートができます。
+- ブラウザー名をわかりやすく表示。更新されたブラウザー拡張機能を使うと、メディアウィジェットにブラウザー名だけでなくサイト名を表示できます。
+- ブラウザー接続の設定。Store 版では接続情報をアプリ パッケージの外に登録します。更新後、ブラウザー拡張機能のインストールをもう一度実行してください。""",
     Features=[
         "アルバム アート、シークバー、リピート、シャッフル付きの Fluent スタイル メディア フライアウト",
         "Windows のオーバーレイを置き換える音量フライアウトとアプリ別ミキサー",
@@ -499,17 +538,19 @@ Bluetooth, Bluetooth LE, Google Fast Pair, DualSense, Razer, Logitech, Jabra를 
 - 11개 언어, 다시 시작 없이 전환
 - 설정 백업 및 복원
 
+선택 사항인 Discord Pro 위젯은 음성 채널과 참가자를 표시하며 음성 제어도 선택할 수 있습니다.
+
 개인정보
-계정 없음, 원격 분석 없음, 광고 없음. 유일한 네트워크 요청은 선택 사항인 업데이트 확인입니다. 설정은 내보내기, 가져오기, 삭제할 수 있는 로컬 파일에 저장됩니다.
+MediaFlyouts 계정, 원격 분석, 광고가 없습니다. 선택 기능은 네트워크를 사용할 수 있습니다. 설정은 내보내기, 가져오기, 삭제할 수 있는 로컬 파일에 저장됩니다.
 
 Media Flyouts는 트레이에서 실행되며 원하면 Windows와 함께 시작합니다. 트레이 아이콘에서 대시보드를 열어 모든 플라이아웃의 위치, 표시 시간, 모니터를 설정하세요.""",
     Pro="""MEDIA FLYOUTS PRO
-앱은 무료입니다. 프로 기능은 다섯 가지입니다: 오디오 시각화, 앱별 볼륨 믹서, 주변기기 배터리(위젯, 플라이아웃, 배터리 부족 알림), 지금 재생 중 스타일, 미디어 위젯 옵션. 나머지는 영구 무료입니다. 새로 설치하면 15일 동안 프로를 체험할 수 있고, 이후 MediaFlyouts Pro를 앱 내에서 1회 구매(약 ₩3,500, 현지 통화로 표시)하면 같은 계정의 모든 PC에서 영구히 사용할 수 있습니다. 구독 없음. 유료 앱이던 시절에 Media Flyouts를 구매했다면 이미 프로를 보유하고 있습니다.""",
+앱은 무료입니다. 프로 기능은 다음과 같습니다: 오디오 시각화, 앱별 볼륨 믹서, 주변기기 배터리(위젯, 플라이아웃, 배터리 부족 알림), 지금 재생 중 스타일, 미디어 위젯 옵션, Discord 음성 위젯. 나머지는 영구 무료입니다. 새로 설치하면 15일 동안 프로를 체험할 수 있고, 이후 MediaFlyouts Pro를 앱 내에서 1회 구매(약 ₩3,500, 현지 통화로 표시)하면 같은 계정의 모든 PC에서 영구히 사용할 수 있습니다. 구독 없음. 유료 앱이던 시절에 Media Flyouts를 구매했다면 이미 프로를 보유하고 있습니다.""",
     PrivacyHeading="개인정보",
-    ReleaseNotes="""- 미디어 플라이아웃이 하나로 통합되었습니다. '지금 재생 중'과 미디어 컨트롤이 이제 하나의 플라이아웃을 함께 사용합니다. 곡이 자동으로 바뀌면 '지금 재생 중'이 표시되고, 재생, 일시 정지 또는 건너뛰기를 하면 부드러운 애니메이션과 함께 컨트롤로 바뀝니다.
-- 표시 시점을 더 세밀하게 정할 수 있습니다. 플라이아웃 > 미디어 플라이아웃의 '재생, 일시 정지 또는 곡 건너뛰기 시 컨트롤 표시'와 '재생 위치를 변경한 후 컨트롤 표시'로 컨트롤이 나타나는 조건을 선택하세요. 재생 위치를 변경해도 이 옵션을 켜지 않으면 플라이아웃이 표시되지 않습니다.
-- 음소거된 브라우저 재생을 지원합니다. 브라우저 확장 프로그램이 있으면 브라우저에서 음소거 상태로 재생하는 미디어도 표시되고 제어할 수 있습니다. 업데이트된 확장 프로그램이 필요합니다. '브라우저 확장 프로그램 설치'를 다시 클릭한 다음 브라우저에서 확장 프로그램을 새로 고치세요.
-- 수정: 플레이어를 닫은 후에도 마지막으로 재생한 곡이 화면에 남아 있을 수 있던 문제를 해결했습니다.""",
+    ReleaseNotes="""- Discord 음성 위젯. 작업 표시줄 위젯 > Discord 위젯에서 Discord를 연결하면 음성 채널, 참가자와 발언 상태를 볼 수 있습니다. 이 위젯은 Pro 기능입니다.
+- 선택적 음성 제어. Discord 위젯 설정에서 음성 제어를 켜면 마이크와 소리를 끄거나 채널을 나가고 다른 참가자를 나에게만 음소거할 수 있습니다.
+- 더 명확한 브라우저 이름. 업데이트된 브라우저 확장 프로그램을 사용하면 미디어 위젯에 브라우저뿐 아니라 웹사이트 이름도 표시할 수 있습니다.
+- 브라우저 연결 설정. Store 버전은 이제 앱 패키지 밖에 브라우저 연결을 등록합니다. 업데이트 후 브라우저 확장 프로그램 설치를 다시 실행하세요.""",
     Features=[
         "앨범 아트, 탐색 바, 반복, 셔플이 있는 Fluent 스타일 미디어 플라이아웃",
         "Windows 오버레이를 대체하는 볼륨 플라이아웃과 앱별 믹서",
@@ -553,17 +594,19 @@ T["zh-hans"] = dict(
 - 十一种语言，无需重启即可切换
 - 设置备份与恢复
 
+可选的 Pro Discord 小组件可显示语音频道和参与者，并提供可选的语音控制。
+
 隐私
-无账户、无遥测、无广告。唯一的网络请求是可选的更新检查。设置保存在本地文件中，可随时导出、导入或删除。
+无需 MediaFlyouts 账户，无遥测和广告。可选功能可能使用网络。设置保存在本地文件中，可随时导出、导入或删除。
 
 Media Flyouts 常驻托盘，可随 Windows 启动。通过托盘图标打开仪表板，配置每个弹出面板的位置、时长和显示器。""",
     Pro="""MEDIA FLYOUTS PRO
-应用免费。五项功能属于专业版：音频可视化、按应用音量混音器、外设电量（小组件、弹出面板和低电量提醒）、正在播放样式以及媒体小组件选项。其余功能永久免费。每次全新安装可免费试用专业版 15 天；之后通过应用内一次性购买 MediaFlyouts Pro（约 ¥18，按您所在地区货币显示）即可在同一账户的所有电脑上永久解锁。无订阅。若您在 Media Flyouts 付费时期购买过，则已拥有专业版。""",
+应用免费。专业版功能包括：音频可视化、按应用音量混音器、外设电量（小组件、弹出面板和低电量提醒）、正在播放样式、媒体小组件选项以及 Discord 语音小组件。其余功能永久免费。每次全新安装可免费试用专业版 15 天；之后通过应用内一次性购买 MediaFlyouts Pro（约 ¥18，按您所在地区货币显示）即可在同一账户的所有电脑上永久解锁。无订阅。若您在 Media Flyouts 付费时期购买过，则已拥有专业版。""",
     PrivacyHeading="隐私",
-    ReleaseNotes="""- 合而为一的媒体弹窗。“正在播放”和媒体控件现在共用一个弹窗。曲目自动切换时显示“正在播放”；播放、暂停或切歌时，它会以流畅的动画变为控件。
-- 更灵活地控制显示时机。在“弹窗”>“媒体弹窗”中，“播放、暂停或切歌时显示控件”和“调整播放进度后显示控件”决定何时显示控件。除非你开启该选项，否则调整播放进度不再显示弹窗。
-- 支持浏览器静音播放。安装浏览器扩展后，在浏览器中静音播放的媒体现在也会显示并可控制。此功能需要更新后的扩展：请再次点击“安装浏览器扩展”，然后在浏览器中重新加载该扩展。
-- 修复：播放器关闭后，最后播放的曲目可能仍留在屏幕上。""",
+    ReleaseNotes="""- Discord 语音小组件。在“任务栏小组件”>“Discord 小组件”中连接 Discord，即可查看语音频道、参与者和发言状态。此小组件是 Pro 功能。
+- 可选语音控制。在 Discord 小组件设置中启用语音控制，即可将自己静音或关闭声音、离开频道，或仅为自己静音其他参与者。
+- 更清晰的浏览器名称。使用更新后的浏览器扩展，媒体小组件可以显示网站名称，而不只是浏览器名称。
+- 浏览器连接设置。Store 版本现在将浏览器连接注册在应用包之外。更新后，请再次运行浏览器扩展安装。""",
     Features=[
         "带专辑封面、进度条、重复和随机播放的 Fluent 风格媒体弹出面板",
         "取代 Windows 叠加层的音量弹出面板，含按应用混音器",
@@ -607,17 +650,19 @@ Bluetooth, Bluetooth LE, Google Fast Pair, DualSense, Razer, Logitech और Jab
 - ग्यारह भाषाएँ, बिना रीस्टार्ट के बदलें
 - सेटिंग्स का बैकअप और पुनर्स्थापना
 
+वैकल्पिक Pro Discord विजेट वॉइस चैनल और प्रतिभागियों को दिखाता है और वैकल्पिक वॉइस नियंत्रण देता है।
+
 गोपनीयता
-कोई खाता नहीं, कोई टेलीमेट्री नहीं, कोई विज्ञापन नहीं। एकमात्र नेटवर्क अनुरोध वैकल्पिक अपडेट जाँच है। सेटिंग्स एक स्थानीय फ़ाइल में रहती हैं जिसे आप निर्यात, आयात या हटा सकते हैं।
+MediaFlyouts खाता, टेलीमेट्री या विज्ञापन नहीं हैं। वैकल्पिक सुविधाएँ नेटवर्क का उपयोग कर सकती हैं। सेटिंग्स एक स्थानीय फ़ाइल में रहती हैं जिसे आप निर्यात, आयात या हटा सकते हैं।
 
 Media Flyouts ट्रे में चलता है और चाहें तो Windows के साथ शुरू होता है। हर फ्लाईआउट की स्थिति, अवधि और मॉनिटर सेट करने के लिए ट्रे आइकन से डैशबोर्ड खोलें।""",
     Pro="""MEDIA FLYOUTS PRO
-ऐप मुफ़्त है। पाँच सुविधाएँ प्रो हैं: ऑडियो विज़ुअलाइज़र, प्रति-ऐप वॉल्यूम मिक्सर, पेरिफ़ेरल बैटरी (विजेट, फ्लाईआउट और कम बैटरी सूचना), नाउ प्लेइंग शैलियाँ और मीडिया विजेट विकल्प। बाकी सब हमेशा के लिए मुफ़्त है। हर नए इंस्टॉल को 15 दिन का प्रो ट्रायल मिलता है; उसके बाद MediaFlyouts Pro की एक बार की इन-ऐप ख़रीद (₹199, आपकी मुद्रा में दिखाई जाती है) इसे आपके हर PC पर हमेशा के लिए अनलॉक कर देती है। कोई सदस्यता नहीं। यदि आपने Media Flyouts को सशुल्क ऐप रहते हुए ख़रीदा था, तो प्रो आपके पास पहले से है।""",
+ऐप मुफ़्त है। प्रो सुविधाओं में शामिल हैं: ऑडियो विज़ुअलाइज़र, प्रति-ऐप वॉल्यूम मिक्सर, पेरिफ़ेरल बैटरी (विजेट, फ्लाईआउट और कम बैटरी सूचना), नाउ प्लेइंग शैलियाँ, मीडिया विजेट विकल्प और Discord वॉइस विजेट। बाकी सब हमेशा के लिए मुफ़्त है। हर नए इंस्टॉल को 15 दिन का प्रो ट्रायल मिलता है; उसके बाद MediaFlyouts Pro की एक बार की इन-ऐप ख़रीद (₹199, आपकी मुद्रा में दिखाई जाती है) इसे आपके हर PC पर हमेशा के लिए अनलॉक कर देती है। कोई सदस्यता नहीं। यदि आपने Media Flyouts को सशुल्क ऐप रहते हुए ख़रीदा था, तो प्रो आपके पास पहले से है।""",
     PrivacyHeading="गोपनीयता",
-    ReleaseNotes="""- एक ही मीडिया फ़्लाईआउट। “नाउ प्लेइंग” और मीडिया नियंत्रण अब एक ही फ़्लाईआउट साझा करते हैं। ट्रैक अपने आप बदलने पर “नाउ प्लेइंग” दिखता है; चलाने, रोकने या ट्रैक बदलने पर वह सहज ऐनिमेशन के साथ नियंत्रणों में बदल जाता है।
-- कब दिखे, इस पर ज़्यादा नियंत्रण। फ़्लाईआउट > मीडिया फ़्लाईआउट में “चलाने, रोकने या ट्रैक बदलने पर नियंत्रण दिखाएँ” और “ट्रैक में आगे या पीछे जाने पर नियंत्रण दिखाएँ” तय करते हैं कि नियंत्रण कब दिखें। ट्रैक में आगे या पीछे जाने पर फ़्लाईआउट अब तभी दिखता है जब आप यह विकल्प चालू करें।
-- ब्राउज़र में म्यूट प्लेबैक। ब्राउज़र एक्सटेंशन के साथ, ब्राउज़र में म्यूट करके चलाया गया मीडिया अब दिखता है और उसे नियंत्रित किया जा सकता है। इसके लिए अपडेट किया हुआ एक्सटेंशन चाहिए: “ब्राउज़र एक्सटेंशन इंस्टॉल करें” पर फिर से क्लिक करें और उसे अपने ब्राउज़र में रीलोड करें।
-- ठीक किया गया: प्लेयर बंद करने के बाद भी आख़िरी बार चलाया गया ट्रैक स्क्रीन पर बना रह सकता था।""",
+    ReleaseNotes="""- Discord वॉइस विजेट। टास्कबार विजेट > Discord विजेट में Discord जोड़कर अपना वॉइस चैनल, प्रतिभागी और बोलने की स्थिति देखें। यह विजेट Pro सुविधा है।
+- वैकल्पिक वॉइस नियंत्रण। Discord विजेट की सेटिंग में इन्हें चालू करके अपना माइक्रोफ़ोन या आवाज़ बंद करें, चैनल छोड़ें या दूसरे प्रतिभागियों को केवल अपने लिए म्यूट करें।
+- ब्राउज़र के स्पष्ट नाम। अपडेट किए गए ब्राउज़र एक्सटेंशन से मीडिया विजेट केवल ब्राउज़र के बजाय वेबसाइट का नाम दिखा सकता है।
+- ब्राउज़र कनेक्शन सेटअप। Store संस्करण अब ऐप पैकेज के बाहर ब्राउज़र कनेक्शन दर्ज करता है। अपडेट के बाद ब्राउज़र एक्सटेंशन की स्थापना फिर से चलाएँ।""",
     Features=[
         "एल्बम आर्ट, सीकबार, रिपीट और शफल के साथ Fluent शैली का मीडिया फ्लाईआउट",
         "Windows ओवरले की जगह लेने वाला वॉल्यूम फ्लाईआउट, प्रति-ऐप मिक्सर के साथ",
@@ -661,17 +706,19 @@ T["ar"] = dict(
 - إحدى عشرة لغة، تبديل دون إعادة تشغيل
 - نسخ احتياطي للإعدادات واستعادتها
 
+تعرض أداة Discord Pro الاختيارية قناتك الصوتية والمشاركين، مع عناصر تحكم صوتية اختيارية.
+
 الخصوصية
-لا حساب ولا قياس عن بُعد ولا إعلانات. طلب الشبكة الوحيد هو فحص اختياري للتحديثات. تبقى الإعدادات في ملف محلي يمكنك تصديره أو استيراده أو حذفه.
+لا حساب MediaFlyouts ولا قياس عن بُعد ولا إعلانات. قد تستخدم الميزات الاختيارية الشبكة. تبقى الإعدادات في ملف محلي يمكنك تصديره أو استيراده أو حذفه.
 
 يعمل Media Flyouts في علبة النظام ويبدأ مع Windows إن أردت. افتح لوحة التحكم من أيقونة علبة النظام لضبط موضع كل نافذة ومدتها وشاشتها.""",
     Pro="""MEDIA FLYOUTS PRO
-التطبيق مجاني. خمس ميزات هي برو: مصوّر الصوت، وخلاط الصوت لكل تطبيق، وبطارية الأجهزة الطرفية (الأداة والنافذة وتنبيه انخفاض البطارية)، وأنماط «قيد التشغيل»، وخيارات أداة الوسائط. كل ما عدا ذلك مجاني للأبد. كل تثبيت جديد يحصل على تجربة برو لمدة 15 يومًا؛ بعدها يفتح شراء MediaFlyouts Pro لمرة واحدة داخل التطبيق (نحو 9,99 ر.س، يُعرض بعملتك) كل شيء للأبد على جميع أجهزتك. بلا اشتراك. إذا اشتريت Media Flyouts عندما كان تطبيقًا مدفوعًا فأنت تملك برو بالفعل.""",
+التطبيق مجاني. تشمل ميزات برو: مصوّر الصوت، وخلاط الصوت لكل تطبيق، وبطارية الأجهزة الطرفية (الأداة والنافذة وتنبيه انخفاض البطارية)، وأنماط «قيد التشغيل»، وخيارات أداة الوسائط، وأداة Discord الصوتية. كل ما عدا ذلك مجاني للأبد. كل تثبيت جديد يحصل على تجربة برو لمدة 15 يومًا؛ بعدها يفتح شراء MediaFlyouts Pro لمرة واحدة داخل التطبيق (نحو 9,99 ر.س، يُعرض بعملتك) كل شيء للأبد على جميع أجهزتك. بلا اشتراك. إذا اشتريت Media Flyouts عندما كان تطبيقًا مدفوعًا فأنت تملك برو بالفعل.""",
     PrivacyHeading="الخصوصية",
-    ReleaseNotes="""- نافذة وسائط واحدة. تتشارك «قيد التشغيل» وعناصر التحكم بالوسائط الآن نافذة واحدة. عند تغيّر المقطع تلقائيًا تظهر «قيد التشغيل»، وعند التشغيل أو الإيقاف المؤقت أو التخطي تتحول إلى عناصر التحكم بحركة سلسة.
-- تحكم أكبر في وقت ظهورها. ضمن النوافذ المنبثقة > نافذة الوسائط، يحدد الخياران «إظهار عناصر التحكم عند التشغيل أو الإيقاف المؤقت أو تخطي المقطع» و«إظهار عناصر التحكم بعد تغيير موضع التشغيل» ما الذي يُظهر عناصر التحكم. لم يعد تغيير موضع التشغيل يُظهر النافذة إلا إذا فعّلت ذلك.
-- تشغيل المتصفح المكتوم. مع إضافة المتصفح، تظهر الآن الوسائط التي تشغّلها مكتومة الصوت في المتصفح ويمكن التحكم بها. يتطلب ذلك الإضافة المحدّثة: انقر «تثبيت إضافة المتصفح» مرة أخرى ثم أعد تحميلها في متصفحك.
-- تم الإصلاح: كان آخر مقطع تم تشغيله يبقى أحيانًا على الشاشة بعد إغلاق المشغّل.""",
+    ReleaseNotes="""- أداة Discord الصوتية. من أداة شريط المهام > أداة Discord، اربط Discord لرؤية قناتك الصوتية والمشاركين وحالة التحدث. هذه الأداة من ميزات Pro.
+- عناصر تحكم صوتية اختيارية. فعّلها في إعدادات أداة Discord لكتم الميكروفون أو الصوت، أو مغادرة القناة، أو كتم مشاركين آخرين لديك فقط.
+- أسماء متصفحات أوضح. مع إضافة المتصفح المحدّثة، يمكن لأداة الوسائط عرض اسم الموقع بدلًا من اسم المتصفح فقط.
+- إعداد اتصال المتصفح. يسجّل إصدار Store اتصال المتصفح الآن خارج حزمة التطبيق. بعد التحديث، شغّل تثبيت إضافة المتصفح مرة أخرى.""",
     Features=[
         "نافذة وسائط بنمط Fluent مع صورة الألبوم وشريط التقدم والتكرار والخلط",
         "نافذة صوت تحل محل طبقة Windows، مع خلاط لكل تطبيق",
@@ -727,6 +774,27 @@ missing = [l for l in LANGS if l not in col]
 if missing:
     sys.exit(f"export lacks language columns: {missing}")
 
+if ARGS.trailers_only:
+    folder = OUT_ROOT / "trailers"
+    # Unlike empty screenshot cells, omitted trailer rows can remove existing assets.
+    trailer_rows = [row for row in rows[1:] if row and row[col["Field"]].startswith("Trailer")]
+    slots = {row[col["Field"]]: row for row in trailer_rows}
+    for field in ("Trailer1", "TrailerThumbnail1", "TrailerTitle1"):
+        if field not in slots:
+            sys.exit(f"export lacks {field}; export the current app listing from Partner Center")
+        slots[field].extend([""] * (len(header) - len(slots[field])))
+    for lang in LANGS:
+        for field, suffix in (("Trailer1", ".mp4"), ("TrailerThumbnail1", ".png")):
+            asset = folder / f"flow-{lang}{suffix}"
+            if not asset.is_file() or not asset.stat().st_size:
+                sys.exit(f"missing trailer asset: {asset}; no CSV written")
+            slots[field][col[lang]] = f"{folder.name}/{asset.name}"
+        slots["TrailerTitle1"][col[lang]] = f"MediaFlyouts — {TRAILER_TITLES[lang]}"
+    with (folder / "listing-import.csv").open("w", encoding="utf-8-sig", newline="") as output:
+        csv.writer(output).writerows([header, *trailer_rows])
+    print(f"wrote {folder.name}/listing-import.csv with {len(LANGS)} localized trailers")
+    sys.exit(0)
+
 # Partner Center limits. Checked before anything is written.
 LIMITS = {"Title": 256, "ShortDescription": 1000, "Description": 10000, "ReleaseNotes": 1500,
           "Feature": 200, "DesktopScreenshotCaption": 200, "SearchTerm": 30}
@@ -756,6 +824,81 @@ for lang in LANGS:
 if problems:
     sys.exit("limits exceeded, nothing written:\n  " + "\n  ".join(problems))
 
+trailer_assets = {}
+if ARGS.include_trailer:
+    present = {row[col["Field"]] for row in rows[1:] if len(row) > col["Field"]}
+    required = {"Trailer1", "TrailerThumbnail1", "TrailerTitle1"}
+    if required - present:
+        sys.exit(f"export lacks required fields: {', '.join(sorted(required - present))}")
+    for row in rows[1:]:
+        if not row or not row[col["Field"]].startswith("Trailer"):
+            continue
+        field = row[col["Field"]]
+        if row[col["Type (Type)"]] == "Text":
+            continue
+        for column in ["default", *SELECTED_LANGS]:
+            value = row[col[column]] if col[column] < len(row) else ""
+            if column != "default" and field in ("Trailer1", "TrailerThumbnail1"):
+                continue
+            if value and not value.startswith(("https://", "http://")):
+                sys.exit(f"{field} for {column} contains a local path; use a Partner Center export")
+    for lang in SELECTED_LANGS:
+        trailer_assets[lang] = []
+        for suffix in (".mp4", ".png"):
+            asset = OUT_ROOT / "trailers" / f"flow-{lang}{suffix}"
+            if not asset.is_file() or not asset.stat().st_size:
+                sys.exit(f"missing trailer asset: {asset}; nothing written")
+            trailer_assets[lang].append(asset)
+
+if ARGS.all_in_one:
+    folder = OUT_ROOT / "all-listings"
+    assets = {}
+    required = {f"DesktopScreenshot{i}" for i in range(1, len(SCREENSHOTS) + 1)}
+    required.update(("Trailer1", "TrailerThumbnail1", "TrailerTitle1"))
+    present = {row[col["Field"]] for row in rows[1:] if len(row) > col["Field"]}
+    if required - present:
+        sys.exit(f"export lacks required fields: {', '.join(sorted(required - present))}")
+    output_rows = [rows[0][:]]
+    for source_row in rows[1:]:
+        row = source_row[:] + [""] * max(0, len(header) - len(source_row))
+        field, ftype = row[col["Field"]], row[col["Type (Type)"]]
+        slot = re.fullmatch(r"DesktopScreenshot(\d+)", field)
+        if slot and int(slot.group(1)) - 1 < len(SCREENSHOTS):
+            index = int(slot.group(1)) - 1
+            for lang in LANGS:
+                shot = SHOTS / SCREENSHOTS[index].format(lang=SHOT_LANG[lang])
+                name = import_name(shot)
+                assets[name] = shot
+                row[col[lang]] = f"{folder.name}/{name}"
+        elif slot and int(slot.group(1)) - 1 == DASHBOARD_SCREENSHOT_INDEX:
+            for lang in LANGS:
+                row[col[lang]] = ""
+        elif field in ("Trailer1", "TrailerThumbnail1"):
+            suffix = ".mp4" if field == "Trailer1" else ".png"
+            for lang in LANGS:
+                name = f"flow-{lang}{suffix}"
+                assets[name] = OUT_ROOT / "trailers" / name
+                row[col[lang]] = f"{folder.name}/{name}"
+        elif field == "TrailerTitle1":
+            for lang in LANGS:
+                row[col[lang]] = f"MediaFlyouts — {TRAILER_TITLES[lang]}"
+        elif ftype == "Text":
+            for lang in LANGS:
+                value = value_for(field, lang)
+                if value is not None:
+                    row[col[lang]] = value
+        output_rows.append(row)
+    missing_assets = [path for path in assets.values() if not path.is_file() or not path.stat().st_size]
+    if missing_assets:
+        sys.exit("missing assets, nothing written:\n  " + "\n  ".join(map(str, missing_assets)))
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, source in assets.items():
+        shutil.copy2(source, folder / name)
+    with (folder / "listing-import.csv").open("w", encoding="utf-8-sig", newline="") as output:
+        csv.writer(output, lineterminator="\r\n").writerows(output_rows)
+    print(f"wrote {folder}/listing-import.csv with {len(LANGS)} listings and {len(assets)} assets")
+    sys.exit(0)
+
 packages = []
 shots_missing = set()
 for lang in SELECTED_LANGS:
@@ -766,6 +909,14 @@ for lang in SELECTED_LANGS:
         if len(row) < len(header):
             row.extend([""] * (len(header) - len(row)))
         field, ftype = row[col["Field"]], row[col["Type (Type)"]]
+        if ARGS.include_trailer and field in ("Trailer1", "TrailerThumbnail1", "TrailerTitle1"):
+            if field == "TrailerTitle1":
+                row[col[lang]] = f"MediaFlyouts — {TRAILER_TITLES[lang]}"
+            else:
+                suffix = ".mp4" if field == "Trailer1" else ".png"
+                row[col[lang]] = f"{lang}/flow-{lang}{suffix}"
+            changed += 1
+            continue
         slot = re.fullmatch(r"DesktopScreenshot(\d+)", field)
         if slot:
             for image_lang in LANGS:
@@ -807,7 +958,7 @@ for lang in SELECTED_LANGS:
 if shots_missing:
     names = "\n  ".join(f"{lang}: {shot.relative_to(HERE)}" for lang, shot in sorted(shots_missing))
     sys.exit(f"screenshot files missing, nothing written:\n  {names}\n"
-             "Run tools\\store\\make-screenshots.ps1 first.")
+             "Run tools\\store\\scripts\\make-screenshots.ps1 first.")
 
 OUT_ROOT.mkdir(exist_ok=True)
 legacy_csv = OUT_ROOT / "listing-import.csv"
@@ -822,9 +973,15 @@ for lang, package_rows, changed, shots_used in packages:
         old.unlink()
     for shot in sorted(shots_used):
         shutil.copy2(shot, out_dir / import_name(shot))
+    for asset in trailer_assets.get(lang, []):
+        shutil.copy2(asset, out_dir / asset.name)
     with (out_dir / "listing-import.csv").open("w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f, lineterminator="\r\n", quoting=csv.QUOTE_MINIMAL)
-        w.writerows(package_rows)
+        if ARGS.include_trailer:
+            columns = [i for i, name in enumerate(header) if name not in LANGS or name == lang]
+            w.writerows([[row[i] for i in columns] for row in package_rows])
+        else:
+            w.writerows(package_rows)
 
 if ARGS.screenshots_only:
     mode = "screenshots and captions only"

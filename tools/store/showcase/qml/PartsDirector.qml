@@ -13,6 +13,7 @@ QtObject {
     property Component lockKeysFlyout: Component { LockKeysFlyout {} }
     property Component peripheralFlyout: Component { PeripheralFlyout {} }
     property Component taskbarWidget: Component { TaskbarWidget {} }
+    property Component discordWidget: Component { DiscordWidget {} }
     property Component peripheralsWidget: Component { PeripheralsWidget {} }
 
     // Invented tracks. Covers are generated, see DemoArt.cpp.
@@ -92,7 +93,7 @@ QtObject {
           "setup": function() { director.lockKey(2, "Scroll Lock", false) } },
         { "name": "peripheral-flyout", "view": director.peripheralFlyout, "track": -1, "props": { "alerts": director.alerts } },
         { "name": "widget-bars", "view": director.taskbarWidget, "track": 0, "sessions": 3, "bands": 1 },
-        { "name": "widget-wave", "view": director.taskbarWidget, "track": 3, "bands": 2, "settings": { "visualizerStyle": 2 } },
+        { "name": "discord-widget", "view": director.discordWidget, "track": -1 },
         { "name": "widget-radial", "view": director.taskbarWidget, "track": 2, "bands": 3, "settings": { "visualizerStyle": 1 } },
         { "name": "widget-plain", "view": director.taskbarWidget, "track": 5, "pro": { "visualizerEnabled": false } },
         { "name": "peripherals-widget", "view": director.peripheralsWidget, "track": -1,
