@@ -29,11 +29,13 @@ TEST(BrowserIntegrationTest, WritesValidManifestAtomically) {
     ASSERT_TRUE(directory.isValid());
     const QString path = directory.filePath(QStringLiteral("nested/host.json"));
     const QJsonObject manifest = BrowserIntegration::nativeManifest(QStringLiteral("firefox"), QStringLiteral("C:/host.exe"), {});
-    ASSERT_TRUE(BrowserIntegration::writeManifest(path, manifest));
-    QFile file(path);
+    const QString visiblePath = BrowserIntegration::writeManifest(path, manifest);
+    ASSERT_EQ(visiblePath, path);
+    QFile file(visiblePath);
     ASSERT_TRUE(file.open(QIODevice::ReadOnly));
     EXPECT_EQ(QJsonDocument::fromJson(file.readAll()).object(), manifest);
-    EXPECT_FALSE(BrowserIntegration::writeManifest(path, {}));
+    EXPECT_TRUE(BrowserIntegration::writeManifest(path, {}).isEmpty());
+    EXPECT_TRUE(BrowserIntegration::writeManifest(directory.path(), manifest).isEmpty());
 }
 
 TEST(BrowserIntegrationTest, UnknownBrowsersCannotInstallExtensions) {

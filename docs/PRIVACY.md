@@ -48,7 +48,9 @@ is processed locally and is not sent to the developer.
   the app also attempts to register the extension ID and official store update
   URL in that browser's system-wide external-install registry key. If Windows
   denies access, the app opens the store page for a normal install. These
-  entries contain no browsing data.
+  entries contain no browsing data. The per-user native-host entries remain
+  after the Store app is uninstalled. On Windows 10, Store app writes to the
+  user registry are also not removed automatically on uninstall.
 - **Pro entitlement cache** (Store version) — a small file
   (`Entitlement.dat`, next to the settings file) remembers the last answer the
   Store gave: your tier (free, trial or Pro), the trial end date and the last
