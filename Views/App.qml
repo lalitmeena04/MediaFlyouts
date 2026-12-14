@@ -29,7 +29,10 @@ QtObject {
         onHeightChanged: app.restack()
         onWidthChanged: app.restack()
     }
-    property Dashboard dashboard: Dashboard {}
+    property Dashboard dashboard: Dashboard {
+        discordControlsAvailable: discordWidget !== null && discordWidget.eligible
+        onDiscordControlsRequested: discordWidget.openAccessibleControls(dashboard)
+    }
     property VolumeMixerWindow volumeMixerWindow: VolumeMixerWindow {}
     property OnboardingWindow onboarding: OnboardingWindow {}
     property UpdateDialog updateDialog: UpdateDialog {}
@@ -43,6 +46,12 @@ QtObject {
         stack: widgetStack
     }
     property WidgetStack widgetStack: WidgetStack {
+        mediaWidget: app.taskbarWidget
+        peripheralsWidget: app.peripheralsWidget
+        discordWidget: app.discordWidget
+    }
+    property DiscordWidget discordWidget: DiscordWidget {
+        stack: widgetStack
         mediaWidget: app.taskbarWidget
         peripheralsWidget: app.peripheralsWidget
     }

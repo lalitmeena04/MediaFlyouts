@@ -54,6 +54,7 @@ TEST_F(SettingsTest, Defaults) {
     EXPECT_FALSE(s.trayIconHidden());
     EXPECT_TRUE(s.trayLeftClickShowsFlyout());
     EXPECT_TRUE(s.taskbarWidgetEnabled());
+    EXPECT_FALSE(s.discordVoiceChannelEnabled());
     EXPECT_TRUE(s.taskbarWidgetControlsEnabled());
     EXPECT_FALSE(s.focusMode());
     EXPECT_EQ(s.taskbarWidgetSize(), 1);
@@ -111,12 +112,34 @@ TEST_F(SettingsTest, Defaults) {
     EXPECT_TRUE(s.peripheralLowBatteryToast());
     EXPECT_FALSE(s.peripheralFlyoutOnWired());
     EXPECT_FALSE(s.peripheralsWidgetWiredEnabled());
+    EXPECT_FALSE(s.peripheralsWidgetSeparatePages());
     EXPECT_FALSE(s.chargerFlyoutEnabled());
     EXPECT_TRUE(s.chargerFlyoutOnPlug());
     EXPECT_TRUE(s.chargerFlyoutOnUnplug());
     EXPECT_EQ(s.chargerFlyoutDuration(), 3000);
     EXPECT_EQ(s.chargerFlyoutPosition(), 4);
     EXPECT_EQ(s.chargerFlyoutMonitor(), 0);
+}
+
+TEST_F(SettingsTest, DiscordVoiceChannelPreferencePersists) {
+    {
+        Settings first;
+        first.setDiscordVoiceChannelEnabled(true);
+    }
+
+    Settings restored;
+    EXPECT_TRUE(restored.discordVoiceChannelEnabled());
+}
+
+TEST_F(SettingsTest, PeripheralPageGroupingPersistsAndResetsToOneRow) {
+    {
+        Settings first;
+        first.setPeripheralsWidgetSeparatePages(true);
+    }
+    Settings restored;
+    EXPECT_TRUE(restored.peripheralsWidgetSeparatePages());
+    restored.resetToDefaults();
+    EXPECT_FALSE(restored.peripheralsWidgetSeparatePages());
 }
 
 TEST_F(SettingsTest, SkippedUpdateVersionIsStoredAndRestorable) {

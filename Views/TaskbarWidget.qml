@@ -8,7 +8,7 @@ DockableWidget {
     readonly property bool compact: settings.taskbarWidgetSize === 0
     readonly property bool large: settings.taskbarWidgetSize === 2
     readonly property int naturalWidth: (root.compact ? 184 : (root.large ? 260 : 220))
-        + (root.pauseAllVisible ? root.pauseAllSlot : 0)
+        + (root.pauseAllVisible && nowPlaying.hasMedia ? root.pauseAllSlot : 0)
     readonly property int naturalHeight: root.compact ? 36 : (root.large ? 44 : 40)
     width: root.stacked ? root.stack.frameWidth : root.naturalWidth
     height: root.stacked ? root.stack.frameHeight : root.naturalHeight
@@ -18,7 +18,7 @@ DockableWidget {
     readonly property bool pauseAllVisible: pro.taskbarWidgetPauseAllEnabled
     readonly property bool showPlayAll: pro.taskbarWidgetPlayAllEnabled && nowPlaying.canResumeAll
     readonly property bool pauseAllButtonShown: root.pauseAllVisible
-                && (pro.taskbarWidgetPlayAllEnabled || !nowPlaying.canResumeAll)
+                && nowPlaying.hasMedia && (pro.taskbarWidgetPlayAllEnabled || !nowPlaying.canResumeAll)
 
     property var stack: null
     readonly property bool stacked: root.stack !== null && root.stack.enabled
@@ -125,7 +125,7 @@ DockableWidget {
                     swiped = true
                 }
             }
-            onClicked: if(!swiped) root.activated()
+            onClicked: if(!swiped && nowPlaying.hasMedia) root.activated()
             onWheel: (wheel) => {
                 if(root.stacked) {
                     root.stack.cycle(wheel.angleDelta.y > 0 ? -1 : 1)
@@ -152,7 +152,7 @@ DockableWidget {
                 accent: root.accent
                 anchors.fill: parent
                 anchors.margins: 3
-                anchors.rightMargin: 3 + (root.pauseAllVisible ? root.pauseAllSlot : 0)
+                anchors.rightMargin: 3 + (root.pauseAllVisible && nowPlaying.hasMedia ? root.pauseAllSlot : 0)
             }
 
             Row {
@@ -238,7 +238,7 @@ DockableWidget {
                         TextMetrics {
                             id: titleMetrics
                             font: titleText.font
-                            text: nowPlaying.title
+                            text: titleText.text
                         }
 
                         Text {
@@ -276,7 +276,7 @@ DockableWidget {
 
                 Row {
                     id: controlsRow
-                    visible: pro.taskbarWidgetControlsEnabled
+                    visible: pro.taskbarWidgetControlsEnabled && nowPlaying.hasMedia
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 6
 
@@ -312,7 +312,7 @@ DockableWidget {
 
             WidgetButton {
                 id: pauseAllButton
-                visible: root.pauseAllVisible
+                visible: root.pauseAllVisible && nowPlaying.hasMedia
                 opacity: root.pauseAllButtonShown ? 1 : 0
                 enabled: root.pauseAllButtonShown
                 Behavior on opacity { NumberAnimation { duration: Anim.hoverMs } }

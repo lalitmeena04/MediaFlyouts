@@ -27,7 +27,43 @@ Window {
     property int currentIndex: 0
     property int browserIndex: 0
     property string userGuideContent: ""
+    property bool discordControlsAvailable: false
+    signal discordControlsRequested()
     readonly property var browserIds: ["chrome", "msedge", "firefox", "brave"]
+    component DiscordAction: Button {
+        id: action
+        property string glyph: ""
+        property bool primary: false
+        padding: 11
+        leftPadding: 14
+        rightPadding: 14
+        implicitHeight: 38
+        implicitWidth: contentItem.implicitWidth + leftPadding + rightPadding
+        background: Rectangle {
+            radius: 7
+            color: action.down || action.hovered ? theme.cardHover
+                : (action.primary ? theme.accentBadge : "transparent")
+            border.color: action.visualFocus ? theme.accentSoft : theme.border
+            border.width: 1
+            Behavior on color { ColorAnimation { duration: Anim.hoverMs } }
+        }
+        contentItem: Row {
+            spacing: 8
+            IconLabel {
+                anchors.verticalCenter: parent.verticalCenter
+                glyph: action.glyph
+                size: 15
+                color: action.enabled ? theme.textPrimary : theme.textSecondary
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: action.text
+                font.pixelSize: 12
+                font.weight: action.primary ? Font.DemiBold : Font.Normal
+                color: action.enabled ? theme.textPrimary : theme.textSecondary
+            }
+        }
+    }
     onCurrentIndexChanged: pageScroll.contentItem.contentY = 0
     // Pages are found by their stable key, not their translated name.
     function showPage(key) {
@@ -125,8 +161,10 @@ Window {
         { "label": qsTr("Scroll lock"), "page": 1, "section": "lockKeys" }, { "label": qsTr("Insert key"), "page": 1, "section": "lockKeys" },
         { "label": qsTr("Bold indicator text"), "page": 1, "section": "lockKeys" }, { "label": qsTr("Lock keys duration"), "page": 1, "section": "lockKeys" },
         { "label": qsTr("Media widget"), "page": 2 }, { "label": qsTr("Widget controls"), "page": 2 },
+        { "label": qsTr("Discord Widget"), "page": 2 }, { "label": qsTr("Discord voice channel"), "page": 2 },
         { "label": qsTr("Widget alignment"), "page": 2 }, { "label": qsTr("Widget offset"), "page": 2 },
         { "label": qsTr("Widget layout"), "page": 2 }, { "label": qsTr("Stack"), "page": 2 },
+        { "label": qsTr("Peripheral pages"), "page": 2 },
         { "label": qsTr("Widget size"), "page": 2 },
         { "label": qsTr("Pause overlay"), "page": 2 }, { "label": qsTr("Scroll long titles"), "page": 2 },
         { "label": qsTr("Audio visualizer"), "page": 2 },
@@ -1572,11 +1610,21 @@ Window {
                         width: parent.width
                         label: qsTr("Widget layout")
                         description: settings.taskbarWidgetLayout === 1
-                            ? qsTr("Media and peripheral widgets share one slot. Scroll over the widget to page between media, 2.4 GHz, Bluetooth and wired devices.")
-                            : qsTr("Media and peripheral widgets sit next to each other on the taskbar.")
+                            ? qsTr("Media, Discord and peripheral widgets share one slot. Scroll over the widget to switch pages.")
+                            : qsTr("Media, Discord and peripheral widgets sit next to each other on the taskbar.")
                         model: [qsTr("Side by side"), qsTr("Stack")]
                         currentIndex: settings.taskbarWidgetLayout
                         onActivated: settings.taskbarWidgetLayout = index
+                        locked: entitlement.locked.taskbarWidgetOptions
+                    }
+                    SettingCombo {
+                        visible: settings.taskbarWidgetLayout === 1
+                        width: parent.width
+                        label: qsTr("Peripheral pages")
+                        description: qsTr("Show connection types on separate pages or together in one row.")
+                        model: [qsTr("One row"), qsTr("Separate pages")]
+                        currentIndex: settings.peripheralsWidgetSeparatePages ? 1 : 0
+                        onActivated: settings.peripheralsWidgetSeparatePages = index === 1
                         locked: entitlement.locked.taskbarWidgetOptions
                     }
                     SettingCombo {
@@ -1744,6 +1792,134 @@ Window {
                                 value: settings.taskbarVisualizerCentered
                                 onToggled: settings.taskbarVisualizerCentered = value
                                 locked: entitlement.locked.visualizer
+                            }
+                        }
+                    }
+
+                    SettingSection {
+                        id: discordWidgetSection
+                        readonly property bool connectionEnabled: discordVoice.configured && pro.discordVoiceChannelEnabled
+                        width: parent.width
+                        text: qsTr("Discord Widget")
+                        description: qsTr("Show channel participants and live speaking activity in a separate taskbar widget.")
+                        glyph: Fluent.headset
+                        value: settings.discordVoiceChannelEnabled
+                        onToggled: settings.discordVoiceChannelEnabled = value
+                        available: discordVoice.configured
+                        unavailableNote: qsTr("Discord RPC is not configured for this build.")
+                        locked: entitlement.locked.taskbarWidgetOptions
+
+                        Column {
+                            width: parent.width
+                            spacing: 14
+
+                            Rectangle {
+                                visible: discordWidgetSection.connectionEnabled && discordVoice.status.length > 0
+                                width: parent.width
+                                height: connectionInfo.implicitHeight + 24
+                                radius: 8
+                                color: theme.window
+                                Row {
+                                    id: connectionInfo
+                                    x: 12
+                                    y: 12
+                                    width: parent.width - 24
+                                    spacing: 10
+                                    Rectangle {
+                                        width: 8
+                                        height: 8
+                                        radius: 4
+                                        y: 5
+                                        color: discordVoice.connected ? (theme.dark ? "#6BD6A2" : "#167345") : theme.textSecondary
+                                    }
+                                    Column {
+                                        width: parent.width - 18
+                                        spacing: 6
+                                        Text {
+                                            width: parent.width
+                                            wrapMode: Text.WordWrap
+                                            textFormat: Text.PlainText
+                                            color: theme.textPrimary
+                                            font.pixelSize: 13
+                                            font.weight: Font.DemiBold
+                                            text: discordVoice.status
+                                        }
+                                        Text {
+                                            visible: discordVoice.connected
+                                            width: parent.width
+                                            wrapMode: Text.WordWrap
+                                            color: theme.textSecondary
+                                            font.pixelSize: 12
+                                            text: discordVoice.voiceControlsAuthorized ? qsTr("Voice controls enabled") : qsTr("Read-only")
+                                        }
+                                    }
+                                }
+                            }
+                            Rectangle {
+                                visible: discordWidgetSection.connectionEnabled && discordVoice.controlError.length > 0
+                                width: parent.width
+                                height: errorText.implicitHeight + 24
+                                radius: 8
+                                color: theme.dark ? "#302A20" : "#FFF3DC"
+                                border.width: 1
+                                border.color: theme.dark ? "#594829" : "#D8BA80"
+                                IconLabel {
+                                    x: 12
+                                    y: 12
+                                    glyph: Fluent.info
+                                    size: 16
+                                    color: theme.dark ? "#F3C77A" : "#805500"
+                                }
+                                Text {
+                                    id: errorText
+                                    x: 38
+                                    y: 12
+                                    width: parent.width - 50
+                                    wrapMode: Text.WordWrap
+                                    textFormat: Text.PlainText
+                                    color: theme.textPrimary
+                                    font.pixelSize: 12
+                                    text: discordVoice.controlError
+                                }
+                            }
+                            Flow {
+                                width: parent.width
+                                spacing: 10
+                                DiscordAction {
+                                    objectName: "openDiscordControls"
+                                    visible: discordWidgetSection.connectionEnabled
+                                    enabled: dash.discordControlsAvailable
+                                    glyph: Fluent.headset
+                                    text: qsTr("Open voice controls")
+                                    onClicked: dash.discordControlsRequested()
+                                }
+                                DiscordAction {
+                                    visible: discordWidgetSection.connectionEnabled && !discordVoice.voiceControlsAuthorized
+                                    primary: true
+                                    glyph: discordVoice.connected ? Fluent.flash : Fluent.repeatAll
+                                    enabled: pro.discordVoiceChannelEnabled && !discordVoice.connectionBusy
+                                    text: discordVoice.connected ? qsTr("Enable voice controls") : qsTr("Reconnect")
+                                    onClicked: discordVoice.connected ? discordVoice.authorizeVoiceControls() : discordVoice.reconnect()
+                                }
+                                DiscordAction {
+                                    visible: discordVoice.configured
+                                    glyph: Fluent.dismiss
+                                    text: qsTr("Forget Discord authorization")
+                                    onClicked: {
+                                        discordVoice.forgetAuthorization()
+                                        settings.discordVoiceChannelEnabled = false
+                                    }
+                                }
+                            }
+                            Text {
+                                visible: discordVoice.configured && !discordWidgetSection.locked
+                                width: parent.width
+                                wrapMode: Text.WordWrap
+                                color: theme.textTertiary
+                                font.pixelSize: 12
+                                text: discordWidgetSection.connectionEnabled
+                                    ? qsTr("Click the channel or an avatar for voice controls. Muting others affects only what you hear, not the server.")
+                                    : qsTr("Turn on Discord Widget to connect.")
                             }
                         }
                     }

@@ -16,6 +16,7 @@ class FlyoutPlacement;
 class WindowScaleRefresher;
 class SwipeDetector;
 class ThemeController;
+class DiscordVoiceController;
 class UpdateChecker;
 class ErrorReporter;
 class AppRestarter;
@@ -95,6 +96,7 @@ class MainControllerClass {
         std::unique_ptr<TrayController> m_tray;
         std::unique_ptr<EntitlementController> m_entitlement;
         std::unique_ptr<ProGate> m_proGate;
+        std::unique_ptr<DiscordVoiceController> m_discordVoice;
         std::unique_ptr<DonationController> m_donation;
         std::unique_ptr<WhatsNewController> m_whatsNew;
         AlbumArtProvider* m_artProvider = nullptr; // Owned by QML engine.

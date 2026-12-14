@@ -330,6 +330,14 @@ Unavailable: %1</source>
         <translation>أزرار الأداة</translation>
     </message>
     <message>
+        <source>Discord voice channel</source>
+        <translation>قناة Discord الصوتية</translation>
+    </message>
+    <message>
+        <source>Discord Widget</source>
+        <translation>عنصر واجهة Discord</translation>
+    </message>
+    <message>
         <source>Widget alignment</source>
         <translation>محاذاة الأداة</translation>
     </message>
@@ -344,6 +352,10 @@ Unavailable: %1</source>
     <message>
         <source>Stack</source>
         <translation>مكدّس</translation>
+    </message>
+    <message>
+        <source>Peripheral pages</source>
+        <translation>صفحات الأجهزة الطرفية</translation>
     </message>
     <message>
         <source>Widget size</source>
@@ -618,6 +630,26 @@ Unavailable: %1</source>
         <translation>إظهار اسم التطبيق الذي يشغّل الوسائط.</translation>
     </message>
     <message>
+        <source>Media, Discord and peripheral widgets share one slot. Scroll over the widget to switch pages.</source>
+        <translation>تتشارك عناصر واجهة الوسائط وDiscord والأجهزة الطرفية موضعًا واحدًا. مرّر فوق عنصر الواجهة للتبديل بين الصفحات.</translation>
+    </message>
+    <message>
+        <source>Media, Discord and peripheral widgets sit next to each other on the taskbar.</source>
+        <translation>تظهر عناصر واجهة الوسائط وDiscord والأجهزة الطرفية جنبًا إلى جنب على شريط المهام.</translation>
+    </message>
+    <message>
+        <source>Show connection types on separate pages or together in one row.</source>
+        <translation>عرض أنواع الاتصال في صفحات منفصلة أو معًا في صف واحد.</translation>
+    </message>
+    <message>
+        <source>One row</source>
+        <translation>صف واحد</translation>
+    </message>
+    <message>
+        <source>Separate pages</source>
+        <translation>صفحات منفصلة</translation>
+    </message>
+    <message>
         <source>Choose a compact size for small taskbars or a larger size for easier reading.</source>
         <translation>اختر حجماً صغيراً لأشرطة المهام الضيقة أو حجماً أكبر لقراءة أسهل.</translation>
     </message>
@@ -652,6 +684,42 @@ Unavailable: %1</source>
     <message>
         <source>The browser extension is not published yet.</source>
         <translation>لم تُنشر إضافة المتصفح بعد.</translation>
+    </message>
+    <message>
+        <source>Show channel participants and live speaking activity in a separate taskbar widget.</source>
+        <translation>عرض المشاركين في القناة ونشاط التحدث المباشر في عنصر واجهة منفصل على شريط المهام.</translation>
+    </message>
+    <message>
+        <source>Discord RPC is not configured for this build.</source>
+        <translation>لم يتم إعداد Discord RPC في هذا الإصدار.</translation>
+    </message>
+    <message>
+        <source>Voice controls enabled</source>
+        <translation>عناصر التحكم بالصوت مفعلة</translation>
+    </message>
+    <message>
+        <source>Read-only</source>
+        <translation>للقراءة فقط</translation>
+    </message>
+    <message>
+        <source>Open voice controls</source>
+        <translation>فتح عناصر التحكم الصوتية</translation>
+    </message>
+    <message>
+        <source>Enable voice controls</source>
+        <translation>تفعيل عناصر التحكم بالصوت</translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation>إعادة الاتصال</translation>
+    </message>
+    <message>
+        <source>Click the channel or an avatar for voice controls. Muting others affects only what you hear, not the server.</source>
+        <translation>انقر على القناة أو الصورة الرمزية لفتح عناصر التحكم بالصوت. يؤثر كتم الآخرين على ما تسمعه أنت فقط، وليس على الخادم.</translation>
+    </message>
+    <message>
+        <source>Forget Discord authorization</source>
+        <translation>نسيان تفويض Discord</translation>
     </message>
     <message>
         <source>User guide</source>
@@ -938,14 +1006,6 @@ Firefox: اختر Firefox واضغط تثبيت إضافة المتصفح، ثم
         <translation>يمين</translation>
     </message>
     <message>
-        <source>Media and peripheral widgets share one slot. Scroll over the widget to page between media, 2.4 GHz, Bluetooth and wired devices.</source>
-        <translation>تتشارك أداتا الوسائط والأجهزة الطرفية موضعًا واحدًا. مرّر فوق الأداة للتنقل بين الوسائط و2.4 غيغاهرتز والبلوتوث والأجهزة السلكية.</translation>
-    </message>
-    <message>
-        <source>Media and peripheral widgets sit next to each other on the taskbar.</source>
-        <translation>تظهر أداتا الوسائط والأجهزة الطرفية جنبًا إلى جنب على شريط المهام.</translation>
-    </message>
-    <message>
         <source>Side by side</source>
         <translation>جنبًا إلى جنب</translation>
     </message>
@@ -1164,6 +1224,10 @@ Firefox: اختر Firefox واضغط تثبيت إضافة المتصفح، ثم
     <message>
         <source>Show a live spectrum of the system audio behind the widget. Hidden while Reduce motion is on.</source>
         <translation>عرض طيف مباشر لصوت النظام خلف العنصر. يُخفى عند تفعيل تقليل الحركة.</translation>
+    </message>
+    <message>
+        <source>Turn on Discord Widget to connect.</source>
+        <translation>فعّل عنصر واجهة Discord للاتصال.</translation>
     </message>
     <message>
         <source>Off shows every app. Blacklist hides the listed apps; whitelist shows only the listed apps.</source>
@@ -1423,6 +1487,216 @@ Firefox: اختر Firefox واضغط تثبيت إضافة المتصفح، ثم
     <message>
         <source>USB</source>
         <translation>USB</translation>
+    </message>
+</context>
+<context>
+    <name>DiscordVoiceController</name>
+    <message>
+        <source>Discord did not confirm the voice action. Check Discord before trying again.</source>
+        <translation>لم يؤكد Discord إجراء الصوت. تحقق من Discord قبل المحاولة مرة أخرى.</translation>
+    </message>
+    <message>
+        <source>Discord voice control authorization timed out.</source>
+        <translation>انتهت مهلة تفويض التحكم بالصوت في Discord.</translation>
+    </message>
+    <message>
+        <source>Discord did not respond. Reconnecting.</source>
+        <translation>لم يستجب Discord. تجري إعادة الاتصال.</translation>
+    </message>
+    <message>
+        <source>Connecting to Discord.</source>
+        <translation>جارٍ الاتصال بـ Discord.</translation>
+    </message>
+    <message>
+        <source>Discord disconnected. Reconnecting.</source>
+        <translation>انقطع اتصال Discord. تجري إعادة الاتصال.</translation>
+    </message>
+    <message>
+        <source>Connect to Discord before enabling voice controls.</source>
+        <translation>اتصل بـ Discord قبل تفعيل عناصر التحكم بالصوت.</translation>
+    </message>
+    <message>
+        <source>Discord voice settings are not available yet.</source>
+        <translation>إعدادات صوت Discord غير متاحة بعد.</translation>
+    </message>
+    <message>
+        <source>Mute and deafen must both be on to use this action.</source>
+        <translation>يجب أن يكون الميكروفون مكتومًا والصوت معطلًا لاستخدام هذا الإجراء.</translation>
+    </message>
+    <message>
+        <source>This participant is no longer available for local mute.</source>
+        <translation>لم يعد هذا المشارك متاحًا للكتم المحلي.</translation>
+    </message>
+    <message>
+        <source>Voice controls require authorization, an active channel, and no pending action.</source>
+        <translation>تتطلب عناصر التحكم بالصوت تفويضًا وقناة نشطة وعدم وجود إجراء معلق.</translation>
+    </message>
+    <message>
+        <source>Could not send the voice action to Discord.</source>
+        <translation>تعذر إرسال إجراء الصوت إلى Discord.</translation>
+    </message>
+    <message>
+        <source>Discord returned invalid voice settings.</source>
+        <translation>أعاد Discord إعدادات صوت غير صالحة.</translation>
+    </message>
+    <message>
+        <source>Discord RPC is not configured for this build.</source>
+        <translation>لم يتم إعداد Discord RPC في هذا الإصدار.</translation>
+    </message>
+    <message>
+        <source>Discord authorization removed.</source>
+        <translation>تمت إزالة تفويض Discord.</translation>
+    </message>
+    <message>
+        <source>Open Discord desktop to show your voice channel.</source>
+        <translation>افتح تطبيق Discord لسطح المكتب لعرض قناتك الصوتية.</translation>
+    </message>
+    <message>
+        <source>Discord rejected the voice action. Check its permissions and try again.</source>
+        <translation>رفض Discord إجراء الصوت. تحقق من الأذونات وحاول مرة أخرى.</translation>
+    </message>
+    <message>
+        <source>Discord did not keep the requested mute and deafen states. The menu shows Discord&apos;s current state.</source>
+        <translation>لم يحتفظ Discord بحالتي الميكروفون والصوت المطلوبتين. تعرض القائمة الحالة الحالية في Discord.</translation>
+    </message>
+    <message>
+        <source>Discord did not confirm leaving the voice channel.</source>
+        <translation>لم يؤكد Discord مغادرة القناة الصوتية.</translation>
+    </message>
+    <message>
+        <source>Discord authorization did not return a code.</source>
+        <translation>لم يُرجع تفويض Discord رمزًا.</translation>
+    </message>
+    <message>
+        <source>Discord did not grant the required voice permissions.</source>
+        <translation>لم يمنح Discord أذونات الصوت المطلوبة.</translation>
+    </message>
+    <message>
+        <source>Connected to Discord.</source>
+        <translation>تم الاتصال بـ Discord.</translation>
+    </message>
+    <message>
+        <source>Discord did not grant voice control permission. The widget remains read-only.</source>
+        <translation>لم يمنح Discord إذن التحكم بالصوت. يظل عنصر الواجهة للقراءة فقط.</translation>
+    </message>
+    <message>
+        <source>Discord authorization was declined or is not available for this app.</source>
+        <translation>تم رفض تفويض Discord أو أنه غير متاح لهذا التطبيق.</translation>
+    </message>
+    <message>
+        <source>Discord authentication failed (code %1). Reconnect to try again.</source>
+        <translation>فشلت مصادقة Discord (الرمز %1). أعد الاتصال للمحاولة مرة أخرى.</translation>
+    </message>
+    <message>
+        <source>Discord could not provide voice channel information.</source>
+        <translation>تعذر على Discord توفير معلومات القناة الصوتية.</translation>
+    </message>
+    <message>
+        <source>Approve MediaFlyouts in Discord.</source>
+        <translation>وافق على MediaFlyouts في Discord.</translation>
+    </message>
+    <message>
+        <source>Authenticating with Discord.</source>
+        <translation>تجري المصادقة مع Discord.</translation>
+    </message>
+    <message>
+        <source>Refreshing Discord authorization.</source>
+        <translation>جارٍ تجديد تفويض Discord.</translation>
+    </message>
+    <message>
+        <source>Completing Discord authorization.</source>
+        <translation>جارٍ إكمال تفويض Discord.</translation>
+    </message>
+    <message>
+        <source>Discord authorization could not be refreshed. Retrying.</source>
+        <translation>تعذر تجديد تفويض Discord. ستتم إعادة المحاولة.</translation>
+    </message>
+    <message>
+        <source>Discord authorization could not be completed.</source>
+        <translation>تعذر إكمال تفويض Discord.</translation>
+    </message>
+    <message>
+        <source>Discord did not provide a refresh token.</source>
+        <translation>لم يوفر Discord رمز تحديث.</translation>
+    </message>
+    <message>
+        <source>Discord authorization could not be saved securely.</source>
+        <translation>تعذر حفظ تفويض Discord بأمان.</translation>
+    </message>
+    <message>
+        <source>Discord voice channel integration is available only on Windows.</source>
+        <translation>تكامل قنوات Discord الصوتية متاح على Windows فقط.</translation>
+    </message>
+</context>
+<context>
+    <name>DiscordWidget</name>
+    <message>
+        <source>Voice controls enabled</source>
+        <translation>عناصر التحكم بالصوت مفعلة</translation>
+    </message>
+    <message>
+        <source>Read-only</source>
+        <translation>للقراءة فقط</translation>
+    </message>
+    <message>
+        <source>Participants</source>
+        <translation>المشاركون</translation>
+    </message>
+    <message>
+        <source>Enable voice controls</source>
+        <translation>تفعيل عناصر التحكم بالصوت</translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation>إعادة الاتصال</translation>
+    </message>
+    <message>
+        <source>Unmute microphone</source>
+        <translation>إلغاء كتم الميكروفون</translation>
+    </message>
+    <message>
+        <source>Mute microphone</source>
+        <translation>كتم الميكروفون</translation>
+    </message>
+    <message>
+        <source>Undeafen myself</source>
+        <translation>إعادة تشغيل الصوت لديّ</translation>
+    </message>
+    <message>
+        <source>Deafen myself</source>
+        <translation>تعطيل الصوت لديّ</translation>
+    </message>
+    <message>
+        <source>Unmute &amp; undeafen</source>
+        <translation>تشغيل الميكروفون والصوت</translation>
+    </message>
+    <message>
+        <source>Unmute for me</source>
+        <translation>إلغاء الكتم لديّ</translation>
+    </message>
+    <message>
+        <source>Mute for me</source>
+        <translation>كتم لديّ فقط</translation>
+    </message>
+    <message>
+        <source>Leave voice channel</source>
+        <translation>مغادرة القناة الصوتية</translation>
+    </message>
+    <message>
+        <source>Discord</source>
+        <translation>Discord</translation>
+    </message>
+    <message>
+        <source>%1 - %2</source>
+        <translation>%1 - %2</translation>
+    </message>
+    <message>
+        <source> (Deafened)</source>
+        <translation> (الصوت معطل)</translation>
+    </message>
+    <message>
+        <source> (Muted)</source>
+        <translation> (مكتوم)</translation>
     </message>
 </context>
 <context>

@@ -71,6 +71,10 @@ int ProGate::taskbarWidgetLayout() const {
     return m_settings && unlocked(ProFeature::TaskbarWidgetOptions) ? m_settings->taskbarWidgetLayout() : 0;
 }
 
+bool ProGate::peripheralsWidgetSeparatePages() const {
+    return m_settings && unlocked(ProFeature::TaskbarWidgetOptions) && m_settings->peripheralsWidgetSeparatePages();
+}
+
 bool ProGate::taskbarWidgetShowPauseOverlay() const {
     return m_settings && unlocked(ProFeature::TaskbarWidgetOptions) ? m_settings->taskbarWidgetShowPauseOverlay()
                                                                      : true;
@@ -83,4 +87,8 @@ bool ProGate::taskbarWidgetScrollingEnabled() const {
 
 bool ProGate::taskbarWidgetAdaptiveColors() const {
     return m_settings && unlocked(ProFeature::TaskbarWidgetOptions) ? m_settings->taskbarWidgetAdaptiveColors() : true;
+}
+
+bool ProGate::discordVoiceChannelEnabled() const {
+    return m_settings && m_settings->discordVoiceChannelEnabled() && unlocked(ProFeature::TaskbarWidgetOptions);
 }
