@@ -29,7 +29,7 @@ class EntitlementController : public QObject {
         Q_PROPERTY(bool licensed READ licensed NOTIFY changed)
         Q_PROPERTY(bool isTrial READ isTrial NOTIFY changed)
         Q_PROPERTY(int trialDaysLeft READ trialDaysLeft NOTIFY changed)
-        Q_PROPERTY(bool gatingEnabled READ gatingEnabled CONSTANT)
+        Q_PROPERTY(bool gatingEnabled READ gatingEnabled NOTIFY changed)
         Q_PROPERTY(bool storeAvailable READ storeAvailable NOTIFY changed)
         Q_PROPERTY(bool canPurchase READ canPurchase NOTIFY changed)
         Q_PROPERTY(QString price READ price NOTIFY changed)

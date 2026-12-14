@@ -3,6 +3,8 @@
 #include <memory>
 
 #include <QDateTime>
+#include <QFile>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTimeZone>
@@ -10,6 +12,8 @@
 
 #include "EntitlementController.h"
 #include "EntitlementStore.h"
+#include "ProGate.h"
+#include "Settings.h"
 #include "StoreGateway.h"
 #include "TestSupport/IsolatedSettings.h"
 
@@ -516,6 +520,95 @@ TEST_F(EntitlementControllerTest, OverrideForcesTheTierAndIsNotCached) {
     c->setOverride(std::nullopt);
     EXPECT_TRUE(c->isPro());
     EXPECT_EQ(c->sourceId(), QStringLiteral("grandfathered"));
+}
+
+TEST_F(EntitlementControllerTest, FreeOverrideShowsExpiredStorePaywallWithoutChangingCachedLicenseOrTrial) {
+    for(Tier savedTier : {Tier::Trial, Tier::Pro}) {
+        mf::EntitlementCache saved;
+        saved.valid = true;
+        saved.tier = savedTier;
+        saved.trialEnd = kNow.addDays(10);
+        saved.lastSeen = kNow;
+        ASSERT_TRUE(store()->save(saved));
+        QFile cacheFile(store()->fileName());
+        ASSERT_TRUE(cacheFile.open(QIODevice::ReadOnly));
+        const QByteArray original = cacheFile.readAll();
+        cacheFile.close();
+
+        FakeStoreGateway gateway;
+        auto config = gatedConfig();
+        config.policy.cutover = {};
+        auto c = make(InstallKind::Store, config, &gateway);
+        c->setOverride(Tier::Free);
+        c->start();
+        EXPECT_TRUE(c->gatingEnabled());
+        EXPECT_FALSE(c->isPro());
+        EXPECT_FALSE(c->licensed());
+        EXPECT_FALSE(c->isTrial());
+        EXPECT_EQ(c->trialDaysLeft(), 0);
+        EXPECT_LT(c->state().trialEnd, kNow);
+        for(const auto& id : c->featureIds())
+            EXPECT_FALSE(c->isUnlocked(id)) << id.toStdString();
+        Settings settings;
+        settings.setTaskbarVisualizerEnabled(true);
+        settings.setPeripheralsWidgetEnabled(true);
+        settings.setDiscordVoiceChannelEnabled(true);
+        ProGate gate(&settings, c.get());
+        EXPECT_FALSE(gate.visualizerEnabled());
+        EXPECT_FALSE(gate.peripheralsWidgetEnabled());
+        EXPECT_FALSE(gate.discordVoiceChannelEnabled());
+        gateway.answer(storeAnswer(kNow.addDays(-100), true));
+        c->reevaluate();
+        EXPECT_EQ(c->tierId(), QStringLiteral("free"));
+        EXPECT_EQ(c->trialDaysLeft(), 0);
+        EXPECT_TRUE(settings.discordVoiceChannelEnabled());
+        ASSERT_TRUE(cacheFile.open(QIODevice::ReadOnly));
+        EXPECT_EQ(cacheFile.readAll(), original);
+        cacheFile.close();
+
+        auto normal = make(InstallKind::Store, gatedConfig(), nullptr);
+        normal->start();
+        EXPECT_EQ(normal->state().tier, savedTier);
+    }
+}
+
+TEST_F(EntitlementControllerTest, DebugEnvironmentEnablesStoreGatingWithoutACutover) {
+    const QByteArray key = EntitlementController::overrideEnvironmentVariable().toLatin1();
+    const bool existed = qEnvironmentVariableIsSet(key.constData());
+    const QByteArray previous = qgetenv(key.constData());
+    const auto restore = qScopeGuard([&] {
+        if(existed)
+            qputenv(key.constData(), previous);
+        else
+            qunsetenv(key.constData());
+    });
+    qputenv(key.constData(), "free");
+    ProBuildConfig config;
+    auto c = make(InstallKind::Store, config, nullptr);
+    c->start();
+#ifndef QT_NO_DEBUG
+    EXPECT_TRUE(c->gatingEnabled());
+    EXPECT_EQ(c->tierId(), QStringLiteral("free"));
+    EXPECT_EQ(c->sourceId(), QStringLiteral("override"));
+    EXPECT_EQ(c->trialDaysLeft(), 0);
+    EXPECT_FALSE(c->unlocked());
+    EXPECT_FALSE(store()->load().valid);
+#else
+    EXPECT_FALSE(c->gatingEnabled());
+    EXPECT_TRUE(c->isPro());
+    EXPECT_EQ(c->sourceId(), QStringLiteral("unlocked"));
+#endif
+}
+
+TEST_F(EntitlementControllerTest, TrialOverrideDoesNotReuseAnExpiredTrialDeadline) {
+    auto c = make(InstallKind::Store, gatedConfig(), nullptr);
+    c->start();
+    m_now = kNow.addDays(20);
+    c->reevaluate();
+    ASSERT_FALSE(c->isTrial());
+    c->setOverride(Tier::Trial);
+    EXPECT_TRUE(c->isTrial());
+    EXPECT_EQ(c->trialDaysLeft(), 15);
 }
 
 #include "EntitlementControllerTest.moc"

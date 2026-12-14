@@ -77,6 +77,11 @@
     (run) Simulate a Store-offered package version (for example 2.3.0 or 2.3.0.0).
     Use "none" to simulate no available Store update. Requires -InstallSource store.
 
+.PARAMETER Entitlement
+    (run) Debug-only Store entitlement simulation: auto, free, trial, or pro.
+    Free simulates no Pro license and an expired trial. Requires -InstallSource store.
+    Auto uses real entitlement detection. The override never updates the entitlement cache.
+
 .PARAMETER Quiet
     (test) Print only the per-target summary instead of detailed per-test output.
 
@@ -106,6 +111,7 @@
     .\mediaflyouts.ps1 build -RunTests
     .\mediaflyouts.ps1 test -Filter "RazerProtocolTest.*"
     .\mediaflyouts.ps1 run
+    .\mediaflyouts.ps1 run -InstallSource store -Entitlement free
     .\mediaflyouts.ps1 package -SkipBuild
     .\mediaflyouts.ps1 clean
 #>
@@ -143,6 +149,8 @@ param(
     [ValidateSet('auto', 'store', 'installer', 'portable')]
     [string]$InstallSource = "auto",
     [string]$StoreUpdateVersion = "",
+    [ValidateSet('auto', 'free', 'trial', 'pro')]
+    [string]$Entitlement = "auto",
 
     # -- test -----------------------------------------------------------------
     [switch]$Quiet,
@@ -248,8 +256,14 @@ function Add-QtToPath ([string]$qtPath) {
 }
 
 # -- Shared: stop running instance before bin replacement ----------------------
-function Stop-RunningApp {
-    Get-Process -Name $AppName -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+function Stop-RunningApp ([string]$ExePath = (Get-AppExe)) {
+    $target = [IO.Path]::GetFullPath($ExePath)
+    foreach ($process in (Get-Process -Name $AppName -ErrorAction SilentlyContinue)) {
+        if ($process.Path -and [IO.Path]::GetFullPath($process.Path) -ieq $target) {
+            Write-Info "Stopping $AppName PID $($process.Id) at '$target'."
+            Stop-Process -Id $process.Id -Force -ErrorAction Stop
+        }
+    }
 }
 
 # -- Shared: locate the Google Test executable --------------------------------
@@ -278,6 +292,7 @@ function Invoke-ShowHelp {
     Write-Host "    run         Launch MediaFlyouts from bin\ (or -AppDir)"
     Write-Host "                -InstallSource <auto|store|installer|portable>  Simulate source"
     Write-Host "                -StoreUpdateVersion <version|none>  Simulate Store response"
+    Write-Host "                -Entitlement <auto|free|trial|pro>  Debug Store license simulation"
     Write-Host "    package     Create installer, MSIX, portable and source archives"
     Write-Host "    clean       Remove the build and bin output"
     Write-Host "    help        Show this message"
@@ -315,6 +330,7 @@ function Invoke-ShowHelp {
     Write-Host "    .\mediaflyouts.ps1 build -RunTests"
     Write-Host "    .\mediaflyouts.ps1 test -Filter `"HidCollectionsTest.*`""
     Write-Host "    .\mediaflyouts.ps1 run -InstallSource store"
+    Write-Host "    .\mediaflyouts.ps1 run -InstallSource store -Entitlement free"
     Write-Host "    .\mediaflyouts.ps1 run -InstallSource store -StoreUpdateVersion 2.3.0"
     Write-Host "    .\mediaflyouts.ps1 run -InstallSource store -StoreUpdateVersion none"
     Write-Host "    .\mediaflyouts.ps1 package -SkipBuild"
@@ -510,6 +526,14 @@ function Invoke-Package {
 # Command: run
 # ==============================================================================
 function Invoke-Run {
+    if ($Entitlement -ne "auto") {
+        if ($InstallSource -ne "store") {
+            throw "-Entitlement requires -InstallSource store."
+        }
+        if ($Config -ne "debug") {
+            throw "-Entitlement requires a debug build. Build with .\mediaflyouts.ps1 build -Config debug."
+        }
+    }
     if (-not [string]::IsNullOrWhiteSpace($StoreUpdateVersion)) {
         if ($InstallSource -ne "store") {
             Write-Err "-StoreUpdateVersion requires -InstallSource store."
@@ -537,10 +561,11 @@ function Invoke-Run {
     }
 
     # Single instance. Second launch signals running instance and exits.
-    Stop-RunningApp
+    Stop-RunningApp -ExePath $exePath
     Write-Info "Launching: $exePath"
     $previousInstallSource = [Environment]::GetEnvironmentVariable("MEDIAFLYOUTS_DEV_INSTALL_SOURCE", "Process")
     $previousStoreUpdateVersion = [Environment]::GetEnvironmentVariable("MEDIAFLYOUTS_DEV_STORE_UPDATE_VERSION", "Process")
+    $previousEntitlement = [Environment]::GetEnvironmentVariable("MEDIAFLYOUTS_ENTITLEMENT", "Process")
     try {
         if ($InstallSource -ne "auto") {
             $env:MEDIAFLYOUTS_DEV_INSTALL_SOURCE = $InstallSource.ToLowerInvariant()
@@ -554,6 +579,13 @@ function Invoke-Run {
         } else {
             Remove-Item Env:\MEDIAFLYOUTS_DEV_STORE_UPDATE_VERSION -ErrorAction SilentlyContinue
         }
+        if ($Entitlement -ne "auto") {
+            $env:MEDIAFLYOUTS_ENTITLEMENT = $Entitlement.ToLowerInvariant()
+            Write-Warn "Simulating Store entitlement: $Entitlement (debug binaries only; no license cache changes)."
+            Write-Info "The run command uses the existing executable. Build it with -Config debug first."
+        } else {
+            Remove-Item Env:\MEDIAFLYOUTS_ENTITLEMENT -ErrorAction SilentlyContinue
+        }
         Start-Process -FilePath $exePath -WorkingDirectory (Split-Path $exePath -Parent)
         Write-Ok "$AppName started."
     } finally {
@@ -566,6 +598,11 @@ function Invoke-Run {
             Remove-Item Env:\MEDIAFLYOUTS_DEV_STORE_UPDATE_VERSION -ErrorAction SilentlyContinue
         } else {
             $env:MEDIAFLYOUTS_DEV_STORE_UPDATE_VERSION = $previousStoreUpdateVersion
+        }
+        if ($null -eq $previousEntitlement) {
+            Remove-Item Env:\MEDIAFLYOUTS_ENTITLEMENT -ErrorAction SilentlyContinue
+        } else {
+            $env:MEDIAFLYOUTS_ENTITLEMENT = $previousEntitlement
         }
     }
 }

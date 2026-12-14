@@ -72,6 +72,9 @@ void EntitlementController::start() {
                 TRC_WARN("entitlement: {} value '{}' ignored", kOverrideEnv, env.toStdString());
         }
     }
+#else
+    if(qEnvironmentVariableIsSet(kOverrideEnv))
+        TRC_WARN("entitlement: {} ignored by release builds", kOverrideEnv);
 #endif
     TRC_INFO("entitlement: install={} gating={} cutover={} trialDays={} gateway={} cache={}",
              mf::installKindId(m_install).toStdString(), gatingEnabled(),
@@ -123,7 +126,8 @@ int EntitlementController::trialDaysLeft() const {
 }
 
 bool EntitlementController::gatingEnabled() const {
-    return m_config.policy.gatingEnabled && m_config.policy.cutover.isValid();
+    return (m_install == mf::InstallKind::Store && m_override.has_value())
+        || (m_config.policy.gatingEnabled && m_config.policy.cutover.isValid());
 }
 
 bool EntitlementController::storeAvailable() const {
@@ -290,8 +294,10 @@ void EntitlementController::resolve() {
     if(m_override) {
         next.tier = *m_override;
         next.source = EntitlementSource::Override;
-        if(next.tier == Tier::Trial && !next.trialEnd.isValid())
-            next.trialEnd = next.effectiveNow.addDays(m_config.policy.trialDays);
+        if(next.tier == Tier::Free)
+            next.trialEnd = next.effectiveNow.addSecs(-1);
+        else if(next.tier == Tier::Trial)
+            next.trialEnd = next.effectiveNow.addDays(std::max(1, m_config.policy.trialDays));
     }
 
     const bool moved = !visibleStateEquals(next, m_state);
