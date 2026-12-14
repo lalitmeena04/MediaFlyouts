@@ -2,7 +2,11 @@
 
 #include <QFile>
 #include <QRegularExpression>
+#include <QSet>
 #include <QString>
+#include <QXmlStreamReader>
+
+#include "BrowserIntegration.h"
 
 namespace {
 
@@ -33,6 +37,37 @@ TEST(MsixManifestTest, DeclaresTheMediaFlyoutsStartupTask) {
     EXPECT_TRUE(source.contains(QStringLiteral("Category=\"windows.startupTask\"")));
     EXPECT_TRUE(source.contains(QStringLiteral("TaskId=\"MediaFlyoutsStartupTask\"")));
     EXPECT_TRUE(source.contains(QStringLiteral("Enabled=\"true\"")));
+}
+
+TEST(MsixManifestTest, MakesNativeMessagingRegistryKeysVisibleOutsideThePackage) {
+    QXmlStreamReader xml(manifestSource());
+    QSet<QString> excludedKeys;
+    bool hasCapability = false;
+    bool hasLegacyFallback = false;
+    while(!xml.atEnd()) {
+        xml.readNext();
+        if(!xml.isStartElement())
+            continue;
+        const QStringView ns = xml.namespaceUri();
+        if(ns == QLatin1String("http://schemas.microsoft.com/appx/manifest/virtualization/windows10") &&
+           xml.name() == QLatin1String("ExcludedKey"))
+            excludedKeys.insert(xml.readElementText());
+        else if(ns == QLatin1String("http://schemas.microsoft.com/appx/manifest/desktop/windows10/6") &&
+                xml.name() == QLatin1String("RegistryWriteVirtualization"))
+            hasLegacyFallback = xml.readElementText() == QLatin1String("disabled");
+        else if(ns == QLatin1String("http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities") &&
+                xml.name() == QLatin1String("Capability") &&
+                xml.attributes().value(QLatin1String("Name")) == QLatin1String("unvirtualizedResources"))
+            hasCapability = true;
+    }
+    ASSERT_FALSE(xml.hasError()) << xml.errorString().toStdString();
+    EXPECT_TRUE(hasCapability);
+    EXPECT_TRUE(hasLegacyFallback);
+    QSet<QString> expectedKeys;
+    for(const QString& browser : {QStringLiteral("chrome"), QStringLiteral("msedge"),
+                                  QStringLiteral("brave"), QStringLiteral("firefox")})
+        expectedKeys.insert(QStringLiteral("HKEY_CURRENT_USER\\") + BrowserIntegration::nativeHostRegistryPath(browser));
+    EXPECT_EQ(excludedKeys, expectedKeys);
 }
 
 TEST(MsixManifestTest, TargetsAStoreAcceptedMinimumWindowsVersion) {

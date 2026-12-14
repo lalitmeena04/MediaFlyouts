@@ -264,7 +264,13 @@ Set these CMake cache variables before building:
 The dashboard registers the host and opens the appropriate listing; the user
 must confirm installation in the browser. Empty Chromium IDs route the install
 action to manual setup. Validate native host registration separately for MSIX
-installations.
+installations. The Store package uses the restricted `unvirtualizedResources`
+capability so browsers can read native-host registry entries. On Windows 11 it
+excludes only those entries from registry virtualization; on Windows 10 all
+HKCU writes are unvirtualized. These entries persist after uninstall. The
+manifest path points to the host-visible package cache. Store approval and an
+installed MSIX browser-connection test are required before release. After an
+update, run the browser setup again to refresh the registration.
 
 ### Donation details
 

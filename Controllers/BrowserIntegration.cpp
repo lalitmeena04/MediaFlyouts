@@ -13,6 +13,7 @@
 #include <QStandardPaths>
 #include <QUrl>
 
+#include "InstallSource.h"
 #include "Logging.h"
 
 #ifdef Q_OS_WIN
@@ -223,14 +224,21 @@ QJsonObject BrowserIntegration::nativeManifest(const QString& browser, const QSt
     return manifest;
 }
 
-bool BrowserIntegration::writeManifest(const QString& manifestPath, const QJsonObject& manifest) {
+QString BrowserIntegration::writeManifest(const QString& manifestPath, const QJsonObject& manifest) {
     if(manifest.isEmpty() || !QDir().mkpath(QFileInfo(manifestPath).absolutePath()))
-        return false;
+        return {};
     QSaveFile file(manifestPath);
     if(!file.open(QIODevice::WriteOnly))
-        return false;
+        return {};
     const QByteArray bytes = QJsonDocument(manifest).toJson();
-    return file.write(bytes) == bytes.size() && file.commit();
+    if(file.write(bytes) != bytes.size() || !file.commit())
+        return {};
+    const QString visiblePath = mf::hostVisiblePath(manifestPath);
+    if(!QFileInfo::exists(visiblePath)) {
+        TRC_WARN("browser integration: native host manifest is not visible at {}", visiblePath.toStdString());
+        return {};
+    }
+    return visiblePath;
 }
 
 bool BrowserIntegration::registerHost(const QString& browser, const QString& chromiumId) {
@@ -243,7 +251,12 @@ bool BrowserIntegration::registerHost(const QString& browser, const QString& chr
     const QJsonObject manifest = nativeManifest(browser, hostPath, chromiumId);
     const QString folder = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
     const QString manifestPath = QDir(folder).filePath(QStringLiteral("browser-integration/%1.json").arg(browser));
-    if(folder.isEmpty() || !writeManifest(manifestPath, manifest)) {
+    if(folder.isEmpty()) {
+        TRC_WARN("browser integration: local data folder is unavailable");
+        return false;
+    }
+    const QString visibleManifestPath = writeManifest(manifestPath, manifest);
+    if(visibleManifestPath.isEmpty()) {
         TRC_WARN("browser integration: could not write native host manifest");
         return false;
     }
@@ -251,7 +264,7 @@ bool BrowserIntegration::registerHost(const QString& browser, const QString& chr
     if(registryPath.isEmpty())
         return false;
     QSettings registry(QStringLiteral("HKEY_CURRENT_USER\\%1").arg(registryPath), QSettings::NativeFormat);
-    registry.setValue(QStringLiteral("Default"), QDir::toNativeSeparators(manifestPath));
+    registry.setValue(QStringLiteral("Default"), QDir::toNativeSeparators(visibleManifestPath));
     registry.sync();
     if(registry.status() != QSettings::NoError) {
         TRC_WARN("browser integration: could not register native host for {}", browser.toStdString());

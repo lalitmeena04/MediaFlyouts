@@ -21,7 +21,7 @@ class BrowserIntegration : public QObject {
 
         static QJsonObject nativeManifest(const QString& browser, const QString& hostPath,
                                           const QString& chromiumId);
-        static bool writeManifest(const QString& manifestPath, const QJsonObject& manifest);
+        static QString writeManifest(const QString& manifestPath, const QJsonObject& manifest);
         static QUrl storeUrl(const QString& browser, const QString& chromiumId, const QString& firefoxUrl);
         static QString externalExtensionRegistryPath(const QString& browser, const QString& chromiumId);
         static QUrl externalExtensionUpdateUrl(const QString& browser);
