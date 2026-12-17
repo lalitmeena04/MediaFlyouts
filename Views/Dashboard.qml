@@ -1113,6 +1113,10 @@ Window {
                         description: qsTr("Use the common monitor setting for all flyouts.")
                         value: settings.flyoutMonitorOverrideEnabled
                         onToggled: settings.flyoutMonitorOverrideEnabled = value
+                        visible: settings.flyoutPosition !== 6
+                            || settings.volumeFlyoutPosition !== 6
+                            || settings.peripheralFlyoutPosition !== 6
+                            || settings.chargerFlyoutPosition !== 6
                     }
                     SettingCombo {
                         width: parent.width
@@ -1121,6 +1125,7 @@ Window {
                         model: monitors.names
                         currentIndex: settings.flyoutMonitor
                         onActivated: settings.flyoutMonitor = index
+                        visible: settings.flyoutPosition !== 6
                     }
                     SettingCombo {
                         width: parent.width
@@ -1131,6 +1136,7 @@ Window {
                         onActivated: settings.flyoutAnimationSpeed = index
                     }
                     SettingCombo {
+                        visible: settings.flyoutAnimationSpeed !== 0
                         width: parent.width
                         label: qsTr("Animation easing")
                         description: qsTr("The easing curve used for flyout animations.")
@@ -1154,6 +1160,7 @@ Window {
                         Column {
                             width: parent.width
                             spacing: 12
+                            visible: settings.mediaFlyoutEnabled
 
                             SettingRow {
                                 width: parent.width
@@ -1252,6 +1259,7 @@ Window {
                             }
 
                             SettingSlider {
+                                visible: !settings.mediaFlyoutAlwaysDisplay
                                 width: parent.width
                                 label: qsTr("Flyout duration")
                                 description: qsTr("How long the media flyout stays on screen.")
@@ -1264,6 +1272,7 @@ Window {
                             }
 
                             SettingSlider {
+                                visible: settings.nextUpEnabled
                                 width: parent.width
                                 label: qsTr("Now Playing duration")
                                 description: qsTr("How long the now playing flyout stays on screen.")
@@ -1275,6 +1284,7 @@ Window {
                                 onMoved: settings.nextUpDuration = Math.round(value)
                             }
                             SettingCombo {
+                                visible: settings.nextUpEnabled
                                 width: parent.width
                                 label: qsTr("Now Playing style")
                                 description: qsTr("How the now playing flyout is laid out.")
@@ -1301,6 +1311,7 @@ Window {
                         Column {
                             width: parent.width
                             spacing: 12
+                            visible: settings.volumeFlyoutEnabled
 
                             SettingRow {
                                 width: parent.width
@@ -1330,6 +1341,7 @@ Window {
                                 label: qsTr("Volume flyout monitor")
                                 description: qsTr("Which display the volume flyout is shown on.")
                                 visible: !settings.flyoutMonitorOverrideEnabled
+                                    && settings.volumeFlyoutPosition !== 6
                                 model: monitors.names
                                 currentIndex: settings.volumeFlyoutMonitor
                                 onActivated: settings.volumeFlyoutMonitor = index
@@ -1363,6 +1375,7 @@ Window {
                         Column {
                             width: parent.width
                             spacing: 12
+                            visible: settings.lockKeysEnabled
 
                             SettingRow {
                                 width: parent.width
@@ -1423,6 +1436,7 @@ Window {
                         Column {
                             width: parent.width
                             spacing: 12
+                            visible: settings.peripheralFlyoutEnabled
 
                             SettingRow {
                                 width: parent.width
@@ -1487,6 +1501,7 @@ Window {
                                 label: qsTr("Peripheral flyout monitor")
                                 description: qsTr("Which display the peripheral flyout is shown on.")
                                 visible: !settings.flyoutMonitorOverrideEnabled
+                                    && settings.peripheralFlyoutPosition !== 6
                                 model: monitors.names
                                 currentIndex: settings.peripheralFlyoutMonitor
                                 onActivated: settings.peripheralFlyoutMonitor = index
@@ -1522,6 +1537,7 @@ Window {
                         Column {
                             width: parent.width
                             spacing: 12
+                            visible: settings.chargerFlyoutEnabled
 
                             SettingRow {
                                 width: parent.width
@@ -1553,6 +1569,7 @@ Window {
                                 label: qsTr("Charger flyout monitor")
                                 description: qsTr("Which display the charger flyout is shown on.")
                                 visible: !settings.flyoutMonitorOverrideEnabled
+                                    && settings.chargerFlyoutPosition !== 6
                                 model: monitors.names
                                 currentIndex: settings.chargerFlyoutMonitor
                                 onActivated: settings.chargerFlyoutMonitor = index
@@ -1577,6 +1594,10 @@ Window {
                     visible: dash.currentIndex === 2
                     width: parent.width
                     spacing: 12
+
+                    readonly property bool widgetsEnabled: settings.taskbarWidgetEnabled
+                        || settings.discordVoiceChannelEnabled
+                        || settings.peripheralsWidgetEnabled
 
                     // Polled: the taskbar edge has no change signal of its own.
                     property bool verticalTaskbar: false
@@ -1606,6 +1627,7 @@ Window {
                     }
 
                     SettingCombo {
+                        visible: taskbarWidgetPage.widgetsEnabled
                         width: parent.width
                         label: qsTr("Widget side")
                         description: qsTr("Which part of the taskbar the widget docks to.")
@@ -1614,6 +1636,7 @@ Window {
                         onActivated: settings.taskbarWidgetSide = index
                     }
                     SettingCombo {
+                        visible: taskbarWidgetPage.widgetsEnabled
                         width: parent.width
                         label: qsTr("Widget layout")
                         description: settings.taskbarWidgetLayout === 1
@@ -1625,7 +1648,7 @@ Window {
                         locked: entitlement.locked.taskbarWidgetOptions
                     }
                     SettingCombo {
-                        visible: settings.taskbarWidgetLayout === 1
+                        visible: taskbarWidgetPage.widgetsEnabled && settings.taskbarWidgetLayout === 1
                         width: parent.width
                         label: qsTr("Peripheral pages")
                         description: qsTr("Show connection types on separate pages or together in one row.")
@@ -1635,6 +1658,7 @@ Window {
                         locked: entitlement.locked.taskbarWidgetOptions
                     }
                     SettingCombo {
+                        visible: taskbarWidgetPage.widgetsEnabled
                         width: parent.width
                         label: qsTr("Widget size")
                         description: qsTr("Choose a compact size for small taskbars or a larger size for easier reading.")
@@ -1643,6 +1667,7 @@ Window {
                         onActivated: settings.taskbarWidgetSize = index
                     }
                     SettingCombo {
+                        visible: taskbarWidgetPage.widgetsEnabled
                         width: parent.width
                         label: qsTr("Widget monitor")
                         description: qsTr("Which display's taskbar the widget docks to.")
@@ -1651,6 +1676,7 @@ Window {
                         onActivated: settings.taskbarWidgetMonitor = index
                     }
                     SettingSlider {
+                        visible: taskbarWidgetPage.widgetsEnabled
                         width: parent.width
                         label: qsTr("Widget offset")
                         description: settings.taskbarWidgetSide === 1
@@ -1676,6 +1702,7 @@ Window {
                         Column {
                             width: parent.width
                             spacing: 12
+                            visible: settings.taskbarWidgetEnabled
 
                             SettingCombo {
                                 width: parent.width
@@ -1819,6 +1846,7 @@ Window {
                         Column {
                             width: parent.width
                             spacing: 14
+                            visible: settings.discordVoiceChannelEnabled
 
                             Rectangle {
                                 visible: discordWidgetSection.connectionEnabled && discordVoice.status.length > 0

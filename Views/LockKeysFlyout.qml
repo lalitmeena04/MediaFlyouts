@@ -51,6 +51,10 @@ FlyoutBase {
         border.color: theme.flyoutBorder
         border.width: 1
 
+        PeekArea {
+            flyout: root
+        }
+
         Row {
             anchors.centerIn: parent
             spacing: 14

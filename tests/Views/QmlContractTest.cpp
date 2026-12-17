@@ -2240,13 +2240,25 @@ TEST(QmlContractTest, DashboardExposesSwipeDismissSetting) {
 
 TEST(QmlContractTest, FlyoutsUsePeekAreaInsteadOfInlineHoverHandling) {
     for(const char* path : {"Views/MediaFlyout.qml", "Views/VolumeFlyout.qml",
-                            "Views/PeripheralFlyout.qml", "Views/ChargerFlyout.qml"}) {
+                            "Views/LockKeysFlyout.qml", "Views/PeripheralFlyout.qml",
+                            "Views/ChargerFlyout.qml"}) {
         const QString source = loadSource(path);
         expectContains(source, QStringLiteral("PeekArea {"));
         expectContains(source, QStringLiteral("flyout: root"));
     }
     expectContains(loadSource("Views/MediaFlyout.qml"), QStringLiteral("pinned: settings.mediaFlyoutAlwaysDisplay"));
     expectContains(loadSource("Views/VolumeFlyout.qml"), QStringLiteral("pinned: root.expanded"));
+}
+
+TEST(QmlContractTest, RedundantFlyoutSettingsFollowDependencies) {
+    const QString dashboard = loadSource("Views/Dashboard.qml");
+
+    expectContains(dashboard, QStringLiteral("visible: !settings.flyoutMonitorOverrideEnabled\n                                    && settings.volumeFlyoutPosition !== 6"));
+    expectContains(dashboard, QStringLiteral("visible: !settings.flyoutMonitorOverrideEnabled\n                                    && settings.peripheralFlyoutPosition !== 6"));
+    expectContains(dashboard, QStringLiteral("visible: !settings.flyoutMonitorOverrideEnabled\n                                    && settings.chargerFlyoutPosition !== 6"));
+    expectContains(dashboard, QStringLiteral("visible: !settings.mediaFlyoutAlwaysDisplay"));
+    expectContains(dashboard, QStringLiteral("visible: settings.nextUpEnabled"));
+    expectContains(dashboard, QStringLiteral("visible: settings.flyoutAnimationSpeed !== 0"));
 }
 
 TEST(QmlContractTest, AllFlyoutsRestackOnSizeChange) {
