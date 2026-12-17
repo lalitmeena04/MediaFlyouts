@@ -4,6 +4,7 @@ import MediaFlyouts
 
 FlyoutBase {
     id: root
+    logName: "VolumeFlyout"
     width: 320
     property bool expanded: false
     property bool appDragging: false
@@ -28,12 +29,16 @@ FlyoutBase {
 
     function showFlyout(force) {
         if(settings.focusMode && force !== true)
-            return
+            return logBlocked("focus-mode")
         if(!settings.onboardingCompleted)
-            return
-        if(!settings.volumeFlyoutEnabled || !capabilities.audioAvailable || fullscreen.shouldBlock(settings.disableOnFullscreen, settings.volumeFlyoutMonitor))
-            return
-        present()
+            return logBlocked("onboarding")
+        if(!settings.volumeFlyoutEnabled)
+            return logBlocked("disabled")
+        if(!capabilities.audioAvailable)
+            return logBlocked("audio-unavailable")
+        if(fullscreen.shouldBlock(settings.disableOnFullscreen, settings.volumeFlyoutMonitor))
+            return logBlocked("fullscreen")
+        present(force === true ? "manual" : "volume-change")
     }
 
     function afterHide() {
@@ -46,9 +51,9 @@ FlyoutBase {
         root.expanded = !root.expanded
         if(root.expanded) {
             volumeMixer.refresh()
-            root.stopAutoHide()
+            root.stopAutoHide("mixer-expanded")
         } else {
-            root.restartAutoHide()
+            root.restartAutoHide("mixer-collapsed")
         }
     }
 
@@ -264,6 +269,7 @@ FlyoutBase {
                                     onScrubStarted: (fraction) => { root.appDragging = true; appRow.applyVolume(fraction) }
                                     onScrubMoved: (fraction) => appRow.applyVolume(fraction)
                                     onScrubEnded: root.appDragging = false
+                                    onScrubCanceled: root.appDragging = false
                                 }
                             }
                         }

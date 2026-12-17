@@ -59,7 +59,7 @@ QString hresultText(const winrt::hresult_error& e) {
 
 StoreLicensing::StoreLicensing(const QString& proAddOnStoreId, QObject* parent)
     : StoreGateway(parent), m_proAddOnStoreId(proAddOnStoreId.trimmed()) {
-    TRC_INFO("store: packaged={} addOn='{}'", mf::isPackagedProcess(), m_proAddOnStoreId.toStdString());
+    LOG_INFO("store: packaged={} addOn='{}'", mf::isPackagedProcess(), m_proAddOnStoreId.toStdString());
 }
 
 StoreLicensing::~StoreLicensing() {
@@ -114,16 +114,16 @@ StoreContext StoreLicensing::context() {
         return m_context;
     if(!mf::isPackagedProcess()) {
         m_contextFailed = true;
-        TRC_INFO("store: not packaged, Store APIs off");
+        LOG_INFO("store: not packaged, Store APIs off");
         return nullptr;
     }
     try {
         m_context = StoreContext::GetDefault();
         subscribeLicenseChanges();
-        TRC_INFO("store: context ready");
+        LOG_INFO("store: context ready");
     } catch(const winrt::hresult_error& e) {
         m_contextFailed = true;
-        TRC_WARN("store: GetDefault failed ({}): {}", hresultText(e).toStdString(),
+        LOG_WARN("store: GetDefault failed ({}): {}", hresultText(e).toStdString(),
                  toQString(e.message()).toStdString());
     }
     return m_context;
@@ -132,7 +132,7 @@ StoreContext StoreLicensing::context() {
 void StoreLicensing::subscribeLicenseChanges() {
     m_licenseRevoker = m_context.OfflineLicensesChanged(
         winrt::auto_revoke, [this](const StoreContext&, const winrt::Windows::Foundation::IInspectable&) {
-            TRC_INFO("store: offline licenses changed");
+            LOG_INFO("store: offline licenses changed");
             QMetaObject::invokeMethod(this, [this] { emit licensesChanged(); }, Qt::QueuedConnection);
         });
 }
@@ -143,19 +143,19 @@ StoreSnapshot StoreLicensing::readSnapshot(StoreContext ctx) const {
         const StoreAppLicense license = ctx.GetAppLicenseAsync().get();
         if(!license) {
             s.error = QStringLiteral("noAppLicense");
-            TRC_WARN("store: GetAppLicenseAsync returned null");
+            LOG_WARN("store: GetAppLicenseAsync returned null");
             return s;
         }
         s.appLicenseActive = license.IsActive();
         s.appLicenseTrial = license.IsTrial();
-        TRC_INFO("store: app license active={} trial={} sku={} expires={}", s.appLicenseActive, s.appLicenseTrial,
+        LOG_INFO("store: app license active={} trial={} sku={} expires={}", s.appLicenseActive, s.appLicenseTrial,
                  toQString(license.SkuStoreId()).toStdString(),
                  toQDateTime(license.ExpirationDate()).toString(Qt::ISODate).toStdString());
         for(const auto& kv : license.AddOnLicenses()) {
             const QString key = toQString(kv.Key());
             const StoreLicense addOn = kv.Value();
             const bool active = addOn.IsActive();
-            TRC_INFO("store: add-on license key={} sku={} active={}", key.toStdString(),
+            LOG_INFO("store: add-on license key={} sku={} active={}", key.toStdString(),
                      toQString(addOn.SkuStoreId()).toStdString(), active);
             if(active && (licenseKeyMatches(key, m_proAddOnStoreId)
                           || licenseKeyMatches(toQString(addOn.SkuStoreId()), m_proAddOnStoreId)))
@@ -164,7 +164,7 @@ StoreSnapshot StoreLicensing::readSnapshot(StoreContext ctx) const {
         s.available = true;
     } catch(const winrt::hresult_error& e) {
         s.error = hresultText(e);
-        TRC_WARN("store: GetAppLicenseAsync failed ({}): {}", s.error.toStdString(),
+        LOG_WARN("store: GetAppLicenseAsync failed ({}): {}", s.error.toStdString(),
                  toQString(e.message()).toStdString());
         return s;
     }
@@ -177,13 +177,13 @@ StoreSnapshot StoreLicensing::readSnapshot(StoreContext ctx) const {
         const StoreProductResult result = ctx.GetStoreProductForCurrentAppAsync().get();
         const StoreProduct product = result.Product();
         if(!product) {
-            TRC_WARN("store: GetStoreProductForCurrentAppAsync returned no product (extendedError=0x{:08x})",
+            LOG_WARN("store: GetStoreProductForCurrentAppAsync returned no product (extendedError=0x{:08x})",
                      static_cast<unsigned long>(result.ExtendedError().value));
         } else {
             for(const StoreSku& sku : product.Skus()) {
                 const bool owned = sku.IsInUserCollection();
                 const QDateTime acquired = owned ? toQDateTime(sku.CollectionData().AcquiredDate()) : QDateTime();
-                TRC_INFO("store: app sku={} owned={} trial={} acquired={}", toQString(sku.StoreId()).toStdString(),
+                LOG_INFO("store: app sku={} owned={} trial={} acquired={}", toQString(sku.StoreId()).toStdString(),
                          owned, sku.IsTrial(),
                          acquired.isValid() ? acquired.toString(Qt::ISODate).toStdString() : "none");
                 if(owned && acquired.isValid() && (!s.acquired.isValid() || acquired < s.acquired))
@@ -191,7 +191,7 @@ StoreSnapshot StoreLicensing::readSnapshot(StoreContext ctx) const {
             }
         }
     } catch(const winrt::hresult_error& e) {
-        TRC_WARN("store: GetStoreProductForCurrentAppAsync failed ({}): {}", hresultText(e).toStdString(),
+        LOG_WARN("store: GetStoreProductForCurrentAppAsync failed ({}): {}", hresultText(e).toStdString(),
                  toQString(e.message()).toStdString());
     }
 
@@ -206,7 +206,7 @@ StoreSnapshot StoreLicensing::readSnapshot(StoreContext ctx) const {
             const QString key = toQString(kv.Key());
             const StoreProduct product = kv.Value();
             const QString price = toQString(product.Price().FormattedPrice());
-            TRC_INFO("store: add-on product {} price='{}' owned={}", key.toStdString(), price.toStdString(),
+            LOG_INFO("store: add-on product {} price='{}' owned={}", key.toStdString(), price.toStdString(),
                      product.IsInUserCollection());
             s.addOnPrices.insert(key, price);
             if(licenseKeyMatches(key, m_proAddOnStoreId)) {
@@ -218,10 +218,10 @@ StoreSnapshot StoreLicensing::readSnapshot(StoreContext ctx) const {
         // Zero products with an id configured means the add-on is not published
         // or not visible to this account.
         if(products == 0)
-            TRC_WARN("store: no associated add-on products (extendedError=0x{:08x})",
+            LOG_WARN("store: no associated add-on products (extendedError=0x{:08x})",
                      static_cast<unsigned long>(result.ExtendedError().value));
     } catch(const winrt::hresult_error& e) {
-        TRC_WARN("store: GetAssociatedStoreProductsAsync failed ({}): {}", hresultText(e).toStdString(),
+        LOG_WARN("store: GetAssociatedStoreProductsAsync failed ({}): {}", hresultText(e).toStdString(),
                  toQString(e.message()).toStdString());
     }
     return s;
@@ -250,7 +250,7 @@ void StoreLicensing::refresh() {
             this,
             [this, snapshot] {
                 m_refreshing = false;
-                TRC_INFO("store: snapshot available={} addOn={} acquired={} price='{}' error='{}'",
+                LOG_INFO("store: snapshot available={} addOn={} acquired={} price='{}' error='{}'",
                          snapshot.available, snapshot.addOnLicensed,
                          snapshot.acquired.isValid() ? snapshot.acquired.toString(Qt::ISODate).toStdString() : "none",
                          snapshot.proPrice.toStdString(), snapshot.error.toStdString());
@@ -288,9 +288,9 @@ void StoreLicensing::purchase(const QString& storeId) {
         if(m_hwnd)
             ctx.as<IInitializeWithWindow>()->Initialize(static_cast<HWND>(m_hwnd));
         else
-            TRC_WARN("store: purchase without an owner window");
+            LOG_WARN("store: purchase without an owner window");
 
-        TRC_INFO("store: requesting purchase of {}", id.toStdString());
+        LOG_INFO("store: requesting purchase of {}", id.toStdString());
         IAsyncOperation<StorePurchaseResult> op = ctx.RequestPurchaseAsync(winrt::hstring(id.toStdWString()));
         op.Completed([this, id](const IAsyncOperation<StorePurchaseResult>& sender, AsyncStatus status) {
             bool ok = false;
@@ -299,13 +299,13 @@ void StoreLicensing::purchase(const QString& storeId) {
                 if(status == AsyncStatus::Completed) {
                     const StorePurchaseResult result = sender.GetResults();
                     statusId = statusIdFor(result.Status(), &ok);
-                    TRC_INFO("store: purchase {} -> {} (extended 0x{:08x})", id.toStdString(), statusId.toStdString(),
+                    LOG_INFO("store: purchase {} -> {} (extended 0x{:08x})", id.toStdString(), statusId.toStdString(),
                              static_cast<unsigned long>(result.ExtendedError().value));
                 } else {
-                    TRC_WARN("store: purchase {} async status {}", id.toStdString(), static_cast<int>(status));
+                    LOG_WARN("store: purchase {} async status {}", id.toStdString(), static_cast<int>(status));
                 }
             } catch(const winrt::hresult_error& e) {
-                TRC_WARN("store: purchase {} failed ({}): {}", id.toStdString(), hresultText(e).toStdString(),
+                LOG_WARN("store: purchase {} failed ({}): {}", id.toStdString(), hresultText(e).toStdString(),
                          toQString(e.message()).toStdString());
             }
             QMetaObject::invokeMethod(
@@ -318,7 +318,7 @@ void StoreLicensing::purchase(const QString& storeId) {
         });
     } catch(const winrt::hresult_error& e) {
         m_purchasing = false;
-        TRC_WARN("store: RequestPurchaseAsync threw ({}): {}", hresultText(e).toStdString(),
+        LOG_WARN("store: RequestPurchaseAsync threw ({}): {}", hresultText(e).toStdString(),
                  toQString(e.message()).toStdString());
         emit purchaseFinished(id, false, mf::purchase::kServerError);
     }

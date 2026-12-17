@@ -47,13 +47,13 @@ bool isChromiumBrowser(const QString& browser) {
 bool copyDirectoryContents(const QString& sourcePath, const QString& destinationPath) {
     QDir source(sourcePath);
     if(!source.exists()) {
-        TRC_WARN("browser extension setup: source folder is missing: {}", sourcePath.toStdString());
+        LOG_WARN("browser extension setup: source folder is missing: {}", sourcePath.toStdString());
         return false;
     }
 
     QDir destination(destinationPath);
     if(!destination.exists() && !destination.mkpath(destination.absolutePath())) {
-        TRC_WARN("browser extension setup: could not create folder: {}", destination.absolutePath().toStdString());
+        LOG_WARN("browser extension setup: could not create folder: {}", destination.absolutePath().toStdString());
         return false;
     }
 
@@ -63,13 +63,13 @@ bool copyDirectoryContents(const QString& sourcePath, const QString& destination
         const QString target = destination.filePath(entry.fileName());
         if(entry.isDir()) {
             if(!copyDirectoryContents(entry.absoluteFilePath(), target)) {
-                TRC_WARN("browser extension setup: could not copy folder: {}", entry.absoluteFilePath().toStdString());
+                LOG_WARN("browser extension setup: could not copy folder: {}", entry.absoluteFilePath().toStdString());
                 return false;
             }
         } else {
             QFile::remove(target);
             if(!QFile::copy(entry.absoluteFilePath(), target)) {
-                TRC_WARN("browser extension setup: could not copy file: {}", entry.absoluteFilePath().toStdString());
+                LOG_WARN("browser extension setup: could not copy file: {}", entry.absoluteFilePath().toStdString());
                 return false;
             }
         }
@@ -173,7 +173,7 @@ QString BrowserIntegration::extensionSetupFolderPath(const QString& browser) {
 
     const QString programData = QDir::fromNativeSeparators(qEnvironmentVariable("ProgramData"));
     if(programData.isEmpty()) {
-        TRC_WARN("browser extension setup: ProgramData path is unavailable");
+        LOG_WARN("browser extension setup: ProgramData path is unavailable");
         return {};
     }
 
@@ -196,7 +196,7 @@ QString BrowserIntegration::prepareExtensionSetupFolder(const QString& browser) 
 
     QDir(destination).removeRecursively();
     if(!QDir().mkpath(destination)) {
-        TRC_WARN("browser extension setup: could not create ProgramData folder: {}", destination.toStdString());
+        LOG_WARN("browser extension setup: could not create ProgramData folder: {}", destination.toStdString());
         return {};
     }
     if(!copyDirectoryContents(source, destination))
@@ -235,7 +235,7 @@ QString BrowserIntegration::writeManifest(const QString& manifestPath, const QJs
         return {};
     const QString visiblePath = mf::hostVisiblePath(manifestPath);
     if(!QFileInfo::exists(visiblePath)) {
-        TRC_WARN("browser integration: native host manifest is not visible at {}", visiblePath.toStdString());
+        LOG_WARN("browser integration: native host manifest is not visible at {}", visiblePath.toStdString());
         return {};
     }
     return visiblePath;
@@ -245,19 +245,19 @@ bool BrowserIntegration::registerHost(const QString& browser, const QString& chr
 #ifdef Q_OS_WIN
     const QString hostPath = QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("MediaFlyoutsBrowserHost.exe"));
     if(!QFileInfo::exists(hostPath)) {
-        TRC_WARN("browser integration: native host is missing");
+        LOG_WARN("browser integration: native host is missing");
         return false;
     }
     const QJsonObject manifest = nativeManifest(browser, hostPath, chromiumId);
     const QString folder = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
     const QString manifestPath = QDir(folder).filePath(QStringLiteral("browser-integration/%1.json").arg(browser));
     if(folder.isEmpty()) {
-        TRC_WARN("browser integration: local data folder is unavailable");
+        LOG_WARN("browser integration: local data folder is unavailable");
         return false;
     }
     const QString visibleManifestPath = writeManifest(manifestPath, manifest);
     if(visibleManifestPath.isEmpty()) {
-        TRC_WARN("browser integration: could not write native host manifest");
+        LOG_WARN("browser integration: could not write native host manifest");
         return false;
     }
     const QString registryPath = nativeHostRegistryPath(browser);
@@ -267,10 +267,10 @@ bool BrowserIntegration::registerHost(const QString& browser, const QString& chr
     registry.setValue(QStringLiteral("Default"), QDir::toNativeSeparators(visibleManifestPath));
     registry.sync();
     if(registry.status() != QSettings::NoError) {
-        TRC_WARN("browser integration: could not register native host for {}", browser.toStdString());
+        LOG_WARN("browser integration: could not register native host for {}", browser.toStdString());
         return false;
     }
-    TRC_INFO("browser integration: native host registered for {}", browser.toStdString());
+    LOG_INFO("browser integration: native host registered for {}", browser.toStdString());
     return true;
 #else
     Q_UNUSED(browser);
@@ -289,10 +289,10 @@ bool BrowserIntegration::registerExternalExtension(const QString& browser, const
     registry.setValue(QStringLiteral("update_url"), updateUrl.toString());
     registry.sync();
     if(registry.status() != QSettings::NoError) {
-        TRC_WARN("browser integration: could not register external extension for {}", browser.toStdString());
+        LOG_WARN("browser integration: could not register external extension for {}", browser.toStdString());
         return false;
     }
-    TRC_INFO("browser integration: external extension registered for {}", browser.toStdString());
+    LOG_INFO("browser integration: external extension registered for {}", browser.toStdString());
     return true;
 #else
     Q_UNUSED(browser);
@@ -314,12 +314,12 @@ void BrowserIntegration::install(const QString& browser) {
                                       registerExternalExtension(browser, storeId(browser));
     const QUrl url = storeUrl(browser, storeId(browser), QStringLiteral(MEDIAFLYOUTS_FIREFOX_EXTENSION_URL));
     if(!openBrowserUrl(browser, url)) {
-        TRC_WARN("browser integration: could not open store for {}", browser.toStdString());
+        LOG_WARN("browser integration: could not open store for {}", browser.toStdString());
         setStatus(tr("Could not open the extension store."));
         return;
     }
     if(browser != QStringLiteral("firefox") && !externallyRegistered)
-        TRC_WARN("browser integration: external registration unavailable; falling back to store");
+        LOG_WARN("browser integration: external registration unavailable; falling back to store");
     setStatus(tr("Confirm the installation in your browser."));
 }
 
@@ -328,13 +328,13 @@ void BrowserIntegration::openExtensionSetup(const QString& browser) {
     const bool chromium = isChromiumBrowser(browser);
 #ifdef QT_NO_DEBUG
     if(!chromium) {
-        TRC_WARN("browser integration: manual extension setup is not available for {}", browser.toStdString());
+        LOG_WARN("browser integration: manual extension setup is not available for {}", browser.toStdString());
         setStatus(tr("The extension is not available in this browser's store yet."));
         return;
     }
 #else
     if(!firefox && !chromium) {
-        TRC_WARN("browser integration: unsupported browser setup requested for {}", browser.toStdString());
+        LOG_WARN("browser integration: unsupported browser setup requested for {}", browser.toStdString());
         setStatus(tr("Could not set up the development extension."));
         return;
     }
@@ -353,14 +353,14 @@ void BrowserIntegration::openExtensionSetup(const QString& browser) {
         return;
     }
     if(!QDesktopServices::openUrl(QUrl::fromLocalFile(folder))) {
-        TRC_WARN("browser integration: could not open package folder for {}", browser.toStdString());
+        LOG_WARN("browser integration: could not open package folder for {}", browser.toStdString());
         setStatus(tr("Could not open the extension folder."));
         return;
     }
     if(chromium) {
         const QUrl extensionsUrl(QStringLiteral("%1://extensions").arg(browser));
         if(!openBrowserUrl(browser, extensionsUrl)) {
-            TRC_WARN("browser integration: could not open extension settings for {}", browser.toStdString());
+            LOG_WARN("browser integration: could not open extension settings for {}", browser.toStdString());
             setStatus(tr("Could not open the extension store."));
             return;
         }

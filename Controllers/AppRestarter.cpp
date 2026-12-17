@@ -60,7 +60,7 @@ bool AppRestarter::waitForExit(qint64 pid, int timeoutMs) {
         // No such process: it is already gone.
         if(error == ERROR_INVALID_PARAMETER)
             return true;
-        TRC_WARN("restart: cannot open pid {} (error {}); not waiting", pid, error);
+        LOG_WARN("restart: cannot open pid {} (error {}); not waiting", pid, error);
         return false;
     }
     const DWORD rc = WaitForSingleObject(process, static_cast<DWORD>(qMax(0, timeoutMs)));
@@ -79,14 +79,14 @@ void AppRestarter::waitForPredecessor(const QStringList& arguments) {
     QElapsedTimer clock;
     clock.start();
     const bool gone = waitForExit(pid, kPredecessorTimeoutMs);
-    TRC_INFO("restart: waited {} ms for predecessor pid {} ({})", clock.elapsed(), pid, gone ? "exited" : "still running");
+    LOG_INFO("restart: waited {} ms for predecessor pid {} ({})", clock.elapsed(), pid, gone ? "exited" : "still running");
 }
 
 void AppRestarter::restart() {
-    TRC_INFO("restart: requested");
+    LOG_INFO("restart: requested");
     if(m_reporter) {
         m_reporter->createReport();
-        TRC_INFO("restart: report {} ({})", m_reporter->lastReportPath().toStdString(), m_reporter->status().toStdString());
+        LOG_INFO("restart: report {} ({})", m_reporter->lastReportPath().toStdString(), m_reporter->status().toStdString());
     }
     mf::flushLogging();
 
@@ -94,12 +94,12 @@ void AppRestarter::restart() {
     const QStringList args = relaunchArguments(QCoreApplication::arguments().mid(1), QCoreApplication::applicationPid());
     qint64 newPid = 0;
     if(!QProcess::startDetached(exe, args, QDir::currentPath(), &newPid)) {
-        TRC_WARN("restart: cannot start {}", exe.toStdString());
+        LOG_WARN("restart: cannot start {}", exe.toStdString());
         m_status = tr("Couldn't start a new instance. The app keeps running.");
         emit changed();
         return;
     }
-    TRC_INFO("restart: started pid {}; quitting", newPid);
+    LOG_INFO("restart: started pid {}; quitting", newPid);
     m_status = tr("Restarting...");
     emit changed();
     mf::flushLogging();

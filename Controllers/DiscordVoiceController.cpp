@@ -161,7 +161,7 @@ void DiscordParticipantModel::upsertParticipant(mf::DiscordVoiceParticipant part
                 --destination;
             if(destination != row) {
                 if(!beginMoveRows({}, row, row, {}, destination > row ? destination + 1 : destination)) {
-                    TRC_WARN("discord: could not reorder a renamed participant");
+                    LOG_WARN("discord: could not reorder a renamed participant");
                     return;
                 }
                 m_participants.move(row, destination);
@@ -232,7 +232,7 @@ DiscordVoiceController::DiscordVoiceController(QObject* parent) : QObject(parent
     connect(&m_timeoutTimer, &QTimer::timeout, this, [this] {
         if(!m_enabled || m_stage == Stage::Ready || m_stage == Stage::Idle)
             return;
-        TRC_WARN("discord: RPC operation timed out");
+        LOG_WARN("discord: RPC operation timed out");
         if(m_requestVoiceControls && !m_tokens.accessToken.isEmpty()) {
             blockAuthorization(tr("Discord voice control authorization timed out."));
             return;
@@ -242,7 +242,7 @@ DiscordVoiceController::DiscordVoiceController(QObject* parent) : QObject(parent
         m_retryTimer.start();
     });
     connect(m_socket, &QLocalSocket::connected, this, [this] {
-        TRC_INFO("discord: connected to RPC pipe {}", m_pipeIndex);
+        LOG_INFO("discord: connected to RPC pipe {}", m_pipeIndex);
         m_receiveBuffer.clear();
         m_pendingCommands.clear();
         m_stage = Stage::Handshaking;
@@ -273,12 +273,12 @@ DiscordVoiceController::DiscordVoiceController(QObject* parent) : QObject(parent
         if(!m_enabled || m_authorizationBlocked)
             return;
         if(m_stage == Stage::Connecting) {
-            TRC_DEBUG("discord: pipe {} unavailable: {}", m_pipeIndex, m_socket->errorString().toStdString());
+            LOG_DEBUG("discord: pipe {} unavailable: {}", m_pipeIndex, m_socket->errorString().toStdString());
             ++m_pipeIndex;
             QTimer::singleShot(0, this, &DiscordVoiceController::tryNextPipe);
             return;
         }
-        TRC_WARN("discord: RPC socket error: {}", m_socket->errorString().toStdString());
+        LOG_WARN("discord: RPC socket error: {}", m_socket->errorString().toStdString());
         if(m_socket->state() == QLocalSocket::UnconnectedState) {
             m_timeoutTimer.stop();
             m_stage = Stage::Idle;
@@ -450,7 +450,7 @@ void DiscordVoiceController::finishVoiceAction() {
 }
 
 void DiscordVoiceController::setControlError(const QString& message) {
-    TRC_WARN("discord: {}", message.toStdString());
+    LOG_WARN("discord: {}", message.toStdString());
     m_controlError = message;
     emit changed();
     emit controlErrorOccurred(message);
@@ -557,7 +557,7 @@ void DiscordVoiceController::handleReadyRead() {
         if(result == mf::DiscordRpcReadResult::Incomplete)
             return;
         if(result == mf::DiscordRpcReadResult::Invalid) {
-            TRC_WARN("discord: invalid RPC frame: {}", error.toStdString());
+            LOG_WARN("discord: invalid RPC frame: {}", error.toStdString());
             m_socket->abort();
             return;
         }
@@ -571,18 +571,18 @@ void DiscordVoiceController::handleFrame(const mf::DiscordRpcFrame& frame) {
         return;
     }
     if(frame.opcode == kCloseOpcode) {
-        TRC_INFO("discord: RPC server closed the connection");
+        LOG_INFO("discord: RPC server closed the connection");
         m_socket->abort();
         return;
     }
     if(frame.opcode != kFrameOpcode) {
-        TRC_WARN("discord: unexpected RPC opcode {}", frame.opcode);
+        LOG_WARN("discord: unexpected RPC opcode {}", frame.opcode);
         return;
     }
 
     const QJsonDocument document = QJsonDocument::fromJson(frame.payload);
     if(!document.isObject()) {
-        TRC_WARN("discord: RPC returned malformed JSON");
+        LOG_WARN("discord: RPC returned malformed JSON");
         m_socket->abort();
         return;
     }
@@ -632,7 +632,7 @@ void DiscordVoiceController::handlePayload(const QJsonObject& payload) {
         if(pending.channelGeneration != m_channelGeneration)
             return;
         if(event == QStringLiteral("ERROR")) {
-            TRC_WARN("discord: voice action {} failed with code {}", command.toStdString(),
+            LOG_WARN("discord: voice action {} failed with code {}", command.toStdString(),
                      data.value(QStringLiteral("code")).toInt());
             setControlError(tr("Discord rejected the voice action. Check its permissions and try again."));
         } else if(command == QStringLiteral("SET_VOICE_SETTINGS")) {
@@ -689,7 +689,7 @@ void DiscordVoiceController::handlePayload(const QJsonObject& payload) {
             if(m_authorizationAttempted) {
                 blockAuthorization(tr("Discord did not grant the required voice permissions."));
             } else {
-                TRC_INFO("discord: requesting missing voice permissions");
+                LOG_INFO("discord: requesting missing voice permissions");
                 m_tokens = {};
                 restartRpcSession();
             }
@@ -717,7 +717,7 @@ void DiscordVoiceController::handlePayload(const QJsonObject& payload) {
         mf::DiscordVoiceChannel channel;
         QString error;
         if(!mf::parseDiscordVoiceChannel(payload.value(QStringLiteral("data")), &channel, &error)) {
-            TRC_WARN("discord: invalid selected voice channel: {}", error.toStdString());
+            LOG_WARN("discord: invalid selected voice channel: {}", error.toStdString());
             clearChannel();
             return;
         }
@@ -726,7 +726,7 @@ void DiscordVoiceController::handlePayload(const QJsonObject& payload) {
         m_channel = std::move(channel);
         m_guildName.clear();
         subscribeToChannel(m_channel.id);
-        TRC_INFO("discord: selected channel active={}, participants={}", channelActive(), m_participants.rowCount());
+        LOG_INFO("discord: selected channel active={}, participants={}", channelActive(), m_participants.rowCount());
         emit changed();
         if(!m_channel.guildId.isEmpty())
             sendCommand(QStringLiteral("GET_GUILD"), {{QStringLiteral("guild_id"), m_channel.guildId}});
@@ -766,7 +766,7 @@ void DiscordVoiceController::handleVoiceEvent(const QString& event, const QJsonO
         m_participants.setSpeaking(userId, event == QStringLiteral("SPEAKING_START"));
     } else if(event == QStringLiteral("VOICE_STATE_DELETE")) {
         if(userId.isEmpty()) {
-            TRC_WARN("discord: participant removal has no user ID");
+            LOG_WARN("discord: participant removal has no user ID");
             return;
         }
         m_participants.removeParticipant(userId);
@@ -774,7 +774,7 @@ void DiscordVoiceController::handleVoiceEvent(const QString& event, const QJsonO
         mf::DiscordVoiceParticipant participant;
         QString error;
         if(!mf::parseDiscordVoiceParticipant(data, &participant, &error)) {
-            TRC_WARN("discord: invalid voice participant: {}", error.toStdString());
+            LOG_WARN("discord: invalid voice participant: {}", error.toStdString());
             return;
         }
         m_participants.upsertParticipant(std::move(participant));
@@ -784,13 +784,13 @@ void DiscordVoiceController::handleVoiceEvent(const QString& event, const QJsonO
 void DiscordVoiceController::handleError(const QJsonObject& payload, const QString& command) {
     const QJsonObject data = payload.value(QStringLiteral("data")).toObject();
     const int code = data.value(QStringLiteral("code")).toInt();
-    TRC_WARN("discord: RPC command {} failed with code {}", command.toStdString(), code);
+    LOG_WARN("discord: RPC command {} failed with code {}", command.toStdString(), code);
     if(command == QStringLiteral("AUTHENTICATE") && (code == 4006 || code == 4009)
        && !m_tokens.refreshToken.isEmpty() && !m_authRefreshAttempted) {
         m_timeoutTimer.stop();
         m_authRefreshAttempted = true;
         m_tokens.expiresAt = 0;
-        TRC_INFO("discord: refreshing authorization after authentication failure {}", code);
+        LOG_INFO("discord: refreshing authorization after authentication failure {}", code);
         refreshToken();
         return;
     }
@@ -840,7 +840,7 @@ void DiscordVoiceController::authenticate() {
 }
 
 void DiscordVoiceController::blockAuthorization(const QString& status) {
-    TRC_WARN("discord: {}", status.toStdString());
+    LOG_WARN("discord: {}", status.toStdString());
     if(m_requestVoiceControls && !m_tokens.accessToken.isEmpty()) {
         m_requestVoiceControls = false;
         m_timeoutTimer.stop();
@@ -893,7 +893,7 @@ void DiscordVoiceController::requestToken(const QUrlQuery& fields, bool refreshi
         const QString refreshToken = object.value(QStringLiteral("refresh_token")).toString();
         const qint64 expiresIn = object.value(QStringLiteral("expires_in")).toVariant().toLongLong();
         if(networkError != QNetworkReply::NoError || accessToken.isEmpty() || expiresIn <= 0) {
-            TRC_WARN("discord: token exchange failed: {}", networkErrorText.toStdString());
+            LOG_WARN("discord: token exchange failed: {}", networkErrorText.toStdString());
             const bool invalidGrant = httpStatus == 400
                 && object.value(QStringLiteral("error")).toString() == QStringLiteral("invalid_grant");
             if(refreshing && invalidGrant) {
@@ -911,7 +911,7 @@ void DiscordVoiceController::requestToken(const QUrlQuery& fields, bool refreshi
                 const int step = m_tokenRetryStep;
                 m_tokenRetryStep = qMin(step + 1, static_cast<int>(std::size(kTokenRetrySeconds)) - 1);
                 const int delaySeconds = kTokenRetrySeconds[step];
-                TRC_WARN("discord: keeping refresh grant after HTTP {} failure; retry in {} seconds", httpStatus, delaySeconds);
+                LOG_WARN("discord: keeping refresh grant after HTTP {} failure; retry in {} seconds", httpStatus, delaySeconds);
                 setStatus(tr("Discord authorization could not be refreshed. Retrying."));
                 m_retryTimer.start(delaySeconds * 1000);
             } else {
@@ -981,7 +981,7 @@ bool DiscordVoiceController::sendFrame(quint32 opcode, const QByteArray& payload
         return false;
     const QByteArray frame = mf::discordRpcFrame(opcode, payload);
     if(frame.isEmpty() || m_socket->write(frame) != frame.size()) {
-        TRC_WARN("discord: could not write RPC frame");
+        LOG_WARN("discord: could not write RPC frame");
         m_socket->abort();
         return false;
     }
@@ -1014,7 +1014,7 @@ bool DiscordVoiceController::readTokens(Tokens* tokens) const {
     const std::wstring target = m_credentialTarget.toStdWString();
     if(!CredReadW(target.c_str(), CRED_TYPE_GENERIC, 0, &credential)) {
         if(GetLastError() != ERROR_NOT_FOUND)
-            TRC_WARN("discord: could not read saved authorization (err={})", GetLastError());
+            LOG_WARN("discord: could not read saved authorization (err={})", GetLastError());
         return false;
     }
 
@@ -1023,7 +1023,7 @@ bool DiscordVoiceController::readTokens(Tokens* tokens) const {
     CredFree(credential);
     const QJsonDocument document = QJsonDocument::fromJson(json);
     if(!document.isObject()) {
-        TRC_WARN("discord: saved authorization is malformed");
+        LOG_WARN("discord: saved authorization is malformed");
         return false;
     }
 
@@ -1033,7 +1033,7 @@ bool DiscordVoiceController::readTokens(Tokens* tokens) const {
     value.refreshToken = object.value(QStringLiteral("refreshToken")).toString();
     value.expiresAt = object.value(QStringLiteral("expiresAt")).toVariant().toLongLong();
     if(value.accessToken.isEmpty() || value.refreshToken.isEmpty() || value.expiresAt <= 0) {
-        TRC_WARN("discord: saved authorization is incomplete");
+        LOG_WARN("discord: saved authorization is incomplete");
         return false;
     }
     *tokens = value;
@@ -1051,7 +1051,7 @@ bool DiscordVoiceController::writeTokens(const Tokens& tokens) const {
                              {QStringLiteral("expiresAt"), tokens.expiresAt}};
     const QByteArray json = QJsonDocument(object).toJson(QJsonDocument::Compact);
     if(json.isEmpty() || json.size() > CRED_MAX_CREDENTIAL_BLOB_SIZE) {
-        TRC_WARN("discord: saved authorization exceeds the credential store limit");
+        LOG_WARN("discord: saved authorization exceeds the credential store limit");
         return false;
     }
 
@@ -1063,7 +1063,7 @@ bool DiscordVoiceController::writeTokens(const Tokens& tokens) const {
     credential.CredentialBlobSize = static_cast<DWORD>(json.size());
     credential.CredentialBlob = reinterpret_cast<LPBYTE>(const_cast<char*>(json.constData()));
     if(!CredWriteW(&credential, 0)) {
-        TRC_WARN("discord: could not securely save authorization (err={})", GetLastError());
+        LOG_WARN("discord: could not securely save authorization (err={})", GetLastError());
         return false;
     }
     return true;
@@ -1077,6 +1077,6 @@ void DiscordVoiceController::deleteTokens() const {
 #ifdef Q_OS_WIN
     const std::wstring target = m_credentialTarget.toStdWString();
     if(!CredDeleteW(target.c_str(), CRED_TYPE_GENERIC, 0) && GetLastError() != ERROR_NOT_FOUND)
-        TRC_WARN("discord: could not remove saved authorization (err={})", GetLastError());
+        LOG_WARN("discord: could not remove saved authorization (err={})", GetLastError());
 #endif
 }

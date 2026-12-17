@@ -40,7 +40,7 @@ MonitorMapper::MonitorMapper(QObject* parent, int coalesceMs) : QObject(parent) 
     m_coalesce.setSingleShot(true);
     m_coalesce.setInterval(coalesceMs);
     connect(&m_coalesce, &QTimer::timeout, this, [this] {
-        TRC_DEBUG("monitor layout changed; notifying listeners ({} monitors)", count());
+        LOG_DEBUG("monitor layout changed; notifying listeners ({} monitors)", count());
         emit changed();
     });
 
@@ -87,7 +87,7 @@ void MonitorMapper::rebuildIfDirty() const {
         fillNative(entry);
         m_entries.append(entry);
 
-        TRC_DEBUG("monitor {} '{}' logical=({},{} {}x{}) available=({},{} {}x{}) native=({},{} {}x{}) dpr={} "
+        LOG_DEBUG("monitor {} '{}' logical=({},{} {}x{}) available=({},{} {}x{}) native=({},{} {}x{}) dpr={} "
                   "handle={:#x} primary={}",
                   i, entry.screen->name().toStdString(), entry.logicalRect.x(), entry.logicalRect.y(),
                   entry.logicalRect.width(), entry.logicalRect.height(), entry.availableRect.x(),

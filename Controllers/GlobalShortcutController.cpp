@@ -152,7 +152,7 @@ void GlobalShortcutController::updateBindings() {
         UINT virtualKey = 0;
         if(!parseShortcut(sequence, &modifiers, &virtualKey)) {
             failures.append(tr("%1: unsupported shortcut").arg(sequence));
-            TRC_WARN("shortcuts: unsupported binding '{}' for {}", sequence.toStdString(), binding.action);
+            LOG_WARN("shortcuts: unsupported binding '{}' for {}", sequence.toStdString(), binding.action);
             m_registrations.append(registration);
             continue;
         }
@@ -160,7 +160,7 @@ void GlobalShortcutController::updateBindings() {
         if(!RegisterHotKey(nullptr, registration.id, modifiers, virtualKey)) {
             const DWORD error = GetLastError();
             failures.append(tr("%1: shortcut is already in use").arg(sequence));
-            TRC_WARN("shortcuts: could not register '{}' for {} (error {})", sequence.toStdString(), binding.action,
+            LOG_WARN("shortcuts: could not register '{}' for {} (error {})", sequence.toStdString(), binding.action,
                      error);
             m_registrations.append(registration);
             continue;

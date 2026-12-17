@@ -64,7 +64,7 @@ void AppTranslator::installFallbackFonts() {
         return;
     font.setFamilies(families);
     QGuiApplication::setFont(font);
-    TRC_INFO("i18n: app font families [{}]", families.join(QStringLiteral(", ")).toStdString());
+    LOG_INFO("i18n: app font families [{}]", families.join(QStringLiteral(", ")).toStdString());
 }
 
 bool AppTranslator::loadAppTranslation(const QString& code) {
@@ -74,7 +74,7 @@ bool AppTranslator::loadAppTranslation(const QString& code) {
         return true;
     const QString path = appTranslationPath(code);
     if(!m_app.load(path)) {
-        TRC_WARN("i18n: app translation missing: {}", path.toStdString());
+        LOG_WARN("i18n: app translation missing: {}", path.toStdString());
         return false;
     }
     QCoreApplication::installTranslator(&m_app);
@@ -86,7 +86,7 @@ bool AppTranslator::loadQtTranslation(const QString& code) {
     // Qt ships its own strings (dialog buttons etc.) next to the runtime.
     const QString dir = QLibraryInfo::path(QLibraryInfo::TranslationsPath);
     if(!m_qt.load(QLocale(code), QStringLiteral("qtbase"), QStringLiteral("_"), dir)) {
-        TRC_DEBUG("i18n: no qtbase translation for {} in {}", code.toStdString(), dir.toStdString());
+        LOG_DEBUG("i18n: no qtbase translation for {} in {}", code.toStdString(), dir.toStdString());
         return false;
     }
     QCoreApplication::installTranslator(&m_qt);
@@ -102,12 +102,12 @@ QString AppTranslator::apply(const QString& requested) {
 
     const QStringList systemLanguages = QLocale::system().uiLanguages();
     const QString code = mf::resolveLanguage(requested, systemLanguages);
-    TRC_INFO("i18n: requested '{}' system [{}] -> {}", requested.toStdString(),
+    LOG_INFO("i18n: requested '{}' system [{}] -> {}", requested.toStdString(),
              systemLanguages.join(QStringLiteral(", ")).toStdString(), code.toStdString());
 
     const bool appLoaded = loadAppTranslation(code);
     const bool qtLoaded = loadQtTranslation(code);
-    TRC_DEBUG("i18n: loaded app={} qt={}", appLoaded, qtLoaded);
+    LOG_DEBUG("i18n: loaded app={} qt={}", appLoaded, qtLoaded);
     QLocale::setDefault(QLocale(code));
 
     const bool changed = m_language != code;

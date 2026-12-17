@@ -47,7 +47,7 @@ QString hresultText(const winrt::hresult_error& error) {
 
 UpdateChecker::UpdateChecker(QObject* parent)
     : QObject(parent), m_net(new QNetworkAccessManager(this)), m_installKind(mf::detectInstallKind()) {
-    TRC_INFO("update: install kind = {}", mf::installKindId(m_installKind).toStdString());
+    LOG_INFO("update: install kind = {}", mf::installKindId(m_installKind).toStdString());
 }
 
 bool UpdateChecker::isNewerVersion(const QString& current, const QString& latest) {
@@ -291,7 +291,7 @@ bool UpdateChecker::launchElevated(const QString& path) {
     info.nShow = SW_SHOWNORMAL;
     if(ShellExecuteExW(&info))
         return true;
-    TRC_WARN("update: ShellExecuteEx failed: {}", GetLastError());
+    LOG_WARN("update: ShellExecuteEx failed: {}", GetLastError());
     return false;
 #else
     return false;
@@ -321,7 +321,7 @@ void UpdateChecker::resetDownload() {
 }
 
 void UpdateChecker::failDownload(const QString& message) {
-    TRC_WARN("update: download failed: {}", message.toStdString());
+    LOG_WARN("update: download failed: {}", message.toStdString());
     if(m_file.isOpen())
         m_file.close();
     if(!m_file.fileName().isEmpty())
@@ -349,7 +349,7 @@ void UpdateChecker::download() {
     resetDownload();
     m_downloading = true;
     emit downloadChanged();
-    TRC_INFO("update: downloading {} -> {}", m_asset.name.toStdString(), m_file.fileName().toStdString());
+    LOG_INFO("update: downloading {} -> {}", m_asset.name.toStdString(), m_file.fileName().toStdString());
 
     QNetworkRequest request{QUrl(m_asset.url)};
     request.setHeader(QNetworkRequest::UserAgentHeader, QString::fromLatin1(kUserAgent));
@@ -373,7 +373,7 @@ bool UpdateChecker::storeChunk(const QByteArray& chunk) {
     m_hash.addData(chunk);
     if(m_file.write(chunk) == chunk.size())
         return true;
-    TRC_WARN("update: write failed: {}", m_file.errorString().toStdString());
+    LOG_WARN("update: write failed: {}", m_file.errorString().toStdString());
     m_writeFailed = true;
     return false;
 }
@@ -392,14 +392,14 @@ void UpdateChecker::finishDownload() {
         return;
     }
     if(reply->error() == QNetworkReply::OperationCanceledError) {
-        TRC_INFO("update: download cancelled");
+        LOG_INFO("update: download cancelled");
         m_file.remove();
         resetDownload();
         emit downloadChanged();
         return;
     }
     if(reply->error() != QNetworkReply::NoError) {
-        TRC_WARN("update: network error: {}", reply->errorString().toStdString());
+        LOG_WARN("update: network error: {}", reply->errorString().toStdString());
         failDownload(tr("Download failed. Check your connection and try again."));
         return;
     }
@@ -413,7 +413,7 @@ void UpdateChecker::finishDownload() {
     m_downloaded = true;
     m_progress = 1;
     m_downloadedFile = m_file.fileName();
-    TRC_INFO("update: download verified, {} bytes", m_file.size());
+    LOG_INFO("update: download verified, {} bytes", m_file.size());
     emit downloadChanged();
 }
 
@@ -432,12 +432,12 @@ void UpdateChecker::install() {
     }
     // The setup installs for all users, so it needs elevation.
     if(!launchElevated(m_downloadedFile)) {
-        TRC_WARN("update: installer failed to start: {}", m_downloadedFile.toStdString());
+        LOG_WARN("update: installer failed to start: {}", m_downloadedFile.toStdString());
         m_downloadError = QStringLiteral("Couldn't start the installer. Allow it when Windows asks for permission.");
         emit downloadChanged();
         return;
     }
-    TRC_INFO("update: installer started, quitting");
+    LOG_INFO("update: installer started, quitting");
     emit installStarted();
 }
 
@@ -449,7 +449,7 @@ void UpdateChecker::check() {
     emit changed();
 
     if(m_installKind == mf::InstallKind::Store) {
-        TRC_INFO("update: checking Microsoft Store availability before GitHub release lookup");
+        LOG_INFO("update: checking Microsoft Store availability before GitHub release lookup");
         checkStoreRelease();
         return;
     }
@@ -461,38 +461,38 @@ void UpdateChecker::checkStoreRelease() {
     const QString simulatedVersion = qEnvironmentVariable("MEDIAFLYOUTS_DEV_STORE_UPDATE_VERSION").trimmed();
     if(!simulatedVersion.isEmpty()) {
         if(simulatedVersion.compare(QLatin1String("none"), Qt::CaseInsensitive) == 0) {
-            TRC_INFO("update: no Store app update is available (simulated)");
+            LOG_INFO("update: no Store app update is available (simulated)");
             finishStoreCheck(tr("You're on the latest version."));
             return;
         }
 
         const QString tag = storeReleaseTagFromVersion(simulatedVersion);
         if(tag.isEmpty()) {
-            TRC_WARN("update: invalid simulated Store version: {}", simulatedVersion.toStdString());
+            LOG_WARN("update: invalid simulated Store version: {}", simulatedVersion.toStdString());
             finishStoreCheck(tr("Couldn't check for updates right now."));
             return;
         }
 
         if(!isNewerVersion(m_current, tag)) {
-            TRC_INFO("update: simulated Store offer {} is not newer than installed {}; skipping GitHub",
+            LOG_INFO("update: simulated Store offer {} is not newer than installed {}; skipping GitHub",
                      tag.toStdString(), m_current.toStdString());
             finishStoreCheck(tr("You're on the latest version."));
             return;
         }
 
-        TRC_INFO("update: simulated Store offers {}; querying GitHub tag {} (not latest)",
+        LOG_INFO("update: simulated Store offers {}; querying GitHub tag {} (not latest)",
                  simulatedVersion.toStdString(), tag.toStdString());
         checkRelease(releaseApiUrlForTag(tag), tag);
         return;
     }
 
-    TRC_INFO("update: querying Microsoft Store for an available app package update");
+    LOG_INFO("update: querying Microsoft Store for an available app package update");
     QString familyName;
     try {
         const auto currentPackage = winrt::Windows::ApplicationModel::Package::Current();
         familyName = QString::fromWCharArray(currentPackage.Id().FamilyName().c_str());
     } catch(const winrt::hresult_error& e) {
-        TRC_WARN("update: couldn't identify Store package: {}", hresultText(e).toStdString());
+        LOG_WARN("update: couldn't identify Store package: {}", hresultText(e).toStdString());
         finishStoreCheck(tr("Couldn't check for updates right now."));
         return;
     }
@@ -550,28 +550,28 @@ void UpdateChecker::checkStoreRelease() {
                     if(!self)
                         return;
                     if(!error.isEmpty()) {
-                        TRC_WARN("update: Store update check failed: {}", error.toStdString());
+                        LOG_WARN("update: Store update check failed: {}", error.toStdString());
                         self->finishStoreCheck(self->tr("Couldn't check for updates right now."));
                     } else if(tag.isEmpty()) {
                         if(offeredVersion.isEmpty()) {
-                            TRC_INFO("update: Microsoft Store reports no app update; skipping GitHub");
+                            LOG_INFO("update: Microsoft Store reports no app update; skipping GitHub");
                         } else {
-                            TRC_INFO("update: Store offer {} is not newer than installed {}; skipping GitHub",
+                            LOG_INFO("update: Store offer {} is not newer than installed {}; skipping GitHub",
                                      offeredVersion.toStdString(), current.toStdString());
                         }
                         self->finishStoreCheck(self->tr("You're on the latest version."));
                     } else {
-                        TRC_INFO("update: Store offers {}; querying GitHub tag {} (not latest)",
+                        LOG_INFO("update: Store offers {}; querying GitHub tag {} (not latest)",
                                  offeredVersion.toStdString(), tag.toStdString());
                         self->checkRelease(UpdateChecker::releaseApiUrlForTag(tag), tag);
                     }
                 },
                 Qt::QueuedConnection);
             if(!queued)
-                TRC_WARN("update: couldn't queue Store update result");
+                LOG_WARN("update: couldn't queue Store update result");
         });
     } catch(const winrt::hresult_error& e) {
-        TRC_WARN("update: Store update check couldn't start: {}", hresultText(e).toStdString());
+        LOG_WARN("update: Store update check couldn't start: {}", hresultText(e).toStdString());
         finishStoreCheck(tr("Couldn't check for updates right now."));
     }
 #else
@@ -589,12 +589,12 @@ void UpdateChecker::checkRelease(const QString& apiUrl, const QString& requiredT
 
         if(reply->error() != QNetworkReply::NoError) {
             if(!requiredTag.isEmpty()) {
-                TRC_WARN("update: GitHub check for Store-offered tag {} failed: {}", requiredTag.toStdString(),
+                LOG_WARN("update: GitHub check for Store-offered tag {} failed: {}", requiredTag.toStdString(),
                          reply->errorString().toStdString());
                 finishStoreCheck(tr("Couldn't check for updates right now."));
                 return;
             }
-            TRC_WARN("update: latest GitHub release check failed: {}", reply->errorString().toStdString());
+            LOG_WARN("update: latest GitHub release check failed: {}", reply->errorString().toStdString());
             m_status = tr("Couldn't check for updates right now.");
             emit changed();
             return;
@@ -603,7 +603,7 @@ void UpdateChecker::checkRelease(const QString& apiUrl, const QString& requiredT
         const QJsonObject obj = QJsonDocument::fromJson(reply->readAll()).object();
         const QString tag = obj.value(QStringLiteral("tag_name")).toString();
         if(tag.isEmpty()) {
-            TRC_WARN("update: release response had no tag_name");
+            LOG_WARN("update: release response had no tag_name");
             if(!requiredTag.isEmpty()) {
                 finishStoreCheck(tr("Couldn't check for updates right now."));
                 return;
@@ -613,7 +613,7 @@ void UpdateChecker::checkRelease(const QString& apiUrl, const QString& requiredT
             return;
         }
         if(!requiredTag.isEmpty() && tag.compare(requiredTag, Qt::CaseInsensitive) != 0) {
-            TRC_WARN("update: Store release tag mismatch: expected={} got={}", requiredTag.toStdString(),
+            LOG_WARN("update: Store release tag mismatch: expected={} got={}", requiredTag.toStdString(),
                      tag.toStdString());
             finishStoreCheck(tr("Couldn't check for updates right now."));
             return;
@@ -633,10 +633,10 @@ void UpdateChecker::checkRelease(const QString& apiUrl, const QString& requiredT
             emit downloadChanged();
         }
         if(!requiredTag.isEmpty()) {
-            TRC_INFO("update: checked Store-offered release={} current={} available={}", tag.toStdString(),
+            LOG_INFO("update: checked Store-offered release={} current={} available={}", tag.toStdString(),
                      m_current.toStdString(), m_available);
         } else {
-            TRC_INFO("update: checked latest GitHub release={} current={} available={} installer={}",
+            LOG_INFO("update: checked latest GitHub release={} current={} available={} installer={}",
                      tag.toStdString(), m_current.toStdString(), m_available, m_asset.valid());
         }
         emit changed();

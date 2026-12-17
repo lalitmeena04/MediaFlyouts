@@ -135,14 +135,14 @@ bool VolumeController::acquireEndpoint() {
     IMMDevice* device = nullptr;
     HRESULT hr = m_enumerator->GetDefaultAudioEndpoint(eRender, eConsole, &device);
     if(FAILED(hr) || !device) {
-        TRC_WARN("volume: no default render endpoint (hr={:#x})", static_cast<unsigned long>(hr));
+        LOG_WARN("volume: no default render endpoint (hr={:#x})", static_cast<unsigned long>(hr));
         return false;
     }
 
     hr = device->Activate(__uuidof(IAudioEndpointVolume), CLSCTX_ALL, nullptr, reinterpret_cast<void**>(&m_endpoint));
     device->Release();
     if(FAILED(hr) || !m_endpoint) {
-        TRC_WARN("volume: IAudioEndpointVolume activation failed (hr={:#x})", static_cast<unsigned long>(hr));
+        LOG_WARN("volume: IAudioEndpointVolume activation failed (hr={:#x})", static_cast<unsigned long>(hr));
         return false;
     }
 
@@ -154,13 +154,13 @@ bool VolumeController::acquireEndpoint() {
     m_endpoint->GetMasterVolumeLevelScalar(&level);
     m_endpoint->GetMute(&muted);
     applyState(static_cast<int>(std::lround(level * 100.0f)), muted != FALSE, false);
-    TRC_INFO("volume: endpoint acquired, {}% muted={}", m_volume, m_muted);
+    LOG_INFO("volume: endpoint acquired, {}% muted={}", m_volume, m_muted);
     emit availabilityChanged();
     return true;
 }
 
 void VolumeController::rebindDefaultDevice() {
-    TRC_INFO("volume: default render device changed, rebinding");
+    LOG_INFO("volume: default render device changed, rebinding");
     releaseEndpoint();
     acquireEndpoint();
 }
@@ -169,7 +169,7 @@ void VolumeController::start() {
     HRESULT hr = CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, __uuidof(IMMDeviceEnumerator),
                                   reinterpret_cast<void**>(&m_enumerator));
     if(FAILED(hr) || !m_enumerator) {
-        TRC_WARN("volume: MMDeviceEnumerator creation failed (hr={:#x})", static_cast<unsigned long>(hr));
+        LOG_WARN("volume: MMDeviceEnumerator creation failed (hr={:#x})", static_cast<unsigned long>(hr));
         return;
     }
 

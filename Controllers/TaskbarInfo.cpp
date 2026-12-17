@@ -113,7 +113,7 @@ void pinWindowTopmost(HWND hwnd) {
 
 // Shell can move taskbar above app windows. Re-pin tracked windows.
 void CALLBACK winEventProc(HWINEVENTHOOK, DWORD event, HWND hwnd, LONG, LONG, DWORD, DWORD) {
-    TRC_DEBUG("winEventProc: event={:#x} hwnd={:#x}", event, reinterpret_cast<std::uintptr_t>(hwnd));
+    LOG_DEBUG("winEventProc: event={:#x} hwnd={:#x}", event, reinterpret_cast<std::uintptr_t>(hwnd));
     if(g_taskbarInfo)
         g_taskbarInfo->handleShellEvent(event);
 }
@@ -131,7 +131,7 @@ TaskbarInfo::TaskbarInfo(const MonitorMapper* monitors, QObject* parent) : QObje
     // OUTOFCONTEXT runs the callback on this GUI thread.
     g_winEventHook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND, nullptr, winEventProc, 0, 0,
                                      WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
-    TRC_INFO("TaskbarInfo: WinEvent hook installed={}", g_winEventHook != nullptr);
+    LOG_INFO("TaskbarInfo: WinEvent hook installed={}", g_winEventHook != nullptr);
 }
 
 TaskbarInfo::~TaskbarInfo() {
@@ -147,7 +147,7 @@ bool TaskbarInfo::cacheIsFresh(const CachedReserve& entry, const MonitorEntry& m
     if(!entry.age.isValid() || entry.age.elapsed() >= kCacheMs)
         return false;
     if(entry.availableRect != monitor.availableRect || !qFuzzyCompare(entry.devicePixelRatio, monitor.devicePixelRatio)) {
-        TRC_DEBUG("taskbar reserve: monitor {} layout changed, cache dropped", monitor.index);
+        LOG_DEBUG("taskbar reserve: monitor {} layout changed, cache dropped", monitor.index);
         return false;
     }
     return true;
@@ -168,7 +168,7 @@ mf::TaskbarReserve TaskbarInfo::reserveFor(const MonitorEntry& monitor) const {
         MonitorMapper::toLogical(monitor, mf::windowRect(FindWindowExW(taskbar, nullptr, L"Start", nullptr)));
     // A null monitor handle falls back to the primary taskbar. Its chrome may lie off this screen.
     reserve = mf::reserveOnScreen(monitor.logicalRect, reserve);
-    TRC_DEBUG("taskbar reserve: monitor={} leading=({},{} {}x{}) trailing=({},{} {}x{})", monitor.index,
+    LOG_DEBUG("taskbar reserve: monitor={} leading=({},{} {}x{}) trailing=({},{} {}x{})", monitor.index,
               reserve.leading.x(), reserve.leading.y(), reserve.leading.width(), reserve.leading.height(),
               reserve.trailing.x(), reserve.trailing.y(), reserve.trailing.width(), reserve.trailing.height());
 
@@ -186,7 +186,7 @@ mf::TaskbarEdge TaskbarInfo::edgeFor(const MonitorEntry& monitor) const {
     const mf::TaskbarEdge edge = mf::detectTaskbarEdge(monitor.logicalRect, monitor.availableRect, window);
     auto& last = m_lastEdge[monitor.index];
     if(!last.has_value() || *last != edge) {
-        TRC_INFO("taskbar edge: monitor={} edge={} available=({},{} {}x{}) window=({},{} {}x{})", monitor.index,
+        LOG_INFO("taskbar edge: monitor={} edge={} available=({},{} {}x{}) window=({},{} {}x{})", monitor.index,
                  static_cast<int>(edge), monitor.availableRect.x(), monitor.availableRect.y(),
                  monitor.availableRect.width(), monitor.availableRect.height(), window.x(), window.y(),
                  window.width(), window.height());
@@ -224,8 +224,14 @@ void TaskbarInfo::pinTopmost(QWindow* window) const {
     pinWindowTopmost(hwnd);
 }
 
-void TaskbarInfo::pinAboveTaskbar(QWindow* window) const {
+bool TaskbarInfo::pinAboveTaskbar(QWindow* window) const {
+    if(!window)
+        return false;
+    const HWND hwnd = reinterpret_cast<HWND>(window->winId());
+    const HWND taskbar = taskbarWindowForMonitor(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST));
+    const bool taskbarWasAbove = taskbar && IsWindowVisible(taskbar) && mf::windowIsAbove(taskbar, hwnd);
     pinTopmost(window);
+    return taskbarWasAbove;
 }
 
 void TaskbarInfo::repinTracked() const {
@@ -244,7 +250,7 @@ void TaskbarInfo::repinTracked() const {
         }
         ++it;
     }
-    TRC_DEBUG("repinTracked: tracked={} repinned={}", m_pinned.size(), repinned);
+    LOG_DEBUG("repinTracked: tracked={} repinned={}", m_pinned.size(), repinned);
 }
 
 void TaskbarInfo::handleShellEvent(unsigned long event) {

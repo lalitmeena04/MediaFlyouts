@@ -23,7 +23,7 @@ bool shouldShowWhatsNew(const QString& lastSeenVersion, const QString& currentVe
 QString whatsNewText() {
     QFile file(QStringLiteral(":/whatsnew/WHATS_NEW.md"));
     if(!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        TRC_WARN("whats new: resource missing");
+        LOG_WARN("whats new: resource missing");
         return {};
     }
     return QString::fromUtf8(file.readAll()).trimmed();

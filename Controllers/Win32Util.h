@@ -18,6 +18,16 @@ inline QRect windowRect(HWND hwnd) {
     return QRect(rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top);
 }
 
+inline bool windowIsAbove(HWND candidate, HWND window) {
+    if(!candidate || !window || candidate == window)
+        return false;
+    for(HWND above = GetWindow(window, GW_HWNDPREV); above; above = GetWindow(above, GW_HWNDPREV)) {
+        if(above == candidate)
+            return true;
+    }
+    return false;
+}
+
 template<typename T>
 struct ComRelease {
     void operator()(T* pointer) const {

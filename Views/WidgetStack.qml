@@ -45,6 +45,7 @@ QtObject {
 
     property string wanted: ""
     readonly property string current: pages.indexOf(wanted) !== -1 ? wanted : (pages.length > 0 ? pages[0] : "")
+    onCurrentChanged: log.event("WidgetStack.page", "index=" + pages.indexOf(current) + " count=" + pages.length)
     readonly property bool showsMedia: !enabled || current === mediaPage
     readonly property bool showsDiscord: !enabled || current === discordPage
     readonly property bool showsPeripherals: !enabled || (current !== "" && current !== mediaPage && current !== discordPage)

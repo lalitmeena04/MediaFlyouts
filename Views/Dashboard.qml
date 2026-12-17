@@ -18,7 +18,10 @@ Window {
         windowEffects.setDarkFrame(dash, theme.dark)
     }
     Component.onCompleted: applyChrome()
-    onVisibleChanged: if(visible) applyChrome()
+    onVisibleChanged: {
+        log.event("Dashboard.visibility", "visible=" + visible)
+        if(visible) applyChrome()
+    }
     property Connections _chromeThemeConn: Connections {
         target: theme
         function onChanged() { dash.applyChrome() }
@@ -64,7 +67,10 @@ Window {
             }
         }
     }
-    onCurrentIndexChanged: pageScroll.contentItem.contentY = 0
+    onCurrentIndexChanged: {
+        log.event("Dashboard.page", "index=" + currentIndex)
+        pageScroll.contentItem.contentY = 0
+    }
     // Pages are found by their stable key, not their translated name.
     function showPage(key) {
         for(var i = 0; i < pages.length; i++) {
@@ -808,6 +814,7 @@ Window {
                                                     nowPlaying.seekToFraction(fraction)
                                                     dashboardSeekTrack.dragFraction = -1
                                                 }
+                                                onScrubCanceled: dashboardSeekTrack.dragFraction = -1
                                             }
                                         }
                                         Item {

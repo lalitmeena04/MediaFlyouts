@@ -79,14 +79,14 @@ QString ErrorReporter::firstWritableDir(const QStringList& candidates) {
         if(dir.isEmpty())
             continue;
         if(!QDir().mkpath(dir)) {
-            TRC_DEBUG("report: cannot create {}", dir.toStdString());
+            LOG_DEBUG("report: cannot create {}", dir.toStdString());
             continue;
         }
         // A probe file proves write access. ACLs can deny it on managed PCs.
         QTemporaryFile probe(dir + QStringLiteral("/.probe-XXXXXX"));
         if(probe.open())
             return dir;
-        TRC_DEBUG("report: not writable {}", dir.toStdString());
+        LOG_DEBUG("report: not writable {}", dir.toStdString());
     }
     return {};
 }
@@ -134,13 +134,13 @@ QStringList ErrorReporter::writeReport(const QString& targetDir, const QString& 
     QStringList written;
     QDir dir(targetDir);
     if(!dir.mkpath(QStringLiteral("."))) {
-        TRC_WARN("report: cannot create {}", targetDir.toStdString());
+        LOG_WARN("report: cannot create {}", targetDir.toStdString());
         return written;
     }
 
     QFile report(dir.filePath(QStringLiteral("report.txt")));
     if(!report.open(QIODevice::WriteOnly | QIODevice::Text)) {
-        TRC_WARN("report: cannot write report.txt");
+        LOG_WARN("report: cannot write report.txt");
         return written;
     }
     {
@@ -166,7 +166,7 @@ QStringList ErrorReporter::writeReport(const QString& targetDir, const QString& 
             if(QFile::copy(logs.filePath(file), dir.filePath(rel)))
                 written << rel;
             else
-                TRC_WARN("report: cannot copy {}", file.toStdString());
+                LOG_WARN("report: cannot copy {}", file.toStdString());
         }
     }
     return written;
@@ -198,7 +198,7 @@ QString ErrorReporter::compressFolder(const QString& folder) {
                      QStringLiteral("-C"), QDir::toNativeSeparators(folder), QStringLiteral(".")});
     if(!proc.waitForFinished(15000) || proc.exitStatus() != QProcess::NormalExit || proc.exitCode() != 0
        || !QFileInfo::exists(zip)) {
-        TRC_WARN("report: zip failed (exit={}): {}", proc.exitCode(), QString::fromLocal8Bit(proc.readAllStandardError()).trimmed().toStdString());
+        LOG_WARN("report: zip failed (exit={}): {}", proc.exitCode(), QString::fromLocal8Bit(proc.readAllStandardError()).trimmed().toStdString());
         QFile::remove(zip);
         return {};
     }
@@ -209,13 +209,13 @@ QString ErrorReporter::compressFolder(const QString& folder) {
 void ErrorReporter::createReport() {
     const QString root = reportsDir();
     if(root.isEmpty()) {
-        TRC_WARN("report: no writable folder among {}", reportRootCandidates().join(QStringLiteral(", ")).toStdString());
+        LOG_WARN("report: no writable folder among {}", reportRootCandidates().join(QStringLiteral(", ")).toStdString());
         m_status = tr("Couldn't find a writable folder for the report.");
         emit changed();
         return;
     }
     const QString folder = root + QLatin1Char('/') + reportName(QDateTime::currentDateTime());
-    TRC_INFO("report: creating {}", folder.toStdString());
+    LOG_INFO("report: creating {}", folder.toStdString());
 
     const QStringList files = writeReport(folder, mf::logDir(), m_settings, m_capabilities);
     if(files.isEmpty()) {
@@ -231,7 +231,7 @@ void ErrorReporter::createReport() {
 
     m_lastReportPath = QDir::toNativeSeparators(result);
     m_status = tr("Report saved with %1 files.").arg(files.size());
-    TRC_INFO("report: saved {}", result.toStdString());
+    LOG_INFO("report: saved {}", result.toStdString());
     emit changed();
 }
 
@@ -241,12 +241,12 @@ void ErrorReporter::revealReport() {
     QString target = m_lastReportPath;
     if(!QFileInfo::exists(target)) {
         // Pruned or deleted by hand. Show the folder instead of letting Explorer guess.
-        TRC_WARN("report: {} is gone; opening the reports folder", target.toStdString());
+        LOG_WARN("report: {} is gone; opening the reports folder", target.toStdString());
         target = reportsDir();
         if(target.isEmpty())
             return;
     }
-    TRC_INFO("report: reveal {}", target.toStdString());
+    LOG_INFO("report: reveal {}", target.toStdString());
 #ifdef Q_OS_WIN
     if(QFileInfo(target).isFile()
        && QProcess::startDetached(QStringLiteral("explorer.exe"),

@@ -16,6 +16,7 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QUrlQuery>
+#include <QWindow>
 #include <cstring>
 #include <algorithm>
 
@@ -105,6 +106,20 @@ class FakeDiscordNetwork : public QNetworkAccessManager {
 
 TEST(Win32ControllersTest, WindowRectToleratesNullWindow) {
     EXPECT_TRUE(mf::windowRect(nullptr).isNull());
+}
+
+TEST(Win32ControllersTest, DetectsWindowsAboveWithoutShowingThem) {
+    QWindow first;
+    QWindow second;
+    first.create();
+    second.create();
+    const HWND a = reinterpret_cast<HWND>(first.winId());
+    const HWND b = reinterpret_cast<HWND>(second.winId());
+    ASSERT_TRUE(SetWindowPos(a, b, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE));
+    EXPECT_TRUE(mf::windowIsAbove(b, a));
+    EXPECT_FALSE(mf::windowIsAbove(a, b));
+    EXPECT_FALSE(mf::windowIsAbove(nullptr, a));
+    EXPECT_FALSE(mf::windowIsAbove(a, a));
 }
 
 TEST(Win32ControllersTest, ComPtrReleasesOwnedInterface) {

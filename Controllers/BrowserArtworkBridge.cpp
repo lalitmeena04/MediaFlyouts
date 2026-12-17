@@ -43,7 +43,7 @@ BrowserArtworkBridge::BrowserArtworkBridge(QObject* parent) : QObject(parent) {
 
 bool BrowserArtworkBridge::start(const QString& name) {
     if(!m_server.listen(name)) {
-        TRC_WARN("browser artwork: cannot start local server: {}", m_server.errorString().toStdString());
+        LOG_WARN("browser artwork: cannot start local server: {}", m_server.errorString().toStdString());
         return false;
     }
     return true;
@@ -57,13 +57,13 @@ void BrowserArtworkBridge::pauseAllBrowserTabs() {
             if(!socket || socket->state() != QLocalSocket::ConnectedState)
                 continue;
             if(socket->write(command) < 0) {
-                TRC_WARN("browser artwork: could not send pause command to {}", it.key().toStdString());
+                LOG_WARN("browser artwork: could not send pause command to {}", it.key().toStdString());
                 continue;
             }
             ++sent;
         }
     }
-    TRC_DEBUG("browser artwork: pause command sent to {} extension(s)", sent);
+    LOG_DEBUG("browser artwork: pause command sent to {} extension(s)", sent);
 }
 
 void BrowserArtworkBridge::acceptConnections() {
@@ -101,14 +101,14 @@ void BrowserArtworkBridge::readMessages(QLocalSocket* socket) {
         if(end < 0)
             break;
         if(end > kMaxMessageBytes || !handleMessage(socket, pending.left(end))) {
-            TRC_WARN("browser artwork: rejected invalid client message");
+            LOG_WARN("browser artwork: rejected invalid client message");
             socket->disconnectFromServer();
             return;
         }
         pending.remove(0, end + 1);
     }
     if(pending.size() > kMaxMessageBytes) {
-        TRC_WARN("browser artwork: client message exceeds limit");
+        LOG_WARN("browser artwork: client message exceeds limit");
         socket->disconnectFromServer();
         return;
     }
@@ -145,7 +145,7 @@ bool BrowserArtworkBridge::handleMessage(QLocalSocket* socket, const QByteArray&
         return false;
     socket->setProperty("browser", browser);
     m_clients[browser].insert(socket);
-    TRC_DEBUG("browser artwork: browser={} audible={} image={} clients={}", browser.toStdString(), count,
+    LOG_DEBUG("browser artwork: browser={} audible={} image={} clients={}", browser.toStdString(), count,
               !image.isNull(), m_clients.value(browser).size());
     if(m_clients.value(browser).size() == 1)
         emit artworkReceived(browser, title, siteHost, count, image);
@@ -154,7 +154,7 @@ bool BrowserArtworkBridge::handleMessage(QLocalSocket* socket, const QByteArray&
 
     if(hasMedia) {
         if(m_mediaSocket != socket)
-            TRC_DEBUG("browser media: muted playback reported by {}", browser.toStdString());
+            LOG_DEBUG("browser media: muted playback reported by {}", browser.toStdString());
         m_mediaSocket = socket;
         m_mediaArtEncoded = mediaArtEncoded;
         m_mediaArt = mediaArt;
@@ -202,7 +202,7 @@ bool BrowserArtworkBridge::parseMedia(const QJsonValue& value, const QString& br
 }
 
 void BrowserArtworkBridge::clearMedia() {
-    TRC_DEBUG("browser media: muted playback ended");
+    LOG_DEBUG("browser media: muted playback ended");
     m_mediaSocket = nullptr;
     m_mediaArtEncoded.clear();
     m_mediaArt = QImage();
@@ -211,16 +211,16 @@ void BrowserArtworkBridge::clearMedia() {
 
 void BrowserArtworkBridge::sendMediaCommand(const QString& action, double positionSeconds) {
     if(!m_mediaSocket || m_mediaSocket->state() != QLocalSocket::ConnectedState) {
-        TRC_DEBUG("browser media: no muted playback for command {}", action.toStdString());
+        LOG_DEBUG("browser media: no muted playback for command {}", action.toStdString());
         return;
     }
     QJsonObject command{{QStringLiteral("command"), QStringLiteral("media")}, {QStringLiteral("action"), action}};
     if(positionSeconds >= 0)
         command.insert(QStringLiteral("position"), positionSeconds);
     if(m_mediaSocket->write(QJsonDocument(command).toJson(QJsonDocument::Compact) + '\n') < 0)
-        TRC_WARN("browser media: could not send command {}", action.toStdString());
+        LOG_WARN("browser media: could not send command {}", action.toStdString());
     else
-        TRC_DEBUG("browser media: sent command {}", action.toStdString());
+        LOG_DEBUG("browser media: sent command {}", action.toStdString());
 }
 
 void BrowserArtworkBridge::play() {

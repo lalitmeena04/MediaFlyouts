@@ -92,7 +92,8 @@ properties and QML binds to their properties/signals.
 `App.qml` owns the five flyouts and its `restack()` logic groups visible
 flyouts by position and monitor, then assigns non-overlapping vertical offsets.
 The above-taskbar position uses the taskbar widget as an anchor and clamps the
-result to the available screen.
+horizontal placement to its screen. Flyouts at that position share a stack on
+the widget's monitor, even when their own monitor settings differ.
 
 ## Context properties (from `main.cpp`)
 

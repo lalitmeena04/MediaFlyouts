@@ -76,15 +76,15 @@ winrt::fire_and_forget WinMediaProvider::initAsync() {
     try {
         m_manager = co_await SessionManager::RequestAsync();
     } catch(const winrt::hresult_error& e) {
-        TRC_WARN("media: SMTC session manager unavailable (hr={:#x})", static_cast<unsigned long>(e.code()));
+        LOG_WARN("media: SMTC session manager unavailable (hr={:#x})", static_cast<unsigned long>(e.code()));
         QMetaObject::invokeMethod(this, [this] { emit availabilityChanged(); }, Qt::QueuedConnection);
         co_return;
     } catch(...) {
-        TRC_WARN("media: SMTC session manager request threw");
+        LOG_WARN("media: SMTC session manager request threw");
         QMetaObject::invokeMethod(this, [this] { emit availabilityChanged(); }, Qt::QueuedConnection);
         co_return;
     }
-    TRC_INFO("media: SMTC session manager ready");
+    LOG_INFO("media: SMTC session manager ready");
     QMetaObject::invokeMethod(this, [this] { emit availabilityChanged(); }, Qt::QueuedConnection);
 
     m_currentChangedToken = m_manager.CurrentSessionChanged([this](auto&&, auto&&) {
@@ -293,7 +293,7 @@ QStringList WinMediaProvider::pauseAllSessions() {
         m_pauseSweepAppIds = paused;
         m_pauseSweepRoundsLeft = kPauseSweepMaxRounds;
         m_pauseSweepIdleRounds = 0;
-        TRC_DEBUG("media: pause-all paused {} session(s), sweep scheduled", paused.size());
+        LOG_DEBUG("media: pause-all paused {} session(s), sweep scheduled", paused.size());
         QTimer::singleShot(kPauseSweepIntervalMs, this, [this] { runPauseSweep(); });
     }
     return paused;
@@ -330,15 +330,15 @@ void WinMediaProvider::runPauseSweep() {
             }
         }
     } catch(...) {
-        TRC_WARN("media: pause sweep round failed");
+        LOG_WARN("media: pause sweep round failed");
     }
 
     m_pauseSweepIdleRounds = pausedNow > 0 ? 0 : m_pauseSweepIdleRounds + 1;
     if(pausedNow > 0)
-        TRC_DEBUG("media: pause sweep paused {} promoted session(s)", pausedNow);
+        LOG_DEBUG("media: pause sweep paused {} promoted session(s)", pausedNow);
 
     if(m_pauseSweepRoundsLeft <= 0 || m_pauseSweepIdleRounds >= kPauseSweepMaxIdleRounds) {
-        TRC_DEBUG("media: pause sweep done");
+        LOG_DEBUG("media: pause sweep done");
         cancelPauseSweep();
         return;
     }
@@ -374,7 +374,7 @@ void WinMediaProvider::hookSession(Session session) {
     }
 
     if(!session) {
-        TRC_DEBUG("media: no session left (epoch {})", epoch);
+        LOG_DEBUG("media: no session left (epoch {})", epoch);
         publishNoSession(epoch);
         return;
     }
@@ -384,7 +384,7 @@ void WinMediaProvider::hookSession(Session session) {
         appId = winrt::to_string(session.SourceAppUserModelId());
     } catch(...) {
     }
-    TRC_DEBUG("media: hooked session app={} (epoch {})", appId, epoch);
+    LOG_DEBUG("media: hooked session app={} (epoch {})", appId, epoch);
 
     m_mediaPropsToken = session.MediaPropertiesChanged([this, epoch](Session s, auto&&) { queueRefresh(s, epoch); });
     m_playbackToken = session.PlaybackInfoChanged([this, epoch](Session s, auto&&) { queueRefresh(s, epoch); });
@@ -520,7 +520,7 @@ winrt::fire_and_forget WinMediaProvider::refresh(Session session, quint64 epoch,
         // The session closed or changed while this refresh ran. Its result
         // must not replace the newer state.
         if(!m_epoch.isCurrent(epoch)) {
-            TRC_DEBUG("media: dropped stale refresh app={} (epoch {})", track.sourceApp.toStdString(), epoch);
+            LOG_DEBUG("media: dropped stale refresh app={} (epoch {})", track.sourceApp.toStdString(), epoch);
             co_return;
         }
         const bool lastHadMeta =

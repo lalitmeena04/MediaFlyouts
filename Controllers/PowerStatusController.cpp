@@ -74,7 +74,7 @@ void PowerStatusController::start() {
         m_notificationHandle = RegisterPowerSettingNotification(hwnd, &kAcDcPowerSourceGuid, DEVICE_NOTIFY_WINDOW_HANDLE);
     }
     if(!m_notificationHandle)
-        TRC_WARN("charger notifications unavailable");
+        LOG_WARN("charger notifications unavailable");
 
     refresh();
 }
@@ -109,7 +109,7 @@ void PowerStatusController::refresh() {
     }
 
     if(alert) {
-        TRC_INFO("charger {} at {}%", alert->event == mf::ChargerEvent::PluggedIn ? "plugged in" : "unplugged",
+        LOG_INFO("charger {} at {}%", alert->event == mf::ChargerEvent::PluggedIn ? "plugged in" : "unplugged",
                  alert->percent);
         emit chargerChanged(alert->event == mf::ChargerEvent::PluggedIn);
     }
@@ -119,6 +119,6 @@ void PowerStatusController::setAvailable(bool available) {
     if(m_available == available)
         return;
     m_available = available;
-    TRC_INFO("charger available -> {}", available);
+    LOG_INFO("charger available -> {}", available);
     emit availabilityChanged();
 }

@@ -4,6 +4,7 @@ import MediaFlyouts
 
 FlyoutBase {
     id: root
+    logName: "LockKeysFlyout"
     width: 240
     height: 80
     hideInterval: settings.lockKeysDuration
@@ -21,12 +22,18 @@ FlyoutBase {
 
     function showFlyout(force) {
         if(settings.focusMode && force !== true)
-            return
+            return logBlocked("focus-mode")
         if(!settings.onboardingCompleted)
-            return
-        if(!settings.lockKeysEnabled || !capabilities.lockKeysAvailable || !keyEnabled() || fullscreen.shouldBlock(settings.disableOnFullscreen, settings.flyoutMonitor))
-            return
-        present()
+            return logBlocked("onboarding")
+        if(!settings.lockKeysEnabled)
+            return logBlocked("disabled")
+        if(!capabilities.lockKeysAvailable)
+            return logBlocked("lock-keys-unavailable")
+        if(!keyEnabled())
+            return logBlocked("disabled")
+        if(fullscreen.shouldBlock(settings.disableOnFullscreen, settings.flyoutMonitor))
+            return logBlocked("fullscreen")
+        present(force === true ? "manual" : "lock-key")
     }
 
     Connections {

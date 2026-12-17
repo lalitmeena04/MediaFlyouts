@@ -148,6 +148,27 @@ TEST(NowPlayingTest, PlayPauseForwardsToggleToController) {
     np.playPause();
 }
 
+TEST(NowPlayingTest, ReportsInvokedActionsWithoutMediaMetadata) {
+    NowPlaying np;
+    QSignalSpy actions(&np, &NowPlaying::actionInvoked);
+    np.next();
+    np.seekToFraction(0.5);
+    EXPECT_EQ(actions.count(), 0);
+
+    MockController controller;
+    np.setController(&controller);
+    auto track = makeTrack(QStringLiteral("private title"), QStringLiteral("private artist"));
+    track.durationMs = 10000;
+    np.applyTrack(track);
+    EXPECT_CALL(controller, next()).Times(1);
+    EXPECT_CALL(controller, seek(5000)).Times(1);
+    np.next();
+    np.seekToFraction(0.5);
+    ASSERT_EQ(actions.count(), 2);
+    EXPECT_EQ(actions.at(0).at(0).toString(), QStringLiteral("next"));
+    EXPECT_EQ(actions.at(1).at(0).toString(), QStringLiteral("seek"));
+}
+
 TEST(NowPlayingTest, NextAndPreviousForwardToController) {
     NowPlaying np;
     MockController controller;

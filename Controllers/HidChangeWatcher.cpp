@@ -51,7 +51,7 @@ void HidChangeWatcher::start() {
     HWND hwnd = CreateWindowExW(0, kWindowClassName, L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr,
                                  GetModuleHandleW(nullptr), nullptr);
     if(!hwnd) {
-        TRC_WARN("hid watcher: message window creation failed (error={})", GetLastError());
+        LOG_WARN("hid watcher: message window creation failed (error={})", GetLastError());
         return;
     }
     m_hwnd = hwnd;
@@ -64,7 +64,7 @@ void HidChangeWatcher::start() {
 
     m_notificationHandle = RegisterDeviceNotificationW(hwnd, &filter, DEVICE_NOTIFY_WINDOW_HANDLE);
     if(m_notificationHandle)
-        TRC_INFO("hid watcher: device notifications registered");
+        LOG_INFO("hid watcher: device notifications registered");
     else
-        TRC_WARN("hid watcher: RegisterDeviceNotification failed (error={})", GetLastError());
+        LOG_WARN("hid watcher: RegisterDeviceNotification failed (error={})", GetLastError());
 }

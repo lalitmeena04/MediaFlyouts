@@ -230,7 +230,7 @@ QVector<BatteryDeviceInfo> LogitechBatteryProvider::poll() {
         bool sawHidppFrame = false;
         const std::map<std::uint8_t, std::uint8_t> devices = scanDevices(device, collection, sawHidppFrame);
         if(!sawHidppFrame) {
-            TRC_DEBUG("logitech: no HID++ frame from pid {:04X} usage {:04X}/{:04X}, skip {} polls",
+            LOG_DEBUG("logitech: no HID++ frame from pid {:04X} usage {:04X}/{:04X}, skip {} polls",
                       collection.productId, collection.usagePage, collection.usage, kSilentSkipPolls);
             m_skipPolls.insert(collection.path, kSilentSkipPolls);
         }
@@ -254,7 +254,7 @@ QVector<BatteryDeviceInfo> LogitechBatteryProvider::poll() {
             info.percent = percent;
             info.charging = charging;
             info.connectionKind = QStringLiteral("wireless");
-            TRC_DEBUG("logitech: pid {:04X} index {:02X} '{}' {}% charging={} category={}", collection.productId,
+            LOG_DEBUG("logitech: pid {:04X} index {:02X} '{}' {}% charging={} category={}", collection.productId,
                       deviceIndex, info.name.toStdString(), percent, charging, info.category.toStdString());
             result.append(info);
         }

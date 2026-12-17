@@ -13,7 +13,7 @@ ProGate::ProGate(Settings* settings, EntitlementController* entitlement, QObject
     if(m_entitlement) {
         connect(m_entitlement, &EntitlementController::changed, this, &ProGate::changed);
         connect(m_entitlement, &EntitlementController::changed, this, [this] {
-            TRC_DEBUG("pro gate: visualizer={} mixer={} peripherals={} styles={} widgetOptions={}",
+            LOG_DEBUG("pro gate: visualizer={} mixer={} peripherals={} styles={} widgetOptions={}",
                       unlocked(ProFeature::Visualizer), unlocked(ProFeature::PerAppMixer),
                       unlocked(ProFeature::PeripheralBattery), unlocked(ProFeature::NowPlayingStyles),
                       unlocked(ProFeature::TaskbarWidgetOptions));

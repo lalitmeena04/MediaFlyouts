@@ -21,9 +21,18 @@ MouseArea {
         return Qt.point(p.x - peek.pressGlobal.x, p.y - peek.pressGlobal.y)
     }
 
-    onEntered: if(peek.flyout) peek.flyout.stopAutoHide()
-    onExited: if(peek.flyout && !peek.pinned && !peek.swiped) peek.flyout.restartAutoHide()
+    onEntered: if(peek.flyout) peek.flyout.stopAutoHide("hover")
+    onExited: if(peek.flyout && !peek.pinned && !peek.swiped) peek.flyout.restartAutoHide("hover-exit")
     onClicked: if(peek.flyout && !peek.pinned && !peek.swiped) peek.flyout.restartAutoHide()
+
+    Connections {
+        target: peek.flyout
+        function onPresented() {
+            if(peek.swiped)
+                log.debug("PeekArea: reset swipe state on presentation")
+            peek.swiped = false
+        }
+    }
 
     onPressed: (mouse) => {
         peek.pressGlobal = peek.mapToGlobal(mouse.x, mouse.y)

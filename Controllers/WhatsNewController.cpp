@@ -14,7 +14,7 @@ WhatsNewController::WhatsNewController(Settings* settings, const QString& curren
 void WhatsNewController::start() {
     const QString last = m_settings ? m_settings->lastSeenVersion() : QString();
     m_pending = mf::shouldShowWhatsNew(last, m_current);
-    TRC_INFO("whats new: lastSeen='{}' current='{}' notesFor='{}' pending={}", last.toStdString(),
+    LOG_INFO("whats new: lastSeen='{}' current='{}' notesFor='{}' pending={}", last.toStdString(),
              m_current.toStdString(), mf::whatsNewVersion(m_text).toStdString(), m_pending);
     if(last.isEmpty())
         markSeen();

@@ -22,7 +22,7 @@ ProBuildConfig parseProBuildConfig(const QString& proAddOnStoreId, const QString
     if(!cutoverText.isEmpty()) {
         QDateTime cutover = QDateTime::fromString(cutoverText, Qt::ISODate);
         if(!cutover.isValid()) {
-            TRC_WARN("pro config: cutover '{}' is not ISO-8601, gating stays off", cutoverText.toStdString());
+            LOG_WARN("pro config: cutover '{}' is not ISO-8601, gating stays off", cutoverText.toStdString());
         } else {
             // A bare date-time with no zone is read as UTC, not local time.
             if(cutover.timeSpec() == Qt::LocalTime)
@@ -37,7 +37,7 @@ ProBuildConfig parseProBuildConfig(const QString& proAddOnStoreId, const QString
         c.policy.trialDays = days;
     } else {
         if(!trialDays.trimmed().isEmpty())
-            TRC_WARN("pro config: trial days '{}' invalid, using {}", trialDays.toStdString(), kDefaultTrialDays);
+            LOG_WARN("pro config: trial days '{}' invalid, using {}", trialDays.toStdString(), kDefaultTrialDays);
         c.policy.trialDays = kDefaultTrialDays;
     }
 
@@ -49,7 +49,7 @@ ProBuildConfig proBuildConfig() {
         const ProBuildConfig c = parseProBuildConfig(
             QString::fromLatin1(MEDIAFLYOUTS_PRO_ADDON_STORE_ID), QString::fromLatin1(MEDIAFLYOUTS_STORE_CUTOVER_UTC),
             QString::fromLatin1(MEDIAFLYOUTS_TRIAL_DAYS));
-        TRC_INFO("pro config: addOn='{}' cutover={} trialDays={}", c.proAddOnStoreId.toStdString(),
+        LOG_INFO("pro config: addOn='{}' cutover={} trialDays={}", c.proAddOnStoreId.toStdString(),
                  c.policy.cutover.isValid() ? c.policy.cutover.toString(Qt::ISODate).toStdString() : "none",
                  c.policy.trialDays);
         return c;

@@ -30,7 +30,7 @@ class TaskbarInfo : public QObject {
         // The widgets are horizontal strips; a left or right taskbar cannot hold them.
         Q_INVOKABLE bool widgetFits(int monitor) const;
         Q_INVOKABLE void pinTopmost(QWindow* window) const;
-        Q_INVOKABLE void pinAboveTaskbar(QWindow* window) const;
+        Q_INVOKABLE bool pinAboveTaskbar(QWindow* window) const;
 
         void repinTracked() const;
         void handleShellEvent(unsigned long event);

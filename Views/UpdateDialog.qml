@@ -23,6 +23,7 @@ Window {
     }
 
     function skip() {
+        log.event("UpdateDialog", "action=skip")
         settings.skippedUpdateVersion = updateChecker.latestVersion
         root.close()
     }
@@ -31,6 +32,8 @@ Window {
     readonly property bool portableInstall: updateChecker.installKind === "portable"
 
     function primaryAction() {
+        log.event("UpdateDialog", "action=primary store=" + root.storeInstall
+            + " installer=" + updateChecker.installerAvailable + " downloaded=" + updateChecker.downloaded)
         if(root.storeInstall) {
             updateChecker.openStorePage()
             return

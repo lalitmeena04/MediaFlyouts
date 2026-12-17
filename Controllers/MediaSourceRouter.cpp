@@ -43,7 +43,7 @@ mf::IPlaybackController* MediaSourceRouter::selected() const {
 
 void MediaSourceRouter::select(bool browser) {
     m_browserSelected = browser;
-    TRC_DEBUG("media router: selected {} source", browser ? "browser" : "system");
+    LOG_DEBUG("media router: selected {} source", browser ? "browser" : "system");
     emit trackChanged(browser ? m_browserTrack : m_systemTrack);
     emit artChanged(browser ? m_browserArt : m_systemArt);
     emit sessionsChanged();

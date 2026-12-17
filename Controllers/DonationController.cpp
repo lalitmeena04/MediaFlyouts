@@ -9,7 +9,7 @@
 
 DonationController::DonationController(const mf::DonationConfig& config, mf::InstallKind install, QObject* parent)
     : QObject(parent), m_config(config), m_layout(mf::donationLayoutFor(install)) {
-    TRC_INFO("donation: layout={} page={} upi={} bank={}",
+    LOG_INFO("donation: layout={} page={} upi={} bank={}",
              m_layout == mf::DonationLayout::Direct ? "direct" : "storeLink", hasPage(), hasUpi(), hasBank());
 }
 
@@ -73,7 +73,7 @@ bool DonationController::openPage() const {
     if(!hasPage())
         return false;
     const bool ok = QDesktopServices::openUrl(QUrl(m_config.pageUrl));
-    TRC_INFO("donation: open page {} -> {}", m_config.pageUrl.toStdString(), ok);
+    LOG_INFO("donation: open page {} -> {}", m_config.pageUrl.toStdString(), ok);
     return ok;
 }
 

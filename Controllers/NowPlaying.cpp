@@ -190,12 +190,15 @@ bool NowPlaying::canShuffle() const {
 }
 
 void NowPlaying::playPause() {
-    if(m_controller)
+    if(m_controller) {
+        emit actionInvoked(QStringLiteral("play-pause"));
         mf::togglePlayPause(*m_controller, m_track.state);
+    }
 }
 
 void NowPlaying::next() {
     if(m_controller) {
+        emit actionInvoked(QStringLiteral("next"));
         noteMediaKey();
         m_controller->next();
     }
@@ -203,6 +206,7 @@ void NowPlaying::next() {
 
 void NowPlaying::previous() {
     if(m_controller) {
+        emit actionInvoked(QStringLiteral("previous"));
         noteMediaKey();
         m_controller->previous();
     }
@@ -210,19 +214,24 @@ void NowPlaying::previous() {
 
 void NowPlaying::seekToFraction(double fraction) {
     if(m_controller && m_track.durationMs > 0) {
+        emit actionInvoked(QStringLiteral("seek"));
         const double clamped = fraction < 0 ? 0 : (fraction > 1 ? 1 : fraction);
         m_controller->seek(static_cast<qint64>(clamped * m_track.durationMs));
     }
 }
 
 void NowPlaying::cycleRepeat() {
-    if(m_controller)
+    if(m_controller) {
+        emit actionInvoked(QStringLiteral("repeat"));
         m_controller->setRepeatMode((m_track.repeatMode + 1) % 3);
+    }
 }
 
 void NowPlaying::toggleShuffle() {
-    if(m_controller)
+    if(m_controller) {
+        emit actionInvoked(QStringLiteral("shuffle"));
         m_controller->setShuffle(!m_track.shuffle);
+    }
 }
 
 int NowPlaying::sessionCount() const {
@@ -234,8 +243,10 @@ int NowPlaying::selectedSessionIndex() const {
 }
 
 void NowPlaying::cycleSession(int delta) {
-    if(m_controller)
+    if(m_controller) {
+        emit actionInvoked(QStringLiteral("switch-session"));
         m_controller->cycleSession(delta);
+    }
 }
 
 void NowPlaying::noteSessionsChanged() {
@@ -264,14 +275,17 @@ void NowPlaying::updateResumeAll() {
 void NowPlaying::pauseAll() {
     if(!m_controller)
         return;
+    emit actionInvoked(QStringLiteral("pause-all"));
     m_pausedByAll = m_controller->pauseAllSessions();
     emit pauseAllBrowsersRequested();
     updateResumeAll();
 }
 
 void NowPlaying::playAll() {
-    if(m_controller && (!m_pausedByAll.isEmpty() || allPaused()))
+    if(m_controller && (!m_pausedByAll.isEmpty() || allPaused())) {
+        emit actionInvoked(QStringLiteral("play-all"));
         m_controller->resumeAllSessions();
+    }
     m_pausedByAll.clear();
     updateResumeAll();
 }
@@ -318,7 +332,7 @@ void NowPlaying::applyTrack(const mf::TrackInfo& track) {
     } else if(stateChanged) {
         emit trackUpdated();
     } else if(seek && hasMedia()) {
-        TRC_DEBUG("now playing: timeline seek detected");
+        LOG_DEBUG("now playing: timeline seek detected");
         emit seekDetected();
     }
 }
@@ -337,7 +351,7 @@ void NowPlaying::applyBrowserArtwork(const QString& browser, const QString& tabT
                                      int audibleTabCount, const QImage& art) {
     if(browser == QStringLiteral("firefox") && m_firefoxAppIds.isEmpty())
         m_firefoxAppIds = mf::firefoxAppUserModelIds();
-    TRC_DEBUG("browser artwork: candidate={} source={} playing={} match={} native_art={}", browser.toStdString(),
+    LOG_DEBUG("browser artwork: candidate={} source={} playing={} match={} native_art={}", browser.toStdString(),
               m_track.sourceApp.toStdString(), m_track.state == mf::PlaybackState::Playing,
               mf::matchesBrowserArtwork(m_track, browser, tabTitle, audibleTabCount, m_firefoxAppIds), !m_mediaArt.isNull());
     const auto previous = m_browserArtwork.constFind(browser);

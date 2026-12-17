@@ -17,7 +17,10 @@ Window {
         windowEffects.setDarkFrame(root, theme.dark)
     }
     Component.onCompleted: applyChrome()
-    onVisibleChanged: if(visible) applyChrome()
+    onVisibleChanged: {
+        log.event("VolumeMixer.visibility", "visible=" + visible)
+        if(visible) applyChrome()
+    }
     property Connections _chromeConn: Connections {
         target: theme
         function onChanged() { root.applyChrome() }

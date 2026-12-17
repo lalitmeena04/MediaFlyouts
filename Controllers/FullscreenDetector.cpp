@@ -89,7 +89,7 @@ FullscreenDetector::FullscreenDetector(const MonitorMapper* monitors, QObject* p
 
 bool FullscreenDetector::isLocked() const {
     const bool locked = isWorkstationLocked();
-    TRC_DEBUG("isLocked -> {}", locked);
+    LOG_DEBUG("isLocked -> {}", locked);
     return locked;
 }
 
@@ -97,21 +97,21 @@ bool FullscreenDetector::shouldBlock(bool disableOnFullscreen, int monitor) cons
     const bool locked = isLocked();
     const bool fullscreen = disableOnFullscreen && isGraphicsFullscreen(monitor);
     const bool blocked = locked || fullscreen;
-    TRC_DEBUG("shouldBlock(disableOnFullscreen={}, monitor={}): locked={} fullscreen={} -> blocked={}",
+    LOG_DEBUG("shouldBlock(disableOnFullscreen={}, monitor={}): locked={} fullscreen={} -> blocked={}",
               disableOnFullscreen, monitor, locked, fullscreen, blocked);
     return blocked;
 }
 
 bool FullscreenDetector::isFullscreen(int monitor) const {
     HWND fg = GetForegroundWindow();
-    TRC_DEBUG("isFullscreen(monitor={}): foreground HWND={:#x}", monitor, handleId(fg));
+    LOG_DEBUG("isFullscreen(monitor={}): foreground HWND={:#x}", monitor, handleId(fg));
 
     if(!fg) {
-        TRC_DEBUG("isFullscreen: no foreground window -> not fullscreen");
+        LOG_DEBUG("isFullscreen: no foreground window -> not fullscreen");
         return false;
     }
     if(isStartMenuWindow(fg)) {
-        TRC_DEBUG("isFullscreen: foreground is the Start menu -> not fullscreen");
+        LOG_DEBUG("isFullscreen: foreground is the Start menu -> not fullscreen");
         return false;
     }
 
@@ -119,9 +119,9 @@ bool FullscreenDetector::isFullscreen(int monitor) const {
     wchar_t cls[64] = {};
     GetClassNameW(fg, cls, 64);
     const std::string className = QString::fromWCharArray(cls).toStdString();
-    TRC_DEBUG("isFullscreen: foreground class='{}'", className);
+    LOG_DEBUG("isFullscreen: foreground class='{}'", className);
     if(wcscmp(cls, L"Progman") == 0 || wcscmp(cls, L"WorkerW") == 0 || wcscmp(cls, L"Shell_TrayWnd") == 0) {
-        TRC_DEBUG("isFullscreen: foreground is the desktop/taskbar shell -> not fullscreen");
+        LOG_DEBUG("isFullscreen: foreground is the desktop/taskbar shell -> not fullscreen");
         return false;
     }
 
@@ -129,52 +129,52 @@ bool FullscreenDetector::isFullscreen(int monitor) const {
         const MonitorEntry* entry = m_monitors ? m_monitors->entry(monitor) : nullptr;
         const HMONITOR target = entry ? static_cast<HMONITOR>(entry->nativeHandle) : nullptr;
         const HMONITOR fgMonitor = MonitorFromWindow(fg, MONITOR_DEFAULTTONEAREST);
-        TRC_DEBUG("isFullscreen: monitor gate: targetHMONITOR={:#x} foregroundHMONITOR={:#x}", handleId(target),
+        LOG_DEBUG("isFullscreen: monitor gate: targetHMONITOR={:#x} foregroundHMONITOR={:#x}", handleId(target),
                   handleId(fgMonitor));
         if(target && fgMonitor != target) {
-            TRC_DEBUG("isFullscreen: foreground window is on a different monitor -> not fullscreen here");
+            LOG_DEBUG("isFullscreen: foreground window is on a different monitor -> not fullscreen here");
             return false;
         }
         if(!target)
-            TRC_WARN("isFullscreen: could not resolve target HMONITOR for monitor index {} - skipping monitor gate",
+            LOG_WARN("isFullscreen: could not resolve target HMONITOR for monitor index {} - skipping monitor gate",
                      monitor);
     }
 
     // QUNS_BUSY is not fullscreen and can stay stuck after a game exits.
     QUERY_USER_NOTIFICATION_STATE state = QUNS_ACCEPTS_NOTIFICATIONS;
     if(SUCCEEDED(SHQueryUserNotificationState(&state))) {
-        TRC_DEBUG("isFullscreen: SHQueryUserNotificationState={}", static_cast<int>(state));
+        LOG_DEBUG("isFullscreen: SHQueryUserNotificationState={}", static_cast<int>(state));
         if(state == QUNS_RUNNING_D3D_FULL_SCREEN || state == QUNS_PRESENTATION_MODE) {
-            TRC_WARN("isFullscreen: notification state {} indicates exclusive/presentation fullscreen -> fullscreen",
+            LOG_WARN("isFullscreen: notification state {} indicates exclusive/presentation fullscreen -> fullscreen",
                      static_cast<int>(state));
             return true;
         }
     } else {
-        TRC_DEBUG("isFullscreen: SHQueryUserNotificationState query failed");
+        LOG_DEBUG("isFullscreen: SHQueryUserNotificationState query failed");
     }
 
     RECT wr{};
     if(!GetWindowRect(fg, &wr)) {
-        TRC_DEBUG("isFullscreen: GetWindowRect failed -> not fullscreen");
+        LOG_DEBUG("isFullscreen: GetWindowRect failed -> not fullscreen");
         return false;
     }
 
     MONITORINFO mi;
     mi.cbSize = sizeof(mi);
     if(!GetMonitorInfoW(MonitorFromWindow(fg, MONITOR_DEFAULTTONEAREST), &mi)) {
-        TRC_DEBUG("isFullscreen: GetMonitorInfo failed -> not fullscreen");
+        LOG_DEBUG("isFullscreen: GetMonitorInfo failed -> not fullscreen");
         return false;
     }
 
     const RECT m = mi.rcMonitor;
-    TRC_DEBUG("isFullscreen: windowRect=({},{},{},{}) monitorRect=({},{},{},{})", wr.left, wr.top, wr.right, wr.bottom,
+    LOG_DEBUG("isFullscreen: windowRect=({},{},{},{}) monitorRect=({},{},{},{})", wr.left, wr.top, wr.right, wr.bottom,
               m.left, m.top, m.right, m.bottom);
     if(!(wr.left <= m.left && wr.top <= m.top && wr.right >= m.right && wr.bottom >= m.bottom)) {
-        TRC_DEBUG("isFullscreen: window does not cover the whole monitor -> not fullscreen");
+        LOG_DEBUG("isFullscreen: window does not cover the whole monitor -> not fullscreen");
         return false;
     }
 
-    TRC_DEBUG("isFullscreen: foreground window covers the whole monitor -> fullscreen");
+    LOG_DEBUG("isFullscreen: foreground window covers the whole monitor -> fullscreen");
     return true;
 }
 
@@ -184,7 +184,7 @@ bool FullscreenDetector::isGraphicsFullscreen(int monitor) const {
 
     QUERY_USER_NOTIFICATION_STATE state = QUNS_ACCEPTS_NOTIFICATIONS;
     if(SUCCEEDED(SHQueryUserNotificationState(&state)) && state == QUNS_RUNNING_D3D_FULL_SCREEN) {
-        TRC_WARN("isGraphicsFullscreen: notification state indicates exclusive D3D fullscreen -> fullscreen");
+        LOG_WARN("isGraphicsFullscreen: notification state indicates exclusive D3D fullscreen -> fullscreen");
         return true;
     }
 
@@ -192,7 +192,7 @@ bool FullscreenDetector::isGraphicsFullscreen(int monitor) const {
     DWORD pid = 0;
     GetWindowThreadProcessId(fg, &pid);
     const bool graphics = pid != 0 && hasGraphicsApiLoaded(pid);
-    TRC_DEBUG("isGraphicsFullscreen: fullscreen app pid={} graphicsApiLoaded={} -> fullscreen={}", pid, graphics,
+    LOG_DEBUG("isGraphicsFullscreen: fullscreen app pid={} graphicsApiLoaded={} -> fullscreen={}", pid, graphics,
               graphics);
     return graphics;
 }
