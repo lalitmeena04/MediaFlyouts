@@ -11,6 +11,7 @@ Item {
     property real value: 0
     property string valueText: ""
     property bool parentLocked: false
+    property real valueTilt: 0
     signal moved(real value)
 
     width: parent ? parent.width : 400
@@ -21,7 +22,7 @@ Item {
     Column {
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
-        width: parent.width - slider.width - valueLabel.width - 32
+        width: parent.width - slider.width - valueBubble.width - 32
         spacing: 3
 
         Text {
@@ -39,18 +40,71 @@ Item {
         }
     }
 
-    Text {
-        id: valueLabel
+    Rectangle {
+        id: valueBubble
+        objectName: "settingValueLabel"
         anchors.right: slider.left
         anchors.rightMargin: 12
         anchors.verticalCenter: parent.verticalCenter
-        text: root.valueText
-        color: theme.textTertiary
-        font.pixelSize: 12
+        width: Math.max(36, valueLabel.implicitWidth + 12)
+        height: 28
+        radius: height / 2
+        color: theme.cardHover
+        Text {
+            id: valueLabel
+            objectName: "settingValueText"
+            anchors.centerIn: parent
+            text: root.valueText
+            color: theme.textTertiary
+            font.pixelSize: 12
+        }
+    }
+
+    Popup {
+        id: dragBubble
+        objectName: "settingDragPopup"
+        parent: slider.handle
+        x: (parent.width - width) / 2
+        y: -height - 6
+        width: Math.max(36, dragValue.implicitWidth + 12)
+        height: 28
+        padding: 0
+        visible: slider.pressed
+        closePolicy: Popup.NoAutoClose
+
+        background: null
+        contentItem: Rectangle {
+            objectName: "settingValueBubble"
+            radius: height / 2
+            color: theme.cardHover
+            border.color: theme.border
+            rotation: settings.reduceMotion ? 0 : root.valueTilt
+            Behavior on rotation {
+                enabled: !settings.reduceMotion
+                NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
+            }
+            Text {
+                id: dragValue
+                objectName: "settingDragValueText"
+                anchors.centerIn: parent
+                text: root.valueText
+                color: theme.textPrimary
+                font.pixelSize: 12
+            }
+        }
+    }
+
+    Timer {
+        id: tiltReset
+        interval: 120
+        onTriggered: root.valueTilt = 0
     }
 
     Slider {
         id: slider
+        objectName: "settingSlider"
+        property real lastPosition: 0
+        property double lastMovedAt: 0
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         width: 180
@@ -58,6 +112,24 @@ Item {
         to: root.to
         stepSize: root.stepSize
         value: root.value
-        onMoved: root.moved(value)
+        onPressedChanged: {
+            lastPosition = position
+            lastMovedAt = Date.now()
+            if(!pressed) {
+                tiltReset.stop()
+                root.valueTilt = 0
+            }
+        }
+        onMoved: {
+            if(pressed && !settings.reduceMotion) {
+                var now = Date.now()
+                var elapsed = Math.max(1, now - lastMovedAt)
+                root.valueTilt = Math.max(-15, Math.min(15, (position - lastPosition) * width * 14 / elapsed))
+                lastPosition = position
+                lastMovedAt = now
+                tiltReset.restart()
+            }
+            root.moved(value)
+        }
     }
 }
