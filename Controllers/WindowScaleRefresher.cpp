@@ -72,7 +72,7 @@ bool WindowScaleRefresher::eventFilter(QObject* watched, QEvent* event) {
                     tracked.snapshot = mf::WindowScaleSnapshot{state.currentSize, state.devicePixelRatio, state.nativeDpi};
                     tracked.attempts = 0;
                 } else {
-                    TRC_DEBUG("scale refresh: '{}' resize {}x{} not authoritative (current {}x{} dpr {} window dpi {} "
+                    LOG_DEBUG("scale refresh: '{}' resize {}x{} not authoritative (current {}x{} dpr {} window dpi {} "
                               "screen dpi {}); checking later",
                               nameOf(window), state.reportedSize.width(), state.reportedSize.height(),
                               state.currentSize.width(), state.currentSize.height(), state.devicePixelRatio,
@@ -133,7 +133,7 @@ void WindowScaleRefresher::refreshWindow(QWindow* window) {
     const mf::WindowScaleState state = stateOf(window, tracked);
 
     if(!mf::scaleIsSettled(state)) {
-        TRC_DEBUG("scale refresh: '{}' unsettled, window dpi {} screen dpi {} (current {}x{} dpr {}); waiting",
+        LOG_DEBUG("scale refresh: '{}' unsettled, window dpi {} screen dpi {} (current {}x{} dpr {}); waiting",
                   nameOf(window), state.nativeDpi, state.screenDpi, state.currentSize.width(),
                   state.currentSize.height(), state.devicePixelRatio);
         return;
@@ -141,7 +141,7 @@ void WindowScaleRefresher::refreshWindow(QWindow* window) {
 
     const QSize restore = mf::sizeToRestore(tracked.snapshot, state);
     if(!restore.isValid()) {
-        TRC_DEBUG("scale refresh: '{}' ok {}x{} dpr {} dpi {}", nameOf(window), state.currentSize.width(),
+        LOG_DEBUG("scale refresh: '{}' ok {}x{} dpr {} dpi {}", nameOf(window), state.currentSize.width(),
                   state.currentSize.height(), state.devicePixelRatio, state.nativeDpi);
         tracked.snapshot = mf::WindowScaleSnapshot{state.currentSize, state.devicePixelRatio, state.nativeDpi};
         tracked.attempts = 0;
@@ -149,7 +149,7 @@ void WindowScaleRefresher::refreshWindow(QWindow* window) {
     }
 
     if(tracked.attempts >= kMaxRestoreAttempts) {
-        TRC_WARN("scale refresh: '{}' still {}x{} (reported {}x{}) after {} attempts; keeping it", nameOf(window),
+        LOG_WARN("scale refresh: '{}' still {}x{} (reported {}x{}) after {} attempts; keeping it", nameOf(window),
                  state.currentSize.width(), state.currentSize.height(), state.reportedSize.width(),
                  state.reportedSize.height(), tracked.attempts);
         tracked.snapshot = mf::WindowScaleSnapshot{state.currentSize, state.devicePixelRatio, state.nativeDpi};
@@ -158,7 +158,7 @@ void WindowScaleRefresher::refreshWindow(QWindow* window) {
     }
 
     ++tracked.attempts;
-    TRC_INFO("scale refresh: '{}' restore {}x{} (current {}x{} reported {}x{} dpr {} -> {} dpi {} -> {}) attempt {}",
+    LOG_INFO("scale refresh: '{}' restore {}x{} (current {}x{} reported {}x{} dpr {} -> {} dpi {} -> {}) attempt {}",
              nameOf(window), restore.width(), restore.height(), state.currentSize.width(),
              state.currentSize.height(), state.reportedSize.width(), state.reportedSize.height(),
              tracked.snapshot.devicePixelRatio, state.devicePixelRatio, tracked.snapshot.nativeDpi, state.nativeDpi,

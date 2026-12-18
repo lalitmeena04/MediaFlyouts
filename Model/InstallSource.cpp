@@ -87,18 +87,18 @@ InstallKind detectInstallKind() {
     const QString override = qEnvironmentVariable("MEDIAFLYOUTS_DEV_INSTALL_SOURCE").trimmed().toLower();
     if(!override.isEmpty()) {
         if(override == QLatin1String("store")) {
-            TRC_INFO("install source: using development override '{}'", override.toStdString());
+            LOG_INFO("install source: using development override '{}'", override.toStdString());
             return InstallKind::Store;
         }
         if(override == QLatin1String("installer")) {
-            TRC_INFO("install source: using development override '{}'", override.toStdString());
+            LOG_INFO("install source: using development override '{}'", override.toStdString());
             return InstallKind::Installer;
         }
         if(override == QLatin1String("portable")) {
-            TRC_INFO("install source: using development override '{}'", override.toStdString());
+            LOG_INFO("install source: using development override '{}'", override.toStdString());
             return InstallKind::Portable;
         }
-        TRC_WARN("install source: ignoring invalid development override '{}'", override.toStdString());
+        LOG_WARN("install source: ignoring invalid development override '{}'", override.toStdString());
     }
     return classifyInstall(runningPackaged(), innoInstallLocation(), QCoreApplication::applicationDirPath());
 #else
@@ -180,7 +180,7 @@ QString hostVisiblePath(const QString& path) {
     const QString local = qEnvironmentVariable("LOCALAPPDATA");
     const QString mapped = packagedRedirectPath(path, roaming, local, family);
     if(mapped != path)
-        TRC_DEBUG("packaged path: {} -> {}", path.toStdString(), mapped.toStdString());
+        LOG_DEBUG("packaged path: {} -> {}", path.toStdString(), mapped.toStdString());
     return mapped;
 #else
     return path;

@@ -8,6 +8,7 @@ MouseArea {
     signal scrubStarted(real fraction)
     signal scrubMoved(real fraction)
     signal scrubEnded(real fraction)
+    signal scrubCanceled()
 
     function fractionAt(px) {
         if(scrub.trackWidth <= 0)
@@ -23,4 +24,5 @@ MouseArea {
             scrub.scrubMoved(scrub.fractionAt(mouse.x))
     }
     onReleased: (mouse) => scrub.scrubEnded(scrub.fractionAt(mouse.x))
+    onCanceled: scrub.scrubCanceled()
 }

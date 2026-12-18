@@ -76,7 +76,7 @@ QString resolveLanguage(const QString& requested, const QStringList& systemUiLan
         const QString match = matchLanguage(requested);
         if(!match.isEmpty())
             return match;
-        TRC_WARN("i18n: requested language '{}' is not shipped, following the system", requested.toStdString());
+        LOG_WARN("i18n: requested language '{}' is not shipped, following the system", requested.toStdString());
     }
     for(const QString& candidate : systemUiLanguages) {
         const QString match = matchLanguage(candidate);

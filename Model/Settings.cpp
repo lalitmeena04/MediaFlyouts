@@ -12,6 +12,8 @@
 
 namespace {
 
+constexpr int kAboveTaskbarWidgetPosition = 6;
+
 bool systemPrefersReducedMotion() {
 #ifdef Q_OS_WIN
     BOOL animationsEnabled = TRUE;
@@ -101,7 +103,7 @@ bool Settings::exportTo(const QUrl& file) const {
     const QString path = file.isLocalFile() ? file.toLocalFile() : file.toString();
     QSettings out(path, QSettings::IniFormat);
     if(out.status() != QSettings::NoError) {
-        TRC_WARN("settings: export target not writable: {}", path.toStdString());
+        LOG_WARN("settings: export target not writable: {}", path.toStdString());
         return false;
     }
     const QStringList keys = m_store.allKeys();
@@ -110,9 +112,9 @@ bool Settings::exportTo(const QUrl& file) const {
     out.sync();
     const bool ok = out.status() == QSettings::NoError;
     if(ok)
-        TRC_INFO("settings: exported {} keys to {}", keys.size(), path.toStdString());
+        LOG_INFO("settings: exported {} keys to {}", keys.size(), path.toStdString());
     else
-        TRC_WARN("settings: export sync failed (status={})", static_cast<int>(out.status()));
+        LOG_WARN("settings: export sync failed (status={})", static_cast<int>(out.status()));
     return ok;
 }
 
@@ -138,7 +140,7 @@ bool Settings::importFrom(const QUrl& file) {
     const QString path = file.isLocalFile() ? file.toLocalFile() : file.toString();
     QSettings in(path, QSettings::IniFormat);
     if(in.status() != QSettings::NoError) {
-        TRC_WARN("settings: import source unreadable: {}", path.toStdString());
+        LOG_WARN("settings: import source unreadable: {}", path.toStdString());
         return false;
     }
     const QStringList keys = in.allKeys();
@@ -146,7 +148,7 @@ bool Settings::importFrom(const QUrl& file) {
         m_store.setValue(key, in.value(key));
     m_store.sync();
     reload();
-    TRC_INFO("settings: imported {} keys from {}", keys.size(), path.toStdString());
+    LOG_INFO("settings: imported {} keys from {}", keys.size(), path.toStdString());
     emit changed();
     return true;
 }
@@ -160,7 +162,7 @@ void Settings::resetToDefaults() {
         m_store.setValue(QStringLiteral("onboardingCompleted"), true);
     m_store.sync();
     reload();
-    TRC_INFO("settings: reset to defaults, dropped {} keys (onboardingCompleted={})", dropped, onboarded);
+    LOG_INFO("settings: reset to defaults, dropped {} keys (onboardingCompleted={})", dropped, onboarded);
     emit changed();
 }
 
@@ -208,6 +210,10 @@ QString Settings::shortcutToggleFocusMode() const {
 
 int Settings::volumeFlyoutMonitor() const {
     return m_flyoutMonitorOverrideEnabled ? m_flyoutMonitor : m_volumeFlyoutMonitor;
+}
+
+int Settings::effectiveFlyoutMonitor(int position, int monitor) const {
+    return position == kAboveTaskbarWidgetPosition ? taskbarWidgetMonitor() : monitor;
 }
 
 int Settings::flyoutAnimationMs() const {
@@ -357,7 +363,7 @@ void Settings::setSkippedUpdateVersion(const QString& v) {
 void Settings::setLastSeenVersion(const QString& v) {
     if(m_lastSeenVersion == v)
         return;
-    TRC_INFO("settings: lastSeenVersion {} -> {}", m_lastSeenVersion.toStdString(), v.toStdString());
+    LOG_INFO("settings: lastSeenVersion {} -> {}", m_lastSeenVersion.toStdString(), v.toStdString());
     m_lastSeenVersion = v;
     m_store.setValue(QStringLiteral("lastSeenVersion"), v);
     emit changed();
@@ -365,7 +371,7 @@ void Settings::setLastSeenVersion(const QString& v) {
 void Settings::setLanguage(const QString& v) {
     if(m_language == v)
         return;
-    TRC_INFO("settings: language {} -> {}", m_language.toStdString(), v.toStdString());
+    LOG_INFO("settings: language {} -> {}", m_language.toStdString(), v.toStdString());
     m_language = v;
     m_store.setValue(QStringLiteral("language"), v);
     emit changed();

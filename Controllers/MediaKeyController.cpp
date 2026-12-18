@@ -39,9 +39,9 @@ void MediaKeyController::start() {
     g_hook = SetWindowsHookExW(WH_KEYBOARD_LL, keyboardProc, GetModuleHandleW(nullptr), 0);
     m_available = g_hook != nullptr;
     if(m_available)
-        TRC_INFO("media keys: keyboard hook installed");
+        LOG_INFO("media keys: keyboard hook installed");
     else
-        TRC_WARN("media keys: keyboard hook failed (error={})", GetLastError());
+        LOG_WARN("media keys: keyboard hook failed (error={})", GetLastError());
     emit availabilityChanged();
 }
 

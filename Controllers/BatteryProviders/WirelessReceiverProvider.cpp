@@ -25,15 +25,15 @@ QVector<mf::ReceiverProfile> loadProfiles() {
     if(!file.exists())
         return defaults;
     if(!file.open(QIODevice::ReadOnly)) {
-        TRC_WARN("cannot read {}", file.fileName().toStdString());
+        LOG_WARN("cannot read {}", file.fileName().toStdString());
         return defaults;
     }
 
     QStringList errors;
     const QVector<mf::ReceiverProfile> userProfiles = mf::parseReceiverProfiles(file.readAll(), &errors);
     for(const QString& error : errors)
-        TRC_WARN("receivers.json: {}", error.toStdString());
-    TRC_INFO("loaded {} user receiver profiles", userProfiles.size());
+        LOG_WARN("receivers.json: {}", error.toStdString());
+    LOG_INFO("loaded {} user receiver profiles", userProfiles.size());
     return mf::mergeReceiverProfiles(defaults, userProfiles);
 }
 

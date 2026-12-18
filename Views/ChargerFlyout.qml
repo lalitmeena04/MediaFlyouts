@@ -4,6 +4,7 @@ import MediaFlyouts
 
 FlyoutBase {
     id: root
+    logName: "ChargerFlyout"
 
     property bool plugged: false
 
@@ -17,14 +18,20 @@ FlyoutBase {
 
     function showFlyout(pluggedIn) {
         if(settings.focusMode)
-            return
+            return logBlocked("focus-mode")
         if(!settings.onboardingCompleted)
-            return
-        if(!settings.chargerFlyoutEnabled || !capabilities.chargerAvailable || !eventEnabled(pluggedIn)
-            || fullscreen.shouldBlock(settings.disableOnFullscreen, settings.chargerFlyoutMonitor))
-            return
+            return logBlocked("onboarding")
+        if(!settings.chargerFlyoutEnabled)
+            return logBlocked("disabled")
+        if(!capabilities.chargerAvailable)
+            return logBlocked("charger-unavailable")
+        if(!eventEnabled(pluggedIn))
+            return logBlocked("disabled")
+        if(fullscreen.shouldBlock(settings.disableOnFullscreen,
+                                  settings.effectiveFlyoutMonitor(settings.chargerFlyoutPosition, settings.chargerFlyoutMonitor)))
+            return logBlocked("fullscreen")
         root.plugged = pluggedIn
-        present()
+        present(pluggedIn ? "charger-connected" : "charger-disconnected")
     }
 
     Connections {

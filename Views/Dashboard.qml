@@ -18,7 +18,10 @@ Window {
         windowEffects.setDarkFrame(dash, theme.dark)
     }
     Component.onCompleted: applyChrome()
-    onVisibleChanged: if(visible) applyChrome()
+    onVisibleChanged: {
+        log.event("Dashboard.visibility", "visible=" + visible)
+        if(visible) applyChrome()
+    }
     property Connections _chromeThemeConn: Connections {
         target: theme
         function onChanged() { dash.applyChrome() }
@@ -64,7 +67,10 @@ Window {
             }
         }
     }
-    onCurrentIndexChanged: pageScroll.contentItem.contentY = 0
+    onCurrentIndexChanged: {
+        log.event("Dashboard.page", "index=" + currentIndex)
+        pageScroll.contentItem.contentY = 0
+    }
     // Pages are found by their stable key, not their translated name.
     function showPage(key) {
         for(var i = 0; i < pages.length; i++) {
@@ -478,6 +484,15 @@ Window {
         modal: false
         focus: true
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+        transformOrigin: Popup.TopLeft
+        enter: Transition {
+            NumberAnimation { property: "scale"; from: 0.9; to: 1; duration: Anim.moveMs; easing.type: Easing.OutCubic }
+            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Anim.moveMs }
+        }
+        exit: Transition {
+            NumberAnimation { property: "scale"; from: 1; to: 0.9; duration: Anim.moveMs; easing.type: Easing.InCubic }
+            NumberAnimation { property: "opacity"; from: 1; to: 0; duration: Anim.moveMs }
+        }
         onOpened: popupSearchField.forceActiveFocus()
         onClosed: {
             dash.sidebarSearchOpen = false
@@ -808,6 +823,7 @@ Window {
                                                     nowPlaying.seekToFraction(fraction)
                                                     dashboardSeekTrack.dragFraction = -1
                                                 }
+                                                onScrubCanceled: dashboardSeekTrack.dragFraction = -1
                                             }
                                         }
                                         Item {
@@ -1095,6 +1111,7 @@ Window {
                     SettingCombo {
                         width: parent.width
                         label: qsTr("Flyout position")
+                        dropDown: true
                         description: qsTr("Which side of the monitor flyouts appear on, or docked above the taskbar widget.")
                         model: [qsTr("Top left"), qsTr("Top center"), qsTr("Top right"), qsTr("Bottom left"), qsTr("Bottom center"), qsTr("Bottom right"), qsTr("Above taskbar widget")]
                         currentIndex: settings.flyoutPosition
@@ -1106,14 +1123,23 @@ Window {
                         description: qsTr("Use the common monitor setting for all flyouts.")
                         value: settings.flyoutMonitorOverrideEnabled
                         onToggled: settings.flyoutMonitorOverrideEnabled = value
+                        visible: settings.volumeFlyoutPosition !== 6
+                            || settings.peripheralFlyoutPosition !== 6
+                            || settings.chargerFlyoutPosition !== 6
                     }
                     SettingCombo {
                         width: parent.width
                         label: qsTr("Monitor")
+                        dropDown: true
                         description: qsTr("Which display flyouts are shown on.")
                         model: monitors.names
                         currentIndex: settings.flyoutMonitor
                         onActivated: settings.flyoutMonitor = index
+                        visible: settings.flyoutPosition !== 6
+                            || (settings.flyoutMonitorOverrideEnabled
+                                && (settings.volumeFlyoutPosition !== 6
+                                    || settings.peripheralFlyoutPosition !== 6
+                                    || settings.chargerFlyoutPosition !== 6))
                     }
                     SettingCombo {
                         width: parent.width
@@ -1124,6 +1150,7 @@ Window {
                         onActivated: settings.flyoutAnimationSpeed = index
                     }
                     SettingCombo {
+                        visible: settings.flyoutAnimationSpeed !== 0
                         width: parent.width
                         label: qsTr("Animation easing")
                         description: qsTr("The easing curve used for flyout animations.")
@@ -1147,6 +1174,7 @@ Window {
                         Column {
                             width: parent.width
                             spacing: 12
+                            visible: settings.mediaFlyoutEnabled
 
                             SettingRow {
                                 width: parent.width
@@ -1245,6 +1273,7 @@ Window {
                             }
 
                             SettingSlider {
+                                visible: !settings.mediaFlyoutAlwaysDisplay
                                 width: parent.width
                                 label: qsTr("Flyout duration")
                                 description: qsTr("How long the media flyout stays on screen.")
@@ -1257,6 +1286,7 @@ Window {
                             }
 
                             SettingSlider {
+                                visible: settings.nextUpEnabled
                                 width: parent.width
                                 label: qsTr("Now Playing duration")
                                 description: qsTr("How long the now playing flyout stays on screen.")
@@ -1268,6 +1298,7 @@ Window {
                                 onMoved: settings.nextUpDuration = Math.round(value)
                             }
                             SettingCombo {
+                                visible: settings.nextUpEnabled
                                 width: parent.width
                                 label: qsTr("Now Playing style")
                                 description: qsTr("How the now playing flyout is laid out.")
@@ -1294,6 +1325,7 @@ Window {
                         Column {
                             width: parent.width
                             spacing: 12
+                            visible: settings.volumeFlyoutEnabled
 
                             SettingRow {
                                 width: parent.width
@@ -1313,6 +1345,7 @@ Window {
                             SettingCombo {
                                 width: parent.width
                                 label: qsTr("Volume flyout position")
+                                dropDown: true
                                 description: qsTr("Place the volume flyout independently of the media flyout.")
                                 model: [qsTr("Top left"), qsTr("Top center"), qsTr("Top right"), qsTr("Bottom left"), qsTr("Bottom center"), qsTr("Bottom right"), qsTr("Above taskbar widget")]
                                 currentIndex: settings.volumeFlyoutPosition
@@ -1321,8 +1354,10 @@ Window {
                             SettingCombo {
                                 width: parent.width
                                 label: qsTr("Volume flyout monitor")
+                                dropDown: true
                                 description: qsTr("Which display the volume flyout is shown on.")
                                 visible: !settings.flyoutMonitorOverrideEnabled
+                                    && settings.volumeFlyoutPosition !== 6
                                 model: monitors.names
                                 currentIndex: settings.volumeFlyoutMonitor
                                 onActivated: settings.volumeFlyoutMonitor = index
@@ -1356,6 +1391,7 @@ Window {
                         Column {
                             width: parent.width
                             spacing: 12
+                            visible: settings.lockKeysEnabled
 
                             SettingRow {
                                 width: parent.width
@@ -1416,6 +1452,7 @@ Window {
                         Column {
                             width: parent.width
                             spacing: 12
+                            visible: settings.peripheralFlyoutEnabled
 
                             SettingRow {
                                 width: parent.width
@@ -1469,6 +1506,7 @@ Window {
                             SettingCombo {
                                 width: parent.width
                                 label: qsTr("Peripheral flyout position")
+                                dropDown: true
                                 description: qsTr("Place the peripheral flyout independently of the other flyouts.")
                                 model: [qsTr("Top left"), qsTr("Top center"), qsTr("Top right"), qsTr("Bottom left"), qsTr("Bottom center"), qsTr("Bottom right"), qsTr("Above taskbar widget")]
                                 currentIndex: settings.peripheralFlyoutPosition
@@ -1478,8 +1516,10 @@ Window {
                             SettingCombo {
                                 width: parent.width
                                 label: qsTr("Peripheral flyout monitor")
+                                dropDown: true
                                 description: qsTr("Which display the peripheral flyout is shown on.")
                                 visible: !settings.flyoutMonitorOverrideEnabled
+                                    && settings.peripheralFlyoutPosition !== 6
                                 model: monitors.names
                                 currentIndex: settings.peripheralFlyoutMonitor
                                 onActivated: settings.peripheralFlyoutMonitor = index
@@ -1515,6 +1555,7 @@ Window {
                         Column {
                             width: parent.width
                             spacing: 12
+                            visible: settings.chargerFlyoutEnabled
 
                             SettingRow {
                                 width: parent.width
@@ -1536,6 +1577,7 @@ Window {
                             SettingCombo {
                                 width: parent.width
                                 label: qsTr("Charger flyout position")
+                                dropDown: true
                                 description: qsTr("Place the charger flyout independently of the other flyouts.")
                                 model: [qsTr("Top left"), qsTr("Top center"), qsTr("Top right"), qsTr("Bottom left"), qsTr("Bottom center"), qsTr("Bottom right"), qsTr("Above taskbar widget")]
                                 currentIndex: settings.chargerFlyoutPosition
@@ -1544,8 +1586,10 @@ Window {
                             SettingCombo {
                                 width: parent.width
                                 label: qsTr("Charger flyout monitor")
+                                dropDown: true
                                 description: qsTr("Which display the charger flyout is shown on.")
                                 visible: !settings.flyoutMonitorOverrideEnabled
+                                    && settings.chargerFlyoutPosition !== 6
                                 model: monitors.names
                                 currentIndex: settings.chargerFlyoutMonitor
                                 onActivated: settings.chargerFlyoutMonitor = index
@@ -1570,6 +1614,10 @@ Window {
                     visible: dash.currentIndex === 2
                     width: parent.width
                     spacing: 12
+
+                    readonly property bool widgetsEnabled: settings.taskbarWidgetEnabled
+                        || settings.discordVoiceChannelEnabled
+                        || settings.peripheralsWidgetEnabled
 
                     // Polled: the taskbar edge has no change signal of its own.
                     property bool verticalTaskbar: false
@@ -1599,6 +1647,7 @@ Window {
                     }
 
                     SettingCombo {
+                        visible: taskbarWidgetPage.widgetsEnabled
                         width: parent.width
                         label: qsTr("Widget side")
                         description: qsTr("Which part of the taskbar the widget docks to.")
@@ -1607,6 +1656,7 @@ Window {
                         onActivated: settings.taskbarWidgetSide = index
                     }
                     SettingCombo {
+                        visible: taskbarWidgetPage.widgetsEnabled
                         width: parent.width
                         label: qsTr("Widget layout")
                         description: settings.taskbarWidgetLayout === 1
@@ -1618,7 +1668,7 @@ Window {
                         locked: entitlement.locked.taskbarWidgetOptions
                     }
                     SettingCombo {
-                        visible: settings.taskbarWidgetLayout === 1
+                        visible: taskbarWidgetPage.widgetsEnabled && settings.taskbarWidgetLayout === 1
                         width: parent.width
                         label: qsTr("Peripheral pages")
                         description: qsTr("Show connection types on separate pages or together in one row.")
@@ -1628,6 +1678,7 @@ Window {
                         locked: entitlement.locked.taskbarWidgetOptions
                     }
                     SettingCombo {
+                        visible: taskbarWidgetPage.widgetsEnabled
                         width: parent.width
                         label: qsTr("Widget size")
                         description: qsTr("Choose a compact size for small taskbars or a larger size for easier reading.")
@@ -1636,14 +1687,17 @@ Window {
                         onActivated: settings.taskbarWidgetSize = index
                     }
                     SettingCombo {
+                        visible: taskbarWidgetPage.widgetsEnabled
                         width: parent.width
                         label: qsTr("Widget monitor")
+                        dropDown: true
                         description: qsTr("Which display's taskbar the widget docks to.")
                         model: monitors.names
                         currentIndex: settings.taskbarWidgetMonitor
                         onActivated: settings.taskbarWidgetMonitor = index
                     }
                     SettingSlider {
+                        visible: taskbarWidgetPage.widgetsEnabled
                         width: parent.width
                         label: qsTr("Widget offset")
                         description: settings.taskbarWidgetSide === 1
@@ -1669,6 +1723,7 @@ Window {
                         Column {
                             width: parent.width
                             spacing: 12
+                            visible: settings.taskbarWidgetEnabled
 
                             SettingCombo {
                                 width: parent.width
@@ -1812,6 +1867,7 @@ Window {
                         Column {
                             width: parent.width
                             spacing: 14
+                            visible: settings.discordVoiceChannelEnabled
 
                             Rectangle {
                                 visible: discordWidgetSection.connectionEnabled && discordVoice.status.length > 0
@@ -2037,6 +2093,7 @@ Window {
                     SettingCombo {
                         width: parent.width
                         label: qsTr("Filter mode")
+                        dropDown: true
                         description: qsTr("Off shows every app. Blacklist hides the listed apps; whitelist shows only the listed apps.")
                         model: [qsTr("Off"), qsTr("Blacklist (hide these)"), qsTr("Whitelist (show only these)")]
                         currentIndex: settings.filterMode
@@ -2133,6 +2190,7 @@ Window {
                         id: languageCombo
                         width: parent.width
                         label: qsTr("Language")
+                        dropDown: true
                         description: qsTr("Pick the language for flyouts, widgets and this dashboard.")
                         // Codes stay fixed. Only the first label is translated: it names the system default.
                         readonly property var languageCodes: i18n.languages.map(function(entry) { return entry.code })

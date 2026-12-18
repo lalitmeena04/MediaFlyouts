@@ -311,6 +311,32 @@ TEST_F(SettingsTest, FlyoutMonitorOverrideUsesCommonMonitor) {
     EXPECT_EQ(s.chargerFlyoutMonitor(), 3);
 }
 
+TEST_F(SettingsTest, WidgetDockedFlyoutsUseWidgetMonitorRegardlessOfOverride) {
+    Settings s;
+    s.setFlyoutMonitor(4);
+    s.setVolumeFlyoutMonitor(1);
+    s.setPeripheralFlyoutMonitor(2);
+    s.setChargerFlyoutMonitor(3);
+    s.setTaskbarWidgetMonitor(5);
+
+    for(bool useCommon : {false, true}) {
+        s.setFlyoutMonitorOverrideEnabled(useCommon);
+        for(int position = 0; position < 6; ++position) {
+            EXPECT_EQ(s.effectiveFlyoutMonitor(position, s.flyoutMonitor()), 4);
+            EXPECT_EQ(s.effectiveFlyoutMonitor(position, s.volumeFlyoutMonitor()), useCommon ? 4 : 1);
+            EXPECT_EQ(s.effectiveFlyoutMonitor(position, s.peripheralFlyoutMonitor()), useCommon ? 4 : 2);
+            EXPECT_EQ(s.effectiveFlyoutMonitor(position, s.chargerFlyoutMonitor()), useCommon ? 4 : 3);
+        }
+        EXPECT_EQ(s.effectiveFlyoutMonitor(6, s.flyoutMonitor()), 5);
+        EXPECT_EQ(s.effectiveFlyoutMonitor(6, s.volumeFlyoutMonitor()), 5);
+        EXPECT_EQ(s.effectiveFlyoutMonitor(6, s.peripheralFlyoutMonitor()), 5);
+        EXPECT_EQ(s.effectiveFlyoutMonitor(6, s.chargerFlyoutMonitor()), 5);
+    }
+
+    s.setTaskbarWidgetMonitor(7);
+    EXPECT_EQ(s.effectiveFlyoutMonitor(6, s.flyoutMonitor()), 7);
+}
+
 TEST_F(SettingsTest, ValuesPersistAcrossInstances) {
     {
         Settings first;

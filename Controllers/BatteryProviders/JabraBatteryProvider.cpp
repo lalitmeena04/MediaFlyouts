@@ -102,7 +102,7 @@ QVector<BatteryDeviceInfo> JabraBatteryProvider::poll() {
                                     GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
                                     OPEN_EXISTING, FILE_FLAG_OVERLAPPED, nullptr);
         if(device == INVALID_HANDLE_VALUE) {
-            TRC_DEBUG("jabra: cannot open pid {:04X} usage {:04X}/{:04X}, error {}", collection.productId,
+            LOG_DEBUG("jabra: cannot open pid {:04X} usage {:04X}/{:04X}, error {}", collection.productId,
                       collection.usagePage, collection.usage, GetLastError());
             continue;
         }
@@ -112,7 +112,7 @@ QVector<BatteryDeviceInfo> JabraBatteryProvider::poll() {
             exchange(device, collection,
                      gnp::buildGet(address, m_sequence++, gnp::kCommandStatus, gnp::kStatusHeadsetBattery), reply);
         if(battery != ExchangeResult::Reply) {
-            TRC_DEBUG("jabra: pid {:04X} address {:02X} {}, skip {} polls", collection.productId, address,
+            LOG_DEBUG("jabra: pid {:04X} address {:02X} {}, skip {} polls", collection.productId, address,
                       battery == ExchangeResult::Offline ? "headset offline" : "no battery reply",
                       kOfflineSkipPolls);
             m_skipPolls.insert(collection.path, kOfflineSkipPolls);
@@ -142,7 +142,7 @@ QVector<BatteryDeviceInfo> JabraBatteryProvider::poll() {
         if(info.percent < 0 || seenNames.contains(info.name))
             continue;
         seenNames.insert(info.name);
-        TRC_DEBUG("jabra: pid {:04X} address {:02X} '{}' {}% charging={} via {}", collection.productId, address,
+        LOG_DEBUG("jabra: pid {:04X} address {:02X} '{}' {}% charging={} via {}", collection.productId, address,
                   info.name.toStdString(), info.percent, info.charging, info.connectionKind.toStdString());
         result.append(info);
     }

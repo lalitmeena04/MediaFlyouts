@@ -147,6 +147,7 @@ class Settings : public QObject {
 
         Q_INVOKABLE bool exportTo(const QUrl& file) const;
         Q_INVOKABLE bool importFrom(const QUrl& file);
+        Q_INVOKABLE int effectiveFlyoutMonitor(int position, int monitor) const;
         // Drops every stored value and reloads the defaults. Onboarding stays completed.
         Q_INVOKABLE void resetToDefaults();
         Q_INVOKABLE QString configDir() const;

@@ -9,7 +9,7 @@ SingleInstance::SingleInstance(const QString& key, QObject* parent) : QObject(pa
     QLocalSocket socket;
     socket.connectToServer(m_key);
     if(socket.waitForConnected(200)) {
-        TRC_INFO("single instance: another instance is running, handing over");
+        LOG_INFO("single instance: another instance is running, handing over");
         socket.write("show");
         socket.waitForBytesWritten(200);
         socket.disconnectFromServer();
@@ -27,11 +27,11 @@ SingleInstance::SingleInstance(const QString& key, QObject* parent) : QObject(pa
                 c->close();
                 c->deleteLater();
             }
-            TRC_INFO("single instance: second launch signalled");
+            LOG_INFO("single instance: second launch signalled");
             emit activated();
         });
     } else {
-        TRC_WARN("single instance: listen failed: {}", m_server->errorString().toStdString());
+        LOG_WARN("single instance: listen failed: {}", m_server->errorString().toStdString());
     }
 }
 

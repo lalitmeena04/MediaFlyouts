@@ -35,7 +35,7 @@ flagged as out of date against the plain release. Override the number with
 ### File logging
 
 File logging is on by default. The compile-time level follows the build type:
-`DEBUG` for Debug builds, `INFO` for Release (so `TRC_DEBUG` lines compile
+`DEBUG` for Debug builds, `INFO` for Release (so `LOG_DEBUG` lines compile
 out of shipped binaries). Override or disable it when needed:
 
 ```powershell
@@ -46,12 +46,20 @@ cmake --preset msvc-release -D "MEDIAFLYOUTS_LOG_LEVEL=DEBUG"
 ```
 
 Logs are written under `%LOCALAPPDATA%\MediaFlyouts\MediaFlyouts\logs\`, with
-rotating 2 MB files and up to three retained files (`mf::kLogFileMaxBytes`,
+rotating 2 MB files and up to three retained backups (`mf::kLogFileMaxBytes`,
 `mf::kLogFilesKept`). Identical lines repeated within 5 s collapse into one
 "Skipped N duplicates" line. Warnings flush at once; other levels every 2 s.
 Qt and QML messages (`qWarning`, `console.warn`, binding loops) are routed
 into the same file with a `[qt]` prefix. The logger also writes to the MSVC
 debugger output when available.
+
+Release logs include media actions and session changes, peripheral alert counts,
+dashboard navigation, focus mode, shortcuts, flyout triggers, auto-hide
+transitions, and taskbar widget visibility, position and re-pinning events.
+Each event category logs at most
+20 detailed entries per minute; excess entries produce a notice and a count.
+Polling ticks, media titles, volume levels and individual keystrokes are not
+logged.
 
 `ErrorReporter` (About page → **Create error report**) copies these logs plus
 `settings.ini` and a `report.txt` system summary into

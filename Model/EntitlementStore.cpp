@@ -136,7 +136,7 @@ QByteArray DpapiCodec::seal(const QByteArray& plain) const {
     DATA_BLOB entropy = saltBlob();
     DATA_BLOB out{};
     if(!CryptProtectData(&in, kDpapiDescription, &entropy, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &out)) {
-        TRC_WARN("entitlement store: CryptProtectData failed (err={})", GetLastError());
+        LOG_WARN("entitlement store: CryptProtectData failed (err={})", GetLastError());
         return {};
     }
     const QByteArray sealed(reinterpret_cast<const char*>(out.pbData), static_cast<qsizetype>(out.cbData));
@@ -153,7 +153,7 @@ bool DpapiCodec::open(const QByteArray& sealed, QByteArray* plain) const {
     DATA_BLOB entropy = saltBlob();
     DATA_BLOB out{};
     if(!CryptUnprotectData(&in, nullptr, &entropy, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &out)) {
-        TRC_WARN("entitlement store: CryptUnprotectData failed (err={})", GetLastError());
+        LOG_WARN("entitlement store: CryptUnprotectData failed (err={})", GetLastError());
         return false;
     }
     *plain = QByteArray(reinterpret_cast<const char*>(out.pbData), static_cast<qsizetype>(out.cbData));
@@ -223,34 +223,34 @@ EntitlementStore::~EntitlementStore() = default;
 EntitlementCache EntitlementStore::load() const {
     QFile file(m_file);
     if(!file.exists()) {
-        TRC_DEBUG("entitlement store: no file ({})", m_file.toStdString());
+        LOG_DEBUG("entitlement store: no file ({})", m_file.toStdString());
         return {};
     }
     if(!file.open(QIODevice::ReadOnly)) {
-        TRC_WARN("entitlement store: cannot read {}", m_file.toStdString());
+        LOG_WARN("entitlement store: cannot read {}", m_file.toStdString());
         return {};
     }
     const QByteArray bytes = file.readAll();
     if(bytes.size() < kHeaderSize || bytes.left(kMagicSize) != QByteArray(kMagic, kMagicSize)) {
-        TRC_WARN("entitlement store: bad header, dropping cache");
+        LOG_WARN("entitlement store: bad header, dropping cache");
         return {};
     }
     if(bytes.at(kMagicSize) != m_codec->id()) {
-        TRC_WARN("entitlement store: file codec '{}' differs from '{}', dropping cache", bytes.at(kMagicSize),
+        LOG_WARN("entitlement store: file codec '{}' differs from '{}', dropping cache", bytes.at(kMagicSize),
                  m_codec->name().toStdString());
         return {};
     }
     QByteArray plain;
     if(!m_codec->open(bytes.mid(kHeaderSize), &plain)) {
-        TRC_WARN("entitlement store: {} rejected the file, dropping cache", m_codec->name().toStdString());
+        LOG_WARN("entitlement store: {} rejected the file, dropping cache", m_codec->name().toStdString());
         return {};
     }
     EntitlementCache c;
     if(!parseEntitlementCache(plain, &c)) {
-        TRC_WARN("entitlement store: malformed payload, dropping cache");
+        LOG_WARN("entitlement store: malformed payload, dropping cache");
         return {};
     }
-    TRC_DEBUG("entitlement store: loaded tier={} trialEnd={} lastSeen={}", tierId(c.tier).toStdString(),
+    LOG_DEBUG("entitlement store: loaded tier={} trialEnd={} lastSeen={}", tierId(c.tier).toStdString(),
               timeToText(c.trialEnd).toStdString(), timeToText(c.lastSeen).toStdString());
     return c;
 }
@@ -262,13 +262,13 @@ bool EntitlementStore::save(const EntitlementCache& c) {
     }
     const QByteArray sealed = m_codec->seal(serializeEntitlementCache(c));
     if(sealed.isEmpty()) {
-        TRC_WARN("entitlement store: {} could not seal the cache", m_codec->name().toStdString());
+        LOG_WARN("entitlement store: {} could not seal the cache", m_codec->name().toStdString());
         return false;
     }
     QDir().mkpath(QFileInfo(m_file).absolutePath());
     QSaveFile file(m_file);
     if(!file.open(QIODevice::WriteOnly)) {
-        TRC_WARN("entitlement store: cannot write {}", m_file.toStdString());
+        LOG_WARN("entitlement store: cannot write {}", m_file.toStdString());
         return false;
     }
     file.write(kMagic, kMagicSize);
@@ -276,20 +276,20 @@ bool EntitlementStore::save(const EntitlementCache& c) {
     file.write(&codecId, 1);
     file.write(sealed);
     if(!file.commit()) {
-        TRC_WARN("entitlement store: commit failed for {}", m_file.toStdString());
+        LOG_WARN("entitlement store: commit failed for {}", m_file.toStdString());
         return false;
     }
-    TRC_INFO("entitlement store: saved tier={} trialEnd={} via {}", tierId(c.tier).toStdString(),
+    LOG_INFO("entitlement store: saved tier={} trialEnd={} via {}", tierId(c.tier).toStdString(),
              timeToText(c.trialEnd).toStdString(), m_codec->name().toStdString());
     return true;
 }
 
 void EntitlementStore::clear() {
     if(QFile::exists(m_file) && !QFile::remove(m_file)) {
-        TRC_WARN("entitlement store: cannot remove {}", m_file.toStdString());
+        LOG_WARN("entitlement store: cannot remove {}", m_file.toStdString());
         return;
     }
-    TRC_INFO("entitlement store: cleared");
+    LOG_INFO("entitlement store: cleared");
 }
 
 QString EntitlementStore::fileName() const {

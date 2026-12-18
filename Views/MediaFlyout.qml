@@ -4,6 +4,7 @@ import MediaFlyouts
 
 FlyoutBase {
     id: root
+    logName: "MediaFlyout"
     property bool showingNowPlaying: false
     snapOnResize: true
     hideInterval: showingNowPlaying ? settings.nextUpDuration : settings.flyoutDuration
@@ -60,37 +61,46 @@ FlyoutBase {
 
     property bool prevAlwaysDisplay: settings.mediaFlyoutAlwaysDisplay
 
-    function showFlyout(force, summaryRequested) {
+    function showFlyout(force, summaryRequested, reason) {
+        var trigger = reason || (summaryRequested ? "next-up" : (force === true ? "manual" : "media"))
         if(settings.focusMode && force !== true)
-            return
+            return logBlocked("focus-mode", trigger)
         if(!settings.onboardingCompleted)
-            return
+            return logBlocked("onboarding", trigger)
         if(summaryRequested ? !settings.nextUpEnabled || !nowPlaying.hasMedia : !settings.mediaFlyoutEnabled)
-            return
-        if(!capabilities.mediaSessionAvailable || fullscreen.shouldBlock(settings.disableOnFullscreen, settings.flyoutMonitor))
-            return
+            return logBlocked("disabled-or-no-media", trigger)
+        if(!capabilities.mediaSessionAvailable)
+            return logBlocked("media-unavailable", trigger)
+        if(fullscreen.shouldBlock(settings.disableOnFullscreen,
+                                  settings.effectiveFlyoutMonitor(settings.flyoutPosition, settings.flyoutMonitor)))
+            return logBlocked("fullscreen", trigger)
         if(nowPlaying.hasMedia && !settings.playerAllowed(nowPlaying.playerName, nowPlaying.playerDisplayName))
-            return
+            return logBlocked("player-filtered", trigger)
         showingNowPlaying = summaryRequested === true && !(settings.mediaFlyoutEnabled && settings.mediaFlyoutAlwaysDisplay)
-        present()
+        present(trigger)
         if(!showingNowPlaying && settings.mediaFlyoutAlwaysDisplay)
-            stopAutoHide()
+            stopAutoHide("always-display")
     }
 
     Connections {
         target: nowPlaying
         function onTrackUpdated() {
+            log.event(root.logName + ".trigger", "event=track-updated hasMedia=" + nowPlaying.hasMedia
+                + " playbackEnabled=" + settings.mediaFlyoutOnPlayback)
             if(!nowPlaying.hasMedia)
-                root.hideFlyout()
+                root.hideFlyout("media-ended")
             else if(settings.mediaFlyoutOnPlayback)
-                root.showFlyout()
+                root.showFlyout(false, false, "playback")
         }
         function onNextUpRequested() {
+            log.event(root.logName + ".trigger", "event=next-up")
             root.showFlyout(false, true)
         }
         function onSeekDetected() {
+            log.event(root.logName + ".trigger", "event=seek hasMedia=" + nowPlaying.hasMedia
+                + " seekEnabled=" + settings.mediaFlyoutOnSeek)
             if(settings.mediaFlyoutOnSeek && nowPlaying.hasMedia)
-                root.showFlyout()
+                root.showFlyout(false, false, "seek")
         }
     }
 
@@ -99,10 +109,10 @@ FlyoutBase {
         function onChanged() {
             if(!root.prevAlwaysDisplay && settings.mediaFlyoutAlwaysDisplay && settings.mediaFlyoutEnabled && root.visible) {
                 root.showingNowPlaying = false
-                root.stopAutoHide()
+                root.stopAutoHide("always-display")
             }
             if(root.prevAlwaysDisplay && !settings.mediaFlyoutAlwaysDisplay && root.visible)
-                root.restartAutoHide()
+                root.restartAutoHide("always-display-disabled")
             root.prevAlwaysDisplay = settings.mediaFlyoutAlwaysDisplay
         }
     }
@@ -142,7 +152,7 @@ FlyoutBase {
                 anchors.fill: parent
                 anchors.margins: -6
                 hoverEnabled: true
-                onClicked: root.hideFlyout()
+                onClicked: root.hideFlyout("close")
             }
         }
 
@@ -268,6 +278,7 @@ FlyoutBase {
 
                     Rectangle {
                         id: seekTrack
+                        objectName: "mediaSeekTrack"
                         width: parent.width
                         height: 5
                         radius: 2.5
@@ -301,6 +312,7 @@ FlyoutBase {
 
                         ScrubArea {
                             id: seekArea
+                            objectName: "mediaSeekArea"
                             anchors.topMargin: -8
                             anchors.bottomMargin: -8
                             trackWidth: seekTrack.width
@@ -318,6 +330,11 @@ FlyoutBase {
                                 seekTrack.dragFraction = -1
                                 if(!settings.mediaFlyoutAlwaysDisplay)
                                     root.restartAutoHide()
+                            }
+                            onScrubCanceled: {
+                                seekTrack.dragFraction = -1
+                                if(!settings.mediaFlyoutAlwaysDisplay)
+                                    root.restartAutoHide("seek-canceled")
                             }
                         }
                     }

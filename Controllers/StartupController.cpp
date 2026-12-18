@@ -33,11 +33,11 @@ void StartupController::setEnabled(bool enable) {
         }
         // Remove old Run key to prevent double launch.
         QSettings(runKeyPath(), QSettings::NativeFormat).remove(m_appName);
-        TRC_INFO("startup: StartupTask enabled={} state={}", enable, static_cast<int>(task.State()));
+        LOG_INFO("startup: StartupTask enabled={} state={}", enable, static_cast<int>(task.State()));
         return;
     } catch(const winrt::hresult_error& e) {
         // Expected for unpackaged installs. Registry Run key takes over.
-        TRC_INFO("startup: StartupTask unavailable (hr={:#x}), using Run key", static_cast<unsigned long>(e.code()));
+        LOG_INFO("startup: StartupTask unavailable (hr={:#x}), using Run key", static_cast<unsigned long>(e.code()));
     }
 
     QSettings run(runKeyPath(), QSettings::NativeFormat);
@@ -49,7 +49,7 @@ void StartupController::setEnabled(bool enable) {
     }
     run.sync();
     if(run.status() != QSettings::NoError)
-        TRC_WARN("startup: Run key write failed (status={})", static_cast<int>(run.status()));
+        LOG_WARN("startup: Run key write failed (status={})", static_cast<int>(run.status()));
     else
-        TRC_INFO("startup: Run key enabled={}", enable);
+        LOG_INFO("startup: Run key enabled={}", enable);
 }

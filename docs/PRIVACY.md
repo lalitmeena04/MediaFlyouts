@@ -77,8 +77,12 @@ is processed locally and is not sent to the developer.
   raised by the app or by Qt. It can include peripheral device names and model
   identifiers (for example "MX Master 4") because they are needed to diagnose
   battery problems. It never contains media titles, album art, audio,
-  keystrokes, volume levels you set, or any account information. Logs rotate
-  at 2 MB and at most three files are kept (about 6 MB total). Repeated
+  keystrokes, volume levels you set, or any account information. Flyout and
+  taskbar widget diagnostics include event reasons, visibility, monitor and
+  window position. Logs also record media control actions, session counts,
+  peripheral alert counts, dashboard navigation, focus mode and shortcut actions,
+  without recording shortcut key combinations. Repeated diagnostic events are rate-limited. Logs rotate
+  at 2 MB with up to three backups (about 8 MB total). Repeated
   identical lines are collapsed. Delete the folder at any time; the app
   recreates an empty log on next start. Developer builds log at a more
   verbose level.

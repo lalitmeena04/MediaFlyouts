@@ -80,7 +80,7 @@ TrayController::TrayController(const QString& iconFamily, Settings* settings, QO
             return;
         // Packaged installs keep the folder inside the package cache.
         const QString dir = mf::hostVisiblePath(m_settings->configDir());
-        TRC_INFO("tray: open config folder {}", dir.toStdString());
+        LOG_INFO("tray: open config folder {}", dir.toStdString());
         QDesktopServices::openUrl(QUrl::fromLocalFile(dir));
     });
     connect(restartAction, &QAction::triggered, this, &TrayController::restartRequested);
@@ -128,13 +128,13 @@ void TrayController::retranslate() {
         tr("Settings"),     tr("Show Media Flyout"),  tr("Volume Mixer"),         tr("Repository"),
         tr("Report a Bug"), tr("Open Config Folder"), tr("Restart MediaFlyouts"), tr("Quit MediaFlyouts")};
     if(texts.size() != m_actions.size()) {
-        TRC_WARN("tray: action/text count mismatch {} vs {}", m_actions.size(), texts.size());
+        LOG_WARN("tray: action/text count mismatch {} vs {}", m_actions.size(), texts.size());
         return;
     }
     for(int i = 0; i < m_actions.size(); ++i)
         m_actions[i]->setText(texts[i]);
     applyToolTip();
-    TRC_DEBUG("tray: menu retranslated");
+    LOG_DEBUG("tray: menu retranslated");
 }
 
 void TrayController::trackCapabilities(Capabilities* capabilities) {
@@ -161,7 +161,7 @@ void TrayController::show() {
 void TrayController::refreshIcon() {
     if(!m_tray)
         return;
-    TRC_DEBUG("tray: re-applying icon after display change");
+    LOG_DEBUG("tray: re-applying icon after display change");
     m_tray->setIcon(mf::loadAppIcon(m_iconResource));
 }
 
@@ -169,7 +169,7 @@ void TrayController::setIconResource(const QString& resource) {
     if(m_iconResource == resource)
         return;
     m_iconResource = resource;
-    TRC_INFO("tray: icon {}", resource.toStdString());
+    LOG_INFO("tray: icon {}", resource.toStdString());
     if(m_tray)
         m_tray->setIcon(mf::loadAppIcon(m_iconResource));
 }

@@ -42,7 +42,7 @@ void BluetoothConnectionWatcher::start() {
                                                              extraProperties);
         attach(m_classicWatcher);
     } catch(...) {
-        TRC_WARN("bluetooth watcher: classic watcher unavailable");
+        LOG_WARN("bluetooth watcher: classic watcher unavailable");
     }
 
     try {
@@ -50,7 +50,7 @@ void BluetoothConnectionWatcher::start() {
                                                         extraProperties);
         attach(m_leWatcher);
     } catch(...) {
-        TRC_WARN("bluetooth watcher: LE watcher unavailable");
+        LOG_WARN("bluetooth watcher: LE watcher unavailable");
     }
-    TRC_INFO("bluetooth watcher: classic={} le={}", m_classicWatcher != nullptr, m_leWatcher != nullptr);
+    LOG_INFO("bluetooth watcher: classic={} le={}", m_classicWatcher != nullptr, m_leWatcher != nullptr);
 }

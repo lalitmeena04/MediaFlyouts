@@ -51,7 +51,7 @@ Item {
         }
     }
 
-    Switch {
+    SquashSwitch {
         id: sw
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter

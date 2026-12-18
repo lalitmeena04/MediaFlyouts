@@ -2,6 +2,10 @@
 
 #include <memory>
 #include <cmath>
+#include <sstream>
+#include <utility>
+
+#include <spdlog/sinks/ostream_sink.h>
 
 #include <QColor>
 #include <QAccessible>
@@ -30,6 +34,7 @@
 #include "ThemeController.h"
 #include "DiscordVoiceController.h"
 #include "ProGate.h"
+#include "QmlLogger.h"
 
 namespace {
 
@@ -144,6 +149,8 @@ TEST(QmlContractTest, DiscordWidgetIsIndependentAndUpdatesSpeakingRingWithoutRep
             property bool taskbarWidgetAdaptiveColors: false
             property int taskbarWidgetLayout: 0
             property bool peripheralsWidgetSeparatePages: true
+            property bool taskbarAbove: false
+            property string events: ""
             property color accent: "#5865F2"
             property color border: "#333333"
             signal changed()
@@ -151,8 +158,9 @@ TEST(QmlContractTest, DiscordWidgetIsIndependentAndUpdatesSpeakingRingWithoutRep
                 return Qt.point((side === 1 ? (1920 - width) / 2 : 0) + offset, 100)
             }
             function geometry(monitor) { return Qt.rect(0, 0, 1920, 1080) }
-            function pinAboveTaskbar(widget) {}
+            function pinAboveTaskbar(widget) { var wasAbove = taskbarAbove; taskbarAbove = false; return wasAbove }
             function debug(text) {}
+            function event(category, text) { events += category + ": " + text + "\n" }
             function isLocked() { return false }
             function isFullscreen(monitor) { return false }
             function widgetFits(monitor) { return true }
@@ -203,6 +211,17 @@ TEST(QmlContractTest, DiscordWidgetIsIndependentAndUpdatesSpeakingRingWithoutRep
     std::unique_ptr<QObject> widget(component.create());
     ASSERT_TRUE(widget) << component.errorString().toStdString();
     EXPECT_TRUE(widget->property("visible").toBool());
+    ASSERT_TRUE(QMetaObject::invokeMethod(widget.get(), "updatePosition"));
+    mock->setProperty("events", QString());
+    settings.setTaskbarWidgetOffset(30);
+    expectContains(mock->property("events").toString(), QStringLiteral("DiscordWidget.position:"));
+    mock->setProperty("events", QString());
+    ASSERT_TRUE(QMetaObject::invokeMethod(widget.get(), "updatePosition"));
+    EXPECT_TRUE(mock->property("events").toString().isEmpty());
+    mock->setProperty("taskbarAbove", true);
+    ASSERT_TRUE(QMetaObject::invokeMethod(widget.get(), "updatePosition"));
+    expectContains(mock->property("events").toString(),
+                   QStringLiteral("DiscordWidget.stacking: taskbar was above widget; re-pin requested"));
     EXPECT_FALSE(settings.taskbarWidgetEnabled());
     auto* window = qobject_cast<QQuickWindow*>(widget.get());
     ASSERT_TRUE(window);
@@ -579,6 +598,9 @@ TEST(QmlContractTest, MediaEventsSwitchOneFlyoutAndRespectTriggerSettings) {
     Settings settings;
     settings.setOnboardingCompleted(true);
     settings.setReduceMotion(false);
+    settings.setFlyoutPosition(6);
+    settings.setFlyoutMonitor(1);
+    settings.setTaskbarWidgetMonitor(2);
     NowPlaying player;
     ThemeController theme(&settings, &player);
     SourceUrls sourceUrls;
@@ -590,11 +612,14 @@ TEST(QmlContractTest, MediaEventsSwitchOneFlyoutAndRespectTriggerSettings) {
         QtObject {
             property bool mediaSessionAvailable: true
             property int nextUpStyle: 1
-            function shouldBlock(enabled, monitor) { return false }
+            property int lastMonitor: -1
+            property string events: ""
+            function shouldBlock(enabled, monitor) { lastMonitor = monitor; return false }
+            function event(category, message) { events += category + ": " + message + "\n" }
         })", QUrl());
     std::unique_ptr<QObject> platformObject(platform.create());
     ASSERT_TRUE(platformObject) << platform.errorString().toStdString();
-    for(const char* name : {"capabilities", "fullscreen", "pro"})
+    for(const char* name : {"capabilities", "fullscreen", "pro", "log"})
         engine.rootContext()->setContextProperty(QString::fromLatin1(name), platformObject.get());
     engine.rootContext()->setContextProperty(QStringLiteral("settings"), &settings);
     engine.rootContext()->setContextProperty(QStringLiteral("nowPlaying"), &player);
@@ -604,8 +629,9 @@ TEST(QmlContractTest, MediaEventsSwitchOneFlyoutAndRespectTriggerSettings) {
         import MediaFlyouts
         MediaFlyout {
             property int presentations: 0
+            property string lastReason: ""
             property bool cardLeftWindow: false
-            function present() { visible = true; presentations++ }
+            function present(reason) { visible = true; presentations++; lastReason = reason }
             onMorphChanged: if(frameWidth > windowWidth || frameHeight > windowHeight) cardLeftWindow = true
         })", QUrl::fromLocalFile(QStringLiteral(MEDIAFLYOUTS_SOURCE_DIR "/tests/MediaTest.qml")));
     std::unique_ptr<QObject> flyout(component.create());
@@ -624,7 +650,9 @@ TEST(QmlContractTest, MediaEventsSwitchOneFlyoutAndRespectTriggerSettings) {
     track.sourceApp = QStringLiteral("Player.exe");
     track.state = mf::PlaybackState::Playing;
     player.applyTrack(track);
+    EXPECT_EQ(platformObject->property("lastMonitor").toInt(), 2);
     EXPECT_TRUE(flyout->property("showingNowPlaying").toBool());
+    EXPECT_EQ(flyout->property("lastReason").toString(), QStringLiteral("next-up"));
     EXPECT_EQ(flyout->property("height").toInt(), 64);
     EXPECT_FALSE(morphing());
     EXPECT_EQ(cover->width(), 36);
@@ -632,9 +660,12 @@ TEST(QmlContractTest, MediaEventsSwitchOneFlyoutAndRespectTriggerSettings) {
     ASSERT_TRUE(QTest::qWaitForWindowExposed(window));
     player.seekDetected();
     EXPECT_EQ(flyout->property("presentations").toInt(), 1);
+    settings.setFlyoutPosition(4);
     track.state = mf::PlaybackState::Paused;
     player.applyTrack(track);
+    EXPECT_EQ(platformObject->property("lastMonitor").toInt(), 1);
     EXPECT_FALSE(flyout->property("showingNowPlaying").toBool());
+    EXPECT_EQ(flyout->property("lastReason").toString(), QStringLiteral("playback"));
     // The window takes both sizes at once. The card starts as the pill and keeps its bottom edge.
     EXPECT_TRUE(morphing());
     EXPECT_EQ(window->width(), 380);
@@ -667,10 +698,87 @@ TEST(QmlContractTest, MediaEventsSwitchOneFlyoutAndRespectTriggerSettings) {
     settings.setMediaFlyoutOnSeek(true);
     player.seekDetected();
     EXPECT_FALSE(flyout->property("showingNowPlaying").toBool());
+    EXPECT_EQ(flyout->property("lastReason").toString(), QStringLiteral("seek"));
     settings.setMediaFlyoutAlwaysDisplay(true);
     player.nextUpRequested();
     EXPECT_FALSE(flyout->property("showingNowPlaying").toBool());
     EXPECT_EQ(flyout->property("presentations").toInt(), 5);
+    expectContains(platformObject->property("events").toString(), QStringLiteral("MediaFlyout.trigger: event=next-up"));
+    expectContains(platformObject->property("events").toString(), QStringLiteral("MediaFlyout.trigger: event=seek"));
+    settings.setFocusMode(true);
+    ASSERT_TRUE(QMetaObject::invokeMethod(flyout.get(), "showFlyout", Q_ARG(QVariant, false),
+                                          Q_ARG(QVariant, false), Q_ARG(QVariant, QStringLiteral("playback"))));
+    EXPECT_EQ(flyout->property("presentations").toInt(), 5);
+    expectContains(platformObject->property("events").toString(),
+                   QStringLiteral("MediaFlyout.blocked: reason=focus-mode trigger=playback"));
+}
+
+TEST(QmlContractTest, CanceledMediaSeekResumesAutoHideUnlessPinned) {
+    mftest::clearUserSettings();
+    Settings settings;
+    settings.setOnboardingCompleted(true);
+    settings.setReduceMotion(true);
+    settings.setMediaFlyoutOnPlayback(false);
+    NowPlaying player;
+    mf::TrackInfo track;
+    track.title = QStringLiteral("Track");
+    track.sourceApp = QStringLiteral("Player.exe");
+    track.state = mf::PlaybackState::Paused;
+    track.canSeek = true;
+    player.applyTrack(track);
+    ThemeController theme(&settings, &player);
+    SourceUrls sourceUrls;
+    QQmlEngine engine;
+    engine.addUrlInterceptor(&sourceUrls);
+    engine.addImportPath(QStringLiteral(MEDIAFLYOUTS_QML_IMPORT_DIR));
+    QQmlComponent platform(&engine);
+    platform.setData(R"(import QtQuick
+        QtObject {
+            property bool mediaSessionAvailable: true
+            property int nextUpStyle: 1
+            property string events: ""
+            function shouldBlock(enabled, monitor) { return false }
+            function pinTopmost(window) {}
+            function debug(message) {}
+            function event(category, message) { events += category + ": " + message + "\n" }
+        })", QUrl());
+    std::unique_ptr<QObject> platformObject(platform.create());
+    ASSERT_TRUE(platformObject) << platform.errorString().toStdString();
+    for(const char* name : {"capabilities", "fullscreen", "pro", "log", "windowEffects", "taskbar"})
+        engine.rootContext()->setContextProperty(QString::fromLatin1(name), platformObject.get());
+    engine.rootContext()->setContextProperty(QStringLiteral("settings"), &settings);
+    engine.rootContext()->setContextProperty(QStringLiteral("nowPlaying"), &player);
+    engine.rootContext()->setContextProperty(QStringLiteral("theme"), &theme);
+    QQmlComponent component(&engine);
+    component.setData(R"(import QtQuick
+        import MediaFlyouts
+        MediaFlyout { hideInterval: 150; homeX: -3000; homeY: -3000 })",
+        QUrl::fromLocalFile(QStringLiteral(MEDIAFLYOUTS_SOURCE_DIR "/tests/MediaSeekTest.qml")));
+    std::unique_ptr<QObject> flyout(component.create());
+    ASSERT_TRUE(flyout) << component.errorString().toStdString();
+    auto* seek = flyout->findChild<QObject*>(QStringLiteral("mediaSeekArea"));
+    auto* seekTrack = flyout->findChild<QObject*>(QStringLiteral("mediaSeekTrack"));
+    ASSERT_TRUE(seek);
+    ASSERT_TRUE(seekTrack);
+    ASSERT_TRUE(QMetaObject::invokeMethod(flyout.get(), "showFlyout", Q_ARG(QVariant, false),
+                                          Q_ARG(QVariant, false), Q_ARG(QVariant, QStringLiteral("test"))));
+    ASSERT_TRUE(QMetaObject::invokeMethod(seek, "scrubStarted", Q_ARG(double, 0.5)));
+    EXPECT_EQ(seekTrack->property("dragFraction").toDouble(), 0.5);
+    QTest::qWait(300);
+    EXPECT_TRUE(flyout->property("visible").toBool());
+    ASSERT_TRUE(QMetaObject::invokeMethod(seek, "canceled"));
+    EXPECT_EQ(seekTrack->property("dragFraction").toDouble(), -1);
+    ASSERT_TRUE(QTest::qWaitFor([&flyout] { return !flyout->property("visible").toBool(); }, 2000));
+    expectContains(platformObject->property("events").toString(), QStringLiteral("reason=seek-canceled"));
+
+    settings.setMediaFlyoutAlwaysDisplay(true);
+    ASSERT_TRUE(QMetaObject::invokeMethod(flyout.get(), "showFlyout", Q_ARG(QVariant, false),
+                                          Q_ARG(QVariant, false), Q_ARG(QVariant, QStringLiteral("test"))));
+    ASSERT_TRUE(QMetaObject::invokeMethod(seek, "scrubStarted", Q_ARG(double, 0.5)));
+    ASSERT_TRUE(QMetaObject::invokeMethod(seek, "canceled"));
+    EXPECT_EQ(seekTrack->property("dragFraction").toDouble(), -1);
+    QTest::qWait(300);
+    EXPECT_TRUE(flyout->property("visible").toBool());
 }
 
 TEST(QmlContractTest, ResizingFlyoutKeepsItsScreenEdge) {
@@ -727,6 +835,47 @@ TEST(QmlContractTest, ResizingFlyoutKeepsItsScreenEdge) {
     EXPECT_NE(move(100, 300), 300);
     // Own resize: no slide, the anchored edge must not move.
     EXPECT_EQ(move(200, 200), 200);
+}
+
+TEST(QmlContractTest, FlyoutsAboveWidgetShareStackDespiteDifferentMonitorSettings) {
+    const QString app = loadSource("Views/App.qml");
+    const int start = app.indexOf(QStringLiteral("function positionIndexFor(f)"));
+    const int end = app.indexOf(QStringLiteral("property Connections settingsConnection"), start);
+    ASSERT_GE(start, 0);
+    ASSERT_GT(end, start);
+    QJSEngine js;
+    const QJSValue setup = js.evaluate(R"(
+        var Qt = { point: function(x, y) { return {x: x, y: y}; } };
+        var settings = { flyoutPosition: 6, flyoutMonitor: 0,
+                         peripheralFlyoutPosition: 6, peripheralFlyoutMonitor: 2,
+                         taskbarWidgetMonitor: 2, taskbarWidgetSide: 0, taskbarWidgetOffset: 0,
+                         effectiveFlyoutMonitor: function(position, monitor) {
+                             return position === 6 ? this.taskbarWidgetMonitor : monitor;
+                         } };
+        function makeFlyout(width, height) {
+            return { visible: true, width: width, height: height,
+                     placeAt: function(x, y) { this.x = x; this.y = y; } };
+        }
+        var flyout = makeFlyout(380, 160);
+        var peripheralFlyout = makeFlyout(192, 90);
+        var volumeFlyout = {}, chargerFlyout = {};
+        var flyoutStack = [flyout, peripheralFlyout];
+        var taskbarWidget = {width: 220, height: 40};
+        var taskbar = {widgetPosition: function() { return Qt.point(100, 1000); }};
+        var monitors = {geometry: function() { return {x: 0, width: 1920}; }};
+        var placement = {positionAt: function(w, h, p, m) { return Qt.point(m * 1000, 1000); }};
+    )" + app.mid(start, end - start));
+    ASSERT_FALSE(setup.isError()) << setup.toString().toStdString();
+    const QJSValue above = js.evaluate(
+        QStringLiteral("restack(); [flyout.x, flyout.y, peripheralFlyout.x, peripheralFlyout.y].join()"));
+    ASSERT_FALSE(above.isError()) << above.toString().toStdString();
+    EXPECT_EQ(above.toString(), QStringLiteral("20,828,114,728"));
+
+    const QJSValue separate = js.evaluate(
+        QStringLiteral("settings.flyoutPosition = 4; settings.peripheralFlyoutPosition = 4;"
+                       "restack(); [flyout.x, flyout.y, peripheralFlyout.x, peripheralFlyout.y].join()"));
+    ASSERT_FALSE(separate.isError()) << separate.toString().toStdString();
+    EXPECT_EQ(separate.toString(), QStringLiteral("0,1000,2000,1000"));
 }
 
 TEST(QmlContractTest, SharedClickAndTransportComponentsReplaceInlineControls) {
@@ -1174,7 +1323,7 @@ TEST(QmlContractTest, DashboardResetsScrollPositionWhenPageChanges) {
     const QString source = loadSource("Views/Dashboard.qml");
 
     expectContains(source, QStringLiteral("id: pageScroll"));
-    expectContains(source, QStringLiteral("onCurrentIndexChanged: pageScroll.contentItem.contentY = 0"));
+    expectContains(source, QStringLiteral("pageScroll.contentItem.contentY = 0"));
 }
 
 TEST(QmlContractTest, AboutPageUsesTheGitHubBrandMark) {
@@ -1522,7 +1671,7 @@ TEST(QmlContractTest, FlyoutsGateOnPlatformCapabilities) {
 TEST(QmlContractTest, FlyoutBasePinsWindowTopmostWhenPresented) {
     const QString source = loadSource("Views/FlyoutBase.qml");
 
-    expectContains(source, QStringLiteral("function present()"));
+    expectContains(source, QStringLiteral("function present(reason)"));
     expectContains(source, QStringLiteral("base.visible = true"));
     expectContains(source, QStringLiteral("windowEffects.pinTopmost(base)"));
     expectContains(source, QStringLiteral("taskbar.pinTopmost(base)"));
@@ -1537,10 +1686,10 @@ TEST(QmlContractTest, SettingRowSupportsUnavailableState) {
 TEST(QmlContractTest, FlyoutBaseOwnsSharedWindowChromeAndTiming) {
     const QString base = loadSource("Views/FlyoutBase.qml");
     expectContains(base, QStringLiteral("flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool"));
-    expectContains(base, QStringLiteral("function present()"));
-    expectContains(base, QStringLiteral("function hideFlyout()"));
-    expectContains(base, QStringLiteral("function stopAutoHide()"));
-    expectContains(base, QStringLiteral("function restartAutoHide()"));
+    expectContains(base, QStringLiteral("function present(reason)"));
+    expectContains(base, QStringLiteral("function hideFlyout(reason)"));
+    expectContains(base, QStringLiteral("function stopAutoHide(reason)"));
+    expectContains(base, QStringLiteral("function restartAutoHide(reason)"));
     expectContains(base, QStringLiteral("property int hideInterval"));
 }
 
@@ -1729,6 +1878,7 @@ TEST(QmlContractTest, PeripheralStackCanGroupConnectionTypesWithoutClippingOrCha
             function geometry(monitor) { return Qt.rect(0, 0, 1920, 1080) }
             function pinAboveTaskbar(widget) {}
             function debug(text) {}
+            function event(category, text) {}
             function isLocked() { return false }
             function isFullscreen(monitor) { return false }
             function widgetFits(monitor) { return true }
@@ -1848,7 +1998,7 @@ TEST(QmlContractTest, PhaseOneControlsWireFocusMotionSizingAndGlobalShortcuts) {
     expectContains(dashboard, QStringLiteral("shortcutToggleFocusMode"));
 
     const QString app = loadSource("Views/App.qml");
-    expectContains(app, QStringLiteral("flyout.showFlyout(true)"));
+    expectContains(app, QStringLiteral("flyout.showFlyout(true, false, \"widget\")"));
     expectContains(app, QStringLiteral("taskbarWidget.toggleVisibility()"));
     expectContains(app, QStringLiteral("peripheralsWidget.toggleVisibility()"));
     expectContains(app, QStringLiteral("settings.focusMode = !settings.focusMode"));
@@ -1933,8 +2083,8 @@ TEST(QmlContractTest, PeekAreaHoldsTheFlyoutOpenWhileHovered) {
     expectContains(source, QStringLiteral("property var flyout"));
     expectContains(source, QStringLiteral("property bool pinned"));
     expectContains(source, QStringLiteral("hoverEnabled: true"));
-    expectContains(source, QStringLiteral("onEntered: if(peek.flyout) peek.flyout.stopAutoHide()"));
-    expectContains(source, QStringLiteral("onExited: if(peek.flyout && !peek.pinned && !peek.swiped) peek.flyout.restartAutoHide()"));
+    expectContains(source, QStringLiteral("onEntered: if(peek.flyout) peek.flyout.stopAutoHide(\"hover\")"));
+    expectContains(source, QStringLiteral("onExited: if(peek.flyout && !peek.pinned && !peek.swiped) peek.flyout.restartAutoHide(\"hover-exit\")"));
 }
 
 TEST(QmlContractTest, PeekAreaRecognizesSwipeAndSkipsClick) {
@@ -1950,6 +2100,106 @@ TEST(QmlContractTest, PeekAreaRecognizesSwipeAndSkipsClick) {
     expectContains(source, QStringLiteral("onClicked: if(peek.flyout && !peek.pinned && !peek.swiped) peek.flyout.restartAutoHide()"));
     expectContains(source, QStringLiteral("onCanceled:"));
     expectContains(source, QStringLiteral("peek.flyout.releaseSwipe(0, 0, 0)"));
+}
+
+TEST(QmlContractTest, DiagnosticEventsAreRateLimitedPerCategoryAndSummarized) {
+    struct LoggerCapture {
+        std::ostringstream stream;
+        std::shared_ptr<spdlog::logger> previous = spdlog::default_logger();
+        LoggerCapture() {
+            auto sink = std::make_shared<spdlog::sinks::ostream_sink_mt>(stream);
+            auto logger = std::make_shared<spdlog::logger>("test-events", sink);
+            logger->set_pattern("%v");
+            logger->set_level(spdlog::level::info);
+            spdlog::set_default_logger(logger);
+        }
+        ~LoggerCapture() { spdlog::set_default_logger(previous); }
+    } capture;
+
+    QmlLogger logger;
+    for(int i = 0; i < 25; ++i)
+        logger.event(QStringLiteral("volume.present"), QStringLiteral("entry"));
+    logger.event(QStringLiteral("widget.visibility"), QStringLiteral("shown"));
+    QString output = QString::fromStdString(capture.stream.str());
+    EXPECT_EQ(output.count(QStringLiteral("[event] volume.present: further events suppressed")), 1);
+    ASSERT_TRUE(QMetaObject::invokeMethod(&logger, "flushEvents"));
+    output = QString::fromStdString(capture.stream.str());
+    EXPECT_EQ(output.count(QStringLiteral("[event] volume.present: entry")), 20);
+    EXPECT_TRUE(output.contains(QStringLiteral("[event] volume.present: suppressed 5 additional events")));
+    EXPECT_TRUE(output.contains(QStringLiteral("[event] widget.visibility: shown")));
+    logger.event(QStringLiteral("volume.present"), QStringLiteral("after reset"));
+    output = QString::fromStdString(capture.stream.str());
+    EXPECT_TRUE(output.contains(QStringLiteral("[event] volume.present: after reset")));
+}
+
+TEST(QmlContractTest, SwipeStateDoesNotPreventAutoHideOnNextPresentation) {
+    mftest::clearUserSettings();
+    Settings settings;
+    settings.setReduceMotion(true);
+    SourceUrls sourceUrls;
+    QQmlEngine engine;
+    engine.addUrlInterceptor(&sourceUrls);
+    engine.addImportPath(QStringLiteral(MEDIAFLYOUTS_QML_IMPORT_DIR));
+    engine.rootContext()->setContextProperty(QStringLiteral("settings"), &settings);
+    QQmlComponent platform(&engine);
+    platform.setData(R"(import QtQuick
+        QtObject {
+            property string events: ""
+            function debug(message) {}
+            function event(category, message) { events += category + ": " + message + "\n" }
+            function pinTopmost(window) {}
+        })", QUrl());
+    std::unique_ptr<QObject> platformObject(platform.create());
+    ASSERT_TRUE(platformObject) << platform.errorString().toStdString();
+    for(const char* name : {"log", "windowEffects", "taskbar"})
+        engine.rootContext()->setContextProperty(QString::fromLatin1(name), platformObject.get());
+
+    QQmlComponent component(&engine);
+    component.setData(R"(import QtQuick
+        import MediaFlyouts
+        FlyoutBase {
+            id: base
+            width: 100
+            height: 100
+            homeX: -10000
+            homeY: -10000
+            hideInterval: 200
+            PeekArea { objectName: "peek"; flyout: base }
+        })", QUrl::fromLocalFile(QStringLiteral(MEDIAFLYOUTS_SOURCE_DIR "/tests/PeekTest.qml")));
+    std::unique_ptr<QObject> flyout(component.create());
+    ASSERT_TRUE(flyout) << component.errorString().toStdString();
+    auto* peek = flyout->findChild<QObject*>(QStringLiteral("peek"));
+    ASSERT_TRUE(peek);
+    ASSERT_TRUE(QMetaObject::invokeMethod(flyout.get(), "present", Q_ARG(QVariant, QString())));
+    ASSERT_TRUE(QMetaObject::invokeMethod(peek, "entered"));
+    peek->setProperty("swiped", true);
+    ASSERT_TRUE(QMetaObject::invokeMethod(peek, "exited"));
+    QTest::qWait(300);
+    EXPECT_TRUE(flyout->property("visible").toBool());
+
+    // Present again before the old window is hidden.
+    ASSERT_TRUE(QMetaObject::invokeMethod(flyout.get(), "present", Q_ARG(QVariant, QString())));
+    EXPECT_FALSE(peek->property("swiped").toBool());
+    ASSERT_TRUE(QMetaObject::invokeMethod(peek, "entered"));
+    ASSERT_TRUE(QMetaObject::invokeMethod(peek, "exited"));
+    ASSERT_TRUE(QTest::qWaitFor([&flyout] { return !flyout->property("visible").toBool(); }, 2000));
+    const QString events = platformObject->property("events").toString();
+    expectContains(events, QStringLiteral("Flyout.present: reason=requested"));
+    expectContains(events, QStringLiteral("Flyout.placement: x="));
+    expectContains(events, QStringLiteral("Flyout.autoHide: paused reason=hover"));
+    expectContains(events, QStringLiteral("Flyout.autoHide: resumed reason=hover-exit"));
+    expectContains(events, QStringLiteral("Flyout.visibility: hide reason=timeout"));
+    expectContains(events, QStringLiteral("Flyout.visibility: hidden"));
+
+    ASSERT_TRUE(QMetaObject::invokeMethod(flyout.get(), "present", Q_ARG(QVariant, QString())));
+    peek->setProperty("swiped", true);
+    ASSERT_TRUE(QMetaObject::invokeMethod(flyout.get(), "hideFlyout", Q_ARG(QVariant, QString())));
+    ASSERT_TRUE(QTest::qWaitFor([&flyout] { return !flyout->property("visible").toBool(); }, 2000));
+    ASSERT_TRUE(QMetaObject::invokeMethod(flyout.get(), "present", Q_ARG(QVariant, QString())));
+    EXPECT_FALSE(peek->property("swiped").toBool());
+    ASSERT_TRUE(QMetaObject::invokeMethod(peek, "entered"));
+    ASSERT_TRUE(QMetaObject::invokeMethod(peek, "exited"));
+    ASSERT_TRUE(QTest::qWaitFor([&flyout] { return !flyout->property("visible").toBool(); }, 2000));
 }
 
 TEST(QmlContractTest, FlyoutBaseFlingsTheWindowOnSwipe) {
@@ -2001,13 +2251,42 @@ TEST(QmlContractTest, DashboardExposesSwipeDismissSetting) {
 
 TEST(QmlContractTest, FlyoutsUsePeekAreaInsteadOfInlineHoverHandling) {
     for(const char* path : {"Views/MediaFlyout.qml", "Views/VolumeFlyout.qml",
-                            "Views/PeripheralFlyout.qml", "Views/ChargerFlyout.qml"}) {
+                            "Views/LockKeysFlyout.qml", "Views/PeripheralFlyout.qml",
+                            "Views/ChargerFlyout.qml"}) {
         const QString source = loadSource(path);
         expectContains(source, QStringLiteral("PeekArea {"));
         expectContains(source, QStringLiteral("flyout: root"));
     }
     expectContains(loadSource("Views/MediaFlyout.qml"), QStringLiteral("pinned: settings.mediaFlyoutAlwaysDisplay"));
     expectContains(loadSource("Views/VolumeFlyout.qml"), QStringLiteral("pinned: root.expanded"));
+}
+
+TEST(QmlContractTest, RedundantFlyoutSettingsFollowDependencies) {
+    const QString dashboard = loadSource("Views/Dashboard.qml");
+
+    expectContains(dashboard, QStringLiteral("visible: !settings.flyoutMonitorOverrideEnabled\n                                    && settings.volumeFlyoutPosition !== 6"));
+    expectContains(dashboard, QStringLiteral("visible: !settings.flyoutMonitorOverrideEnabled\n                                    && settings.peripheralFlyoutPosition !== 6"));
+    expectContains(dashboard, QStringLiteral("visible: !settings.flyoutMonitorOverrideEnabled\n                                    && settings.chargerFlyoutPosition !== 6"));
+    expectContains(dashboard, QStringLiteral("visible: settings.flyoutPosition !== 6\n                            || (settings.flyoutMonitorOverrideEnabled\n                                && (settings.volumeFlyoutPosition !== 6\n                                    || settings.peripheralFlyoutPosition !== 6\n                                    || settings.chargerFlyoutPosition !== 6))"));
+    expectContains(dashboard, QStringLiteral("visible: settings.volumeFlyoutPosition !== 6\n                            || settings.peripheralFlyoutPosition !== 6\n                            || settings.chargerFlyoutPosition !== 6"));
+    expectContains(dashboard, QStringLiteral("visible: !settings.mediaFlyoutAlwaysDisplay"));
+    expectContains(dashboard, QStringLiteral("visible: settings.nextUpEnabled"));
+    expectContains(dashboard, QStringLiteral("visible: settings.flyoutAnimationSpeed !== 0"));
+}
+
+TEST(QmlContractTest, AllFlyoutFullscreenChecksUseEffectiveMonitor) {
+    for(const auto& entry : {
+            std::pair{"Views/MediaFlyout.qml", "settings.flyoutPosition, settings.flyoutMonitor"},
+            std::pair{"Views/LockKeysFlyout.qml", "settings.flyoutPosition, settings.flyoutMonitor"},
+            std::pair{"Views/VolumeFlyout.qml", "settings.volumeFlyoutPosition, settings.volumeFlyoutMonitor"},
+            std::pair{"Views/PeripheralFlyout.qml", "settings.peripheralFlyoutPosition, settings.peripheralFlyoutMonitor"},
+            std::pair{"Views/ChargerFlyout.qml", "settings.chargerFlyoutPosition, settings.chargerFlyoutMonitor"}}) {
+        const QString source = loadSource(entry.first);
+        expectContains(source, QStringLiteral("fullscreen.shouldBlock(settings.disableOnFullscreen,"));
+        expectContains(source, QStringLiteral("settings.effectiveFlyoutMonitor(%1)").arg(QLatin1String(entry.second)));
+    }
+    expectContains(loadSource("Views/App.qml"),
+                   QStringLiteral("settings.effectiveFlyoutMonitor(posIndex, monitorFor(f))"));
 }
 
 TEST(QmlContractTest, AllFlyoutsRestackOnSizeChange) {
@@ -2024,11 +2303,102 @@ TEST(QmlContractTest, AllFlyoutsRestackOnSizeChange) {
     }
 }
 
-TEST(QmlContractTest, SettingComboKeepsSelectionWhenTheModelIsReplaced) {
+TEST(QmlContractTest, SettingComboUsesPillsBoundToTheCurrentSelection) {
     const QString combo = loadSource("Views/SettingCombo.qml");
-    expectContains(combo, QStringLiteral("onModelChanged: currentIndex = Qt.binding(function() { return root.currentIndex })"));
+    expectContains(combo, QStringLiteral("model: root.dropDown ? [] : root.model"));
+    expectContains(combo, QStringLiteral("index === root.currentIndex"));
+    expectContains(combo, QStringLiteral("onClicked: root.activated(index)"));
     const QString dashboard = loadSource("Views/Dashboard.qml");
     EXPECT_GE(dashboard.count(QStringLiteral("model: monitors.names")), 5);
+}
+
+TEST(QmlContractTest, SelectedSettingsUseDropDowns) {
+    const QString dashboard = loadSource("Views/Dashboard.qml");
+    for(const char* label : {"Flyout position", "Volume flyout position", "Peripheral flyout position",
+                             "Charger flyout position", "Monitor", "Volume flyout monitor",
+                             "Peripheral flyout monitor", "Charger flyout monitor", "Widget monitor",
+                             "Filter mode", "Language"}) {
+        const QString marker = QStringLiteral("label: qsTr(\"%1\")").arg(QLatin1String(label));
+        const int start = dashboard.indexOf(marker);
+        ASSERT_GE(start, 0) << label;
+        EXPECT_TRUE(dashboard.mid(start, marker.size() + 80).contains(QStringLiteral("dropDown: true"))) << label;
+    }
+}
+
+TEST(QmlContractTest, SettingDropDownRetainsSelectionWhenModelChanges) {
+    QObject theme;
+    for(const char* name : {"textPrimary", "textTertiary", "accentBadge", "cardHover", "card", "accent", "border"})
+        theme.setProperty(name, QColor(Qt::black));
+    SourceUrls sourceUrls;
+    QQmlEngine engine;
+    engine.addUrlInterceptor(&sourceUrls);
+    engine.addImportPath(QStringLiteral(MEDIAFLYOUTS_QML_IMPORT_DIR));
+    engine.rootContext()->setContextProperty(QStringLiteral("theme"), &theme);
+    QQmlComponent component(&engine,
+                            QUrl::fromLocalFile(QStringLiteral(MEDIAFLYOUTS_SOURCE_DIR "/Views/SettingCombo.qml")));
+    ASSERT_TRUE(component.isReady()) << component.errorString().toStdString();
+    std::unique_ptr<QObject> control(component.create());
+    ASSERT_NE(control, nullptr) << component.errorString().toStdString();
+    auto* item = qobject_cast<QQuickItem*>(control.get());
+    ASSERT_NE(item, nullptr);
+    item->setWidth(400);
+    control->setProperty("dropDown", true);
+    control->setProperty("model", QStringList{QStringLiteral("First"), QStringLiteral("Second")});
+    control->setProperty("currentIndex", 1);
+    QCoreApplication::processEvents();
+    auto* combo = findVisualItem(item, QStringLiteral("settingDropDown"));
+    ASSERT_NE(combo, nullptr);
+    EXPECT_TRUE(combo->isVisible());
+    EXPECT_EQ(combo->property("currentIndex").toInt(), 1);
+    EXPECT_EQ(findVisualItem(item, QStringLiteral("settingPill-0")), nullptr);
+    control->setProperty("model", QStringList{QStringLiteral("New first"), QStringLiteral("New second")});
+    QCoreApplication::processEvents();
+    EXPECT_EQ(combo->property("currentIndex").toInt(), 1);
+    QSignalSpy activated(control.get(), SIGNAL(activated(int)));
+    ASSERT_TRUE(QMetaObject::invokeMethod(combo, "activated", Q_ARG(int, 1)));
+    ASSERT_EQ(activated.size(), 1);
+    EXPECT_EQ(activated.takeFirst().at(0).toInt(), 1);
+}
+
+TEST(QmlContractTest, SettingPillsFollowModelChangesAndEmitSelection) {
+    QObject theme;
+    for(const char* name : {"textPrimary", "textTertiary", "accentBadge", "cardHover", "card", "accent", "border"})
+        theme.setProperty(name, QColor(Qt::black));
+    SourceUrls sourceUrls;
+    QQmlEngine engine;
+    engine.addUrlInterceptor(&sourceUrls);
+    engine.addImportPath(QStringLiteral(MEDIAFLYOUTS_QML_IMPORT_DIR));
+    engine.rootContext()->setContextProperty(QStringLiteral("theme"), &theme);
+    QQmlComponent component(&engine,
+                            QUrl::fromLocalFile(QStringLiteral(MEDIAFLYOUTS_SOURCE_DIR "/Views/SettingCombo.qml")));
+    ASSERT_TRUE(component.isReady()) << component.errorString().toStdString();
+    std::unique_ptr<QObject> control(component.create());
+    ASSERT_NE(control, nullptr) << component.errorString().toStdString();
+    auto* item = qobject_cast<QQuickItem*>(control.get());
+    ASSERT_NE(item, nullptr);
+    item->setWidth(400);
+    control->setProperty("model", QStringList{QStringLiteral("First"), QStringLiteral("Second")});
+    control->setProperty("currentIndex", 1);
+    QCoreApplication::processEvents();
+    auto* second = findVisualItem(item, QStringLiteral("settingPill-1"));
+    ASSERT_NE(second, nullptr);
+    EXPECT_TRUE(second->property("selected").toBool());
+    QSignalSpy activated(control.get(), SIGNAL(activated(int)));
+    ASSERT_TRUE(QMetaObject::invokeMethod(second, "clicked"));
+    ASSERT_EQ(activated.size(), 1);
+    EXPECT_EQ(activated.takeFirst().at(0).toInt(), 1);
+    control->setProperty("model", QStringList{QStringLiteral("Only")});
+    QCoreApplication::processEvents();
+    EXPECT_EQ(findVisualItem(item, QStringLiteral("settingPill-1")), nullptr);
+}
+
+TEST(QmlContractTest, SettingsSwitchesUseReducedMotionAwareSquash) {
+    for(const char* path : {"Views/SettingRow.qml", "Views/SettingSection.qml", "Views/PeripheralRow.qml"})
+        expectContains(loadSource(path), QStringLiteral("SquashSwitch {"));
+    const QString control = loadSource("Views/SquashSwitch.qml");
+    expectContains(control, QStringLiteral("if(!settings.reduceMotion)"));
+    expectContains(control, QStringLiteral("squashAnimation.restart()"));
+    expectContains(control, QStringLiteral("squashAnimation.stop()"));
 }
 
 TEST(QmlContractTest, DockableWidgetRedocksOnSizeChange) {
@@ -2107,7 +2477,13 @@ TEST(QmlContractTest, ScrubAreaReportsTrackPositionAsFraction) {
     expectContains(source, QStringLiteral("signal scrubStarted(real fraction)"));
     expectContains(source, QStringLiteral("signal scrubMoved(real fraction)"));
     expectContains(source, QStringLiteral("signal scrubEnded(real fraction)"));
+    expectContains(source, QStringLiteral("signal scrubCanceled()"));
+    expectContains(source, QStringLiteral("onCanceled: scrub.scrubCanceled()"));
     expectContains(source, QStringLiteral("Math.max(0, Math.min(1, px / scrub.trackWidth))"));
+    expectContains(loadSource("Views/Dashboard.qml"),
+                   QStringLiteral("onScrubCanceled: dashboardSeekTrack.dragFraction = -1"));
+    expectContains(loadSource("Views/VolumeFlyout.qml"),
+                   QStringLiteral("onScrubCanceled: root.appDragging = false"));
 }
 
 TEST(QmlContractTest, DraggableTracksUseScrubAreaWithoutInlineMath) {

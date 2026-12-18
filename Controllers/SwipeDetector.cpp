@@ -6,7 +6,7 @@ SwipeDetector::SwipeDetector(QObject* parent) : QObject(parent) {}
 
 int SwipeDetector::recognize(qreal dx, qreal dy, int elapsedMs) const {
     const auto direction = mf::recognizeSwipe(QPointF(dx, dy), elapsedMs, m_thresholds);
-    TRC_DEBUG("swipe: dx={} dy={} ms={} -> {}", dx, dy, elapsedMs, static_cast<int>(direction));
+    LOG_DEBUG("swipe: dx={} dy={} ms={} -> {}", dx, dy, elapsedMs, static_cast<int>(direction));
     return static_cast<int>(direction);
 }
 

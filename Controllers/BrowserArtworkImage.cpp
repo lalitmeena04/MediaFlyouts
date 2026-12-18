@@ -42,7 +42,7 @@ QStringList firefoxAppUserModelIds() {
             }
         }
     }
-    TRC_DEBUG("browser artwork: found {} Firefox session identities", ids.size());
+    LOG_DEBUG("browser artwork: found {} Firefox session identities", ids.size());
 #endif
     return ids;
 }
@@ -68,12 +68,12 @@ QImage browserExecutableIcon(const QString& browser) {
     }
 #endif
     if(path.isEmpty()) {
-        TRC_DEBUG("browser artwork: executable not found for {}", browser.toStdString());
+        LOG_DEBUG("browser artwork: executable not found for {}", browser.toStdString());
         return {};
     }
     const QImage icon = QFileIconProvider().icon(QFileInfo(path)).pixmap(32, 32).toImage();
     if(icon.isNull())
-        TRC_DEBUG("browser artwork: executable icon unavailable for {}", browser.toStdString());
+        LOG_DEBUG("browser artwork: executable icon unavailable for {}", browser.toStdString());
     return icon;
 }
 
@@ -110,7 +110,7 @@ QImage chooseBrowserArtwork(const QImage& mediaArt, const QImage& favicon, const
     if(mediaArt.isNull())
         return favicon;
     const double difference = browserIconDifference(mediaArt, browserIcon);
-    TRC_DEBUG("browser artwork: thumbnail and executable icon difference {:.3f}", difference);
+    LOG_DEBUG("browser artwork: thumbnail and executable icon difference {:.3f}", difference);
     return difference <= 0.15 ? favicon : mediaArt;
 }
 

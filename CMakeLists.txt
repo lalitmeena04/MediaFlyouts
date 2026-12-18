@@ -368,6 +368,7 @@ qt_add_qml_module(MediaFlyouts
         Views/SettingSection.qml
         Views/SettingSlider.qml
         Views/SlideFade.qml
+        Views/SquashSwitch.qml
         Views/SupportPage.qml
         Views/TaskbarVisualizer.qml
         Views/TaskbarWidget.qml

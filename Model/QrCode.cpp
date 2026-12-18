@@ -31,7 +31,7 @@ QImage renderQrCode(const QString& text, int modulePx, int quiet) {
         }
         return image;
     } catch(const std::exception& e) {
-        TRC_WARN("qr: cannot encode {} chars: {}", text.size(), e.what());
+        LOG_WARN("qr: cannot encode {} chars: {}", text.size(), e.what());
         return {};
     }
 }

@@ -85,9 +85,9 @@ MainControllerClass::MainControllerClass(QApplication& app) : m_app(app) {
     QApplication::setApplicationVersion(QStringLiteral(MEDIAFLYOUTS_VERSION));
 
     const QString logFile = mf::initLogging();
-    TRC_INFO("==== MediaFlyouts {} starting ====", MEDIAFLYOUTS_VERSION);
-    TRC_INFO("log file: {}", logFile.toStdString());
-    TRC_INFO("os: {} ({}), qt {}", QSysInfo::prettyProductName().toStdString(), QSysInfo::kernelVersion().toStdString(),
+    LOG_INFO("==== MediaFlyouts {} starting ====", MEDIAFLYOUTS_VERSION);
+    LOG_INFO("log file: {}", logFile.toStdString());
+    LOG_INFO("os: {} ({}), qt {}", QSysInfo::prettyProductName().toStdString(), QSysInfo::kernelVersion().toStdString(),
              qVersion());
     // Every QML Window inherits this icon for its frame and taskbar button.
     m_appIconResource = mf::kAppIconResource;
@@ -101,19 +101,19 @@ MainControllerClass::MainControllerClass(QApplication& app) : m_app(app) {
     m_primary = true;
 
     loadIconFont();
-    TRC_INFO("startup: icon font loaded at {} ms", startupTimer.elapsed());
+    LOG_INFO("startup: icon font loaded at {} ms", startupTimer.elapsed());
     buildCoreSubsystems();
-    TRC_INFO("startup: core subsystems built at {} ms", startupTimer.elapsed());
+    LOG_INFO("startup: core subsystems built at {} ms", startupTimer.elapsed());
 #ifdef Q_OS_WIN
     buildPlatformSubsystems();
-    TRC_INFO("startup: platform subsystems built at {} ms", startupTimer.elapsed());
+    LOG_INFO("startup: platform subsystems built at {} ms", startupTimer.elapsed());
 #endif
     // After the platform gateway exists, so the first Store refresh runs at startup.
     m_entitlement->start();
-    TRC_INFO("startup: entitlement started at {} ms", startupTimer.elapsed());
+    LOG_INFO("startup: entitlement started at {} ms", startupTimer.elapsed());
     registerContextProperties();
     m_engine->loadFromModule("MediaFlyouts", "App");
-    TRC_INFO("startup: QML module loaded at {} ms", startupTimer.elapsed());
+    LOG_INFO("startup: QML module loaded at {} ms", startupTimer.elapsed());
 }
 
 MainControllerClass::~MainControllerClass() = default;
@@ -126,7 +126,7 @@ int MainControllerClass::run() {
 
     m_tray->show();
     const int code = m_app.exec();
-    TRC_INFO("==== MediaFlyouts exiting (code {}) ====", code);
+    LOG_INFO("==== MediaFlyouts exiting (code {}) ====", code);
     mf::flushLogging();
     return code;
 }
@@ -249,7 +249,9 @@ void MainControllerClass::buildPlatformSubsystems() {
                          if(m_settings->overrideNativeOsd() && m_settings->onboardingCompleted()
                             && !m_settings->focusMode()
                             && !m_fullscreen->shouldBlock(m_settings->disableOnFullscreen(),
-                                                          m_settings->volumeFlyoutMonitor()))
+                                                          m_settings->effectiveFlyoutMonitor(
+                                                              m_settings->volumeFlyoutPosition(),
+                                                              m_settings->volumeFlyoutMonitor())))
                              m_nativeSuppressor->arm();
                      });
     QObject::connect(m_settings.get(), &Settings::changed, m_nativeSuppressor.get(), [this] {

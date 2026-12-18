@@ -11,6 +11,7 @@ Window {
     property int dockMonitor: settings.taskbarWidgetMonitor
     property bool pollActive: false
     property string logName: "DockableWidget"
+    property point lastLoggedPosition: Qt.point(NaN, NaN)
     property var precedingWidget: null
     readonly property real precedingWidth: {
         if(!precedingWidget || !precedingWidget.visible)
@@ -54,11 +55,26 @@ Window {
                                        settings.taskbarWidgetOffset + base.precedingWidth, width, height)
         base.x = p.x
         base.y = p.y
-        if(base.visible)
-            taskbar.pinAboveTaskbar(base)
+        if(base.visible) {
+            if(p.x !== base.lastLoggedPosition.x || p.y !== base.lastLoggedPosition.y) {
+                log.event(base.logName + ".position", "monitor=" + base.dockMonitor
+                    + " x=" + p.x + " y=" + p.y + " size=" + base.width + "x" + base.height)
+                base.lastLoggedPosition = p
+            }
+            if(taskbar.pinAboveTaskbar(base))
+                log.event(base.logName + ".stacking", "taskbar was above widget; re-pin requested")
+        }
     }
 
     Component.onCompleted: base.updatePosition()
+
+    Connections {
+        target: base
+        function onVisibleChanged() {
+            log.event(base.logName + ".visibility", "visible=" + base.visible + " blocked=" + base.blocked
+                + " monitor=" + base.dockMonitor)
+        }
+    }
 
     Connections {
         target: settings
@@ -84,9 +100,13 @@ Window {
             // A horizontal strip cannot sit on a left or right taskbar.
             base.blocked = fullscreen.isLocked() || fullscreen.isFullscreen(base.dockMonitor)
                 || !taskbar.widgetFits(base.dockMonitor)
-            if(wasBlocked !== base.blocked)
-                log.debug(base.logName + ".blocked changed " + wasBlocked + " -> " + base.blocked
-                    + " (monitor=" + base.dockMonitor + " taskbarEdge=" + taskbar.taskbarEdge(base.dockMonitor) + ")")
+            if(wasBlocked !== base.blocked) {
+                var reason = !base.blocked ? "none" : (fullscreen.isLocked() ? "locked"
+                    : (fullscreen.isFullscreen(base.dockMonitor) ? "fullscreen" : "taskbar-edge"))
+                log.event(base.logName + ".visibility", "blocked=" + base.blocked
+                    + " reason=" + reason + " monitor=" + base.dockMonitor
+                    + " taskbarEdge=" + taskbar.taskbarEdge(base.dockMonitor))
+            }
             base.updatePosition()
         }
     }

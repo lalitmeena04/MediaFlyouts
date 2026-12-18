@@ -92,6 +92,7 @@ class NowPlaying : public QObject {
         void pauseAllBrowsersRequested();
         void sessionsChanged();
         void resumeAllChanged();
+        void actionInvoked(const QString& action);
 
     private:
         qint64 currentPositionMs() const;

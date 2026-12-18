@@ -44,9 +44,9 @@ inline QString appIconResource(bool proLicensed, int proStyle = 0) {
 inline QIcon loadAppIcon(const QString& path = kAppIconResource) {
     QIcon icon(path);
     if(icon.isNull())
-        TRC_WARN("app icon: no image at {}", path.toStdString());
+        LOG_WARN("app icon: no image at {}", path.toStdString());
     else
-        TRC_DEBUG("app icon: loaded {} sizes from {}", icon.availableSizes().size(), path.toStdString());
+        LOG_DEBUG("app icon: loaded {} sizes from {}", icon.availableSizes().size(), path.toStdString());
     return icon;
 }
 

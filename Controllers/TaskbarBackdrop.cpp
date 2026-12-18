@@ -97,7 +97,7 @@ void TaskbarBackdrop::sample(QWindow* window) {
     HWND hwnd = reinterpret_cast<HWND>(window->winId());
     const QRect widget = nativeRect(hwnd);
     if(widget.isEmpty()) {
-        TRC_DEBUG("TaskbarBackdrop: window has no native rect yet");
+        LOG_DEBUG("TaskbarBackdrop: window has no native rect yet");
         return;
     }
 
@@ -117,7 +117,7 @@ void TaskbarBackdrop::sample(QWindow* window) {
     const QList<QRect> strips = mf::sampleStripsBeside(widget, monitorRect(hwnd), qRound(kStripWidth * dpr),
                                                        qRound(kStripGap * dpr), avoid);
     if(strips.isEmpty()) {
-        TRC_DEBUG("TaskbarBackdrop: no free strip beside widget ({},{} {}x{})", widget.x(), widget.y(),
+        LOG_DEBUG("TaskbarBackdrop: no free strip beside widget ({},{} {}x{})", widget.x(), widget.y(),
                   widget.width(), widget.height());
         return;
     }
@@ -127,7 +127,7 @@ void TaskbarBackdrop::sample(QWindow* window) {
     QList<quint32> pixels;
     for(const QRect& strip : strips) {
         if(!grabScreen(strip, pixels)) {
-            TRC_DEBUG("TaskbarBackdrop: BitBlt failed for strip ({},{} {}x{})", strip.x(), strip.y(), strip.width(),
+            LOG_DEBUG("TaskbarBackdrop: BitBlt failed for strip ({},{} {}x{})", strip.x(), strip.y(), strip.width(),
                       strip.height());
             continue;
         }
@@ -160,10 +160,10 @@ void TaskbarBackdrop::applyLuma(double luma) {
     const bool wasKnown = m_tone.known();
     const bool flipped = m_tone.update(luma);
     if(!wasKnown && m_tone.known())
-        TRC_INFO("TaskbarBackdrop: first sample luma {:.2f}, reads {}", m_tone.luma(),
+        LOG_INFO("TaskbarBackdrop: first sample luma {:.2f}, reads {}", m_tone.luma(),
                  m_tone.light() ? "light" : "dark");
     else if(flipped)
-        TRC_INFO("TaskbarBackdrop: backdrop now reads {} (luma {:.2f})", m_tone.light() ? "light" : "dark",
+        LOG_INFO("TaskbarBackdrop: backdrop now reads {} (luma {:.2f})", m_tone.light() ? "light" : "dark",
                  m_tone.luma());
     // Tiny drifts of a live wallpaper must not wake every QML binding.
     if(flipped || qAbs(m_tone.luma() - before) >= 0.01)

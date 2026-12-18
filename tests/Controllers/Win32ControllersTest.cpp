@@ -16,6 +16,7 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QUrlQuery>
+#include <QWindow>
 #include <cstring>
 #include <algorithm>
 
@@ -46,6 +47,15 @@ struct FakeComInterface {
     void Release() {
         ++*releaseCount;
         delete this;
+    }
+};
+
+struct HiddenNativeWindow {
+    HWND handle = CreateWindowExW(0, L"STATIC", L"", WS_OVERLAPPED, 0, 0, 1, 1, nullptr, nullptr,
+                                  GetModuleHandleW(nullptr), nullptr);
+    ~HiddenNativeWindow() {
+        if(handle)
+            DestroyWindow(handle);
     }
 };
 
@@ -105,6 +115,20 @@ class FakeDiscordNetwork : public QNetworkAccessManager {
 
 TEST(Win32ControllersTest, WindowRectToleratesNullWindow) {
     EXPECT_TRUE(mf::windowRect(nullptr).isNull());
+}
+
+TEST(Win32ControllersTest, DetectsWindowsAboveWithoutShowingThem) {
+    HiddenNativeWindow first;
+    ASSERT_NE(first.handle, nullptr) << GetLastError();
+    HiddenNativeWindow second;
+    ASSERT_NE(second.handle, nullptr) << GetLastError();
+    const HWND a = first.handle;
+    const HWND b = second.handle;
+    ASSERT_TRUE(SetWindowPos(a, b, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE)) << GetLastError();
+    EXPECT_TRUE(mf::windowIsAbove(b, a));
+    EXPECT_FALSE(mf::windowIsAbove(a, b));
+    EXPECT_FALSE(mf::windowIsAbove(nullptr, a));
+    EXPECT_FALSE(mf::windowIsAbove(a, a));
 }
 
 TEST(Win32ControllersTest, ComPtrReleasesOwnedInterface) {

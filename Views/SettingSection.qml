@@ -105,7 +105,7 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
-                Switch {
+                SquashSwitch {
                     id: masterToggle
                     objectName: "sectionToggle"
                     checked: section.value

@@ -4,6 +4,7 @@ import MediaFlyouts
 
 FlyoutBase {
     id: root
+    logName: "PeripheralFlyout"
 
     property var alerts: []
 
@@ -34,21 +35,24 @@ FlyoutBase {
 
     function showFlyout(pending) {
         if(settings.focusMode)
-            return
+            return logBlocked("focus-mode")
         if(!settings.onboardingCompleted)
-            return
-        if(!pro.peripheralFlyoutEnabled || fullscreen.shouldBlock(settings.disableOnFullscreen, settings.peripheralFlyoutMonitor))
-            return
+            return logBlocked("onboarding")
+        if(!pro.peripheralFlyoutEnabled)
+            return logBlocked("disabled")
+        if(fullscreen.shouldBlock(settings.disableOnFullscreen,
+                                  settings.effectiveFlyoutMonitor(settings.peripheralFlyoutPosition, settings.peripheralFlyoutMonitor)))
+            return logBlocked("fullscreen")
 
         var shown = []
         for(var i = 0; i < pending.length; i++)
             if(root.alertEnabled(pending[i]))
                 shown.push(pending[i])
         if(shown.length === 0)
-            return
+            return logBlocked("alerts-filtered")
 
         root.alerts = shown
-        present()
+        present("peripheral-alert")
     }
 
     Connections {

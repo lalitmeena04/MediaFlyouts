@@ -30,10 +30,10 @@ DonationConfig parseDonationConfig(const QString& pageUrl, const QString& upiId,
     if(url.isValid() && (url.scheme() == QLatin1String("https") || url.scheme() == QLatin1String("http")))
         c.pageUrl = url.toString();
     else if(!pageUrl.trimmed().isEmpty())
-        TRC_WARN("donation: page url '{}' is not http(s), ignored", pageUrl.toStdString());
+        LOG_WARN("donation: page url '{}' is not http(s), ignored", pageUrl.toStdString());
     c.upiId = upiId.trimmed();
     if(!c.upiId.isEmpty() && !c.upiId.contains(QLatin1Char('@'))) {
-        TRC_WARN("donation: upi id '{}' has no '@', ignored", c.upiId.toStdString());
+        LOG_WARN("donation: upi id '{}' has no '@', ignored", c.upiId.toStdString());
         c.upiId.clear();
     }
     c.payeeName = payeeName.trimmed();
@@ -51,7 +51,7 @@ DonationConfig donationConfig() {
             QString::fromUtf8(MEDIAFLYOUTS_DONATE_PAYEE_NAME), QString::fromUtf8(MEDIAFLYOUTS_DONATE_BANK_NAME),
             QString::fromUtf8(MEDIAFLYOUTS_DONATE_BANK_ACCOUNT), QString::fromUtf8(MEDIAFLYOUTS_DONATE_BANK_IFSC),
             QString::fromUtf8(MEDIAFLYOUTS_DONATE_BANK_HOLDER));
-        TRC_INFO("donation: page={} upi={} bank={}", c.hasPage(), c.hasUpi(), c.hasBank());
+        LOG_INFO("donation: page={} upi={} bank={}", c.hasPage(), c.hasUpi(), c.hasBank());
         return c;
     }();
     return config;

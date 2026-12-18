@@ -39,7 +39,7 @@ QtObject {
     property WhatsNewDialog whatsNewDialog: WhatsNewDialog {}
     property TaskbarWidget taskbarWidget: TaskbarWidget {
         stack: widgetStack
-        onActivated: flyout.showFlyout(true)
+        onActivated: flyout.showFlyout(true, false, "widget")
     }
     property PeripheralsWidget peripheralsWidget: PeripheralsWidget {
         mediaWidget: taskbarWidget
@@ -67,6 +67,40 @@ QtObject {
         target: whatsNew
         function onShowRequested() {
             whatsNewDialog.open()
+        }
+    }
+
+    property Connections mediaEvents: Connections {
+        target: nowPlaying
+        property int lastCount: nowPlaying.sessionCount
+        property int lastIndex: nowPlaying.selectedSessionIndex
+        function onActionInvoked(action) {
+            log.event("Media.action", "action=" + action)
+        }
+        function onSessionsChanged() {
+            if(lastCount !== nowPlaying.sessionCount || lastIndex !== nowPlaying.selectedSessionIndex) {
+                lastCount = nowPlaying.sessionCount
+                lastIndex = nowPlaying.selectedSessionIndex
+                log.event("Media.sessions", "count=" + lastCount + " selected=" + lastIndex)
+            }
+        }
+    }
+
+    property Connections peripheralEvents: Connections {
+        target: peripheralAlerts
+        function onAlertsRaised() {
+            if(peripheralAlerts.pending.length > 0) {
+                var counts = {connected: 0, disconnected: 0, lowBattery: 0, veryLowBattery: 0,
+                              chargingStarted: 0, chargingStopped: 0}
+                for(var i = 0; i < peripheralAlerts.pending.length; ++i) {
+                    var type = peripheralAlerts.pending[i].event
+                    if(Object.prototype.hasOwnProperty.call(counts, type))
+                        ++counts[type]
+                }
+                log.event("Peripherals.alerts", "connected=" + counts.connected + " disconnected=" + counts.disconnected
+                    + " low=" + counts.lowBattery + " veryLow=" + counts.veryLowBattery
+                    + " chargingStarted=" + counts.chargingStarted + " chargingStopped=" + counts.chargingStopped)
+            }
         }
     }
 
@@ -124,20 +158,20 @@ QtObject {
             }
 
             var posIndex = positionIndexFor(f)
-            var monitor = monitorFor(f)
+            var aboveWidget = posIndex === 6 // Dock above taskbar widget.
+            var monitor = settings.effectiveFlyoutMonitor(posIndex, monitorFor(f))
             var key = posIndex + ":" + monitor
             var cumulative = used[key] || 0
-            var aboveWidget = posIndex === 6 // Dock above taskbar widget.
             var topAligned = posIndex <= 2 // 0..2 are the top positions
             var edge = anchorFor(posIndex)
             f.anchorX = edge.x
             f.anchorY = edge.y
 
             if(aboveWidget) {
-                var anchor = taskbar.widgetPosition(settings.taskbarWidgetMonitor, settings.taskbarWidgetSide,
+                var anchor = taskbar.widgetPosition(monitor, settings.taskbarWidgetSide,
                                                     settings.taskbarWidgetOffset, taskbarWidget.width,
                                                     taskbarWidget.height)
-                var screen = monitors.geometry(settings.taskbarWidgetMonitor)
+                var screen = monitors.geometry(monitor)
                 var fx = anchor.x + (taskbarWidget.width - f.width) / 2
                 fx = Math.max(screen.x + 8, Math.min(fx, screen.x + screen.width - f.width - 8))
                 f.placeAt(fx, anchor.y - f.height - 12 - cumulative)
@@ -155,9 +189,11 @@ QtObject {
         property bool lastFocusMode: settings.focusMode
         function onChanged() {
             app.restack()
+            if(settings.focusMode !== lastFocusMode)
+                log.event("App.focus", "enabled=" + settings.focusMode)
             if(settings.focusMode && !lastFocusMode) {
                 for(var i = 0; i < app.flyoutStack.length; i++)
-                    app.flyoutStack[i].hideFlyout()
+                    app.flyoutStack[i].hideFlyout("focus-mode")
             }
             lastFocusMode = settings.focusMode
         }
@@ -166,8 +202,9 @@ QtObject {
     property Connections shortcutConnection: Connections {
         target: globalShortcuts
         function onActionTriggered(action) {
+            log.event("App.shortcut", "action=" + action)
             if(action === "openFlyout")
-                flyout.showFlyout(true)
+                flyout.showFlyout(true, false, "shortcut")
             else if(action === "toggleWidget")
                 taskbarWidget.toggleVisibility()
             else if(action === "togglePeripheralsWidget")
@@ -189,16 +226,19 @@ QtObject {
         target: tray
 
         function onOpenDashboardRequested() {
+            log.event("App.tray", "action=dashboard")
             dashboard.show()
             dashboard.raise()
             dashboard.requestActivate()
         }
 
         function onShowFlyoutRequested() {
-            flyout.showFlyout(true)
+            log.event("App.tray", "action=flyout")
+            flyout.showFlyout(true, false, "tray")
         }
 
         function onOpenMixerRequested() {
+            log.event("App.tray", "action=mixer allowed=" + pro.mixerWindowAllowed)
             if(pro.mixerWindowAllowed)
                 volumeMixerWindow.open()
             else
@@ -206,10 +246,12 @@ QtObject {
         }
 
         function onReportBugRequested() {
+            log.event("App.tray", "action=report")
             dashboard.showPage("about")
         }
 
         function onRestartRequested() {
+            log.event("App.tray", "action=restart")
             restarter.restart()
         }
     }
@@ -217,6 +259,7 @@ QtObject {
     property Connections instanceConnection: Connections {
         target: instance
         function onActivated() {
+            log.event("App.instance", "activated trayHidden=" + settings.trayIconHidden)
             if(!settings.trayIconHidden)
                 return
             dashboard.show()

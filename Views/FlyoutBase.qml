@@ -10,8 +10,10 @@ Window {
     flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool
 
     property int hideInterval: settings.flyoutDuration
+    property string logName: "Flyout"
 
     property bool positioned: false
+    signal presented()
 
     // Stacking math uses homeX/homeY, never x/y. The window sits here plus the swipe offset.
     property real homeX: 0
@@ -62,13 +64,18 @@ Window {
         base.snapping = false
     }
 
-    function present() {
+    function present(reason) {
+        log.event(base.logName + ".present", "reason=" + (reason || "requested")
+            + " visible=" + base.visible + " intervalMs=" + base.hideInterval)
         if(fadeOut.running) {
             fadeOut.stop()
             base.resetSwipe()
         }
         hideTimer.restart()
         base.visible = true
+        base.presented()
+        log.event(base.logName + ".placement", "x=" + base.x + " y=" + base.y
+            + " size=" + base.width + "x" + base.height)
         log.debug("FlyoutBase.present size=" + base.width + "x" + base.height + " at=" + base.x + "," + base.y
             + " dpr=" + Screen.devicePixelRatio)
         windowEffects.pinTopmost(base)
@@ -80,7 +87,13 @@ Window {
         present()
     }
 
-    function hideFlyout() {
+    function logBlocked(reason, trigger) {
+        log.event(base.logName + ".blocked", "reason=" + reason + " trigger=" + (trigger || "event"))
+    }
+
+    function hideFlyout(reason) {
+        if(base.visible)
+            log.event(base.logName + ".visibility", "hide reason=" + (reason || "requested"))
         fadeOut.restart()
     }
 
@@ -112,7 +125,7 @@ Window {
 
     function dismissBySwipe(direction) {
         var v = swipe.vector(direction)
-        log.debug("FlyoutBase.dismissBySwipe direction=" + direction)
+        log.event(base.logName + ".visibility", "hide reason=swipe direction=" + direction)
         hideTimer.stop()
         springBack.stop()
         base.swiping = true
@@ -132,11 +145,15 @@ Window {
         base.swiping = false
     }
 
-    function stopAutoHide() {
+    function stopAutoHide(reason) {
+        if(hideTimer.running)
+            log.event(base.logName + ".autoHide", "paused reason=" + (reason || "interaction"))
         hideTimer.stop()
     }
 
-    function restartAutoHide() {
+    function restartAutoHide(reason) {
+        if(!hideTimer.running)
+            log.event(base.logName + ".autoHide", "resumed reason=" + (reason || "interaction"))
         hideTimer.restart()
     }
 
@@ -145,7 +162,7 @@ Window {
     Timer {
         id: hideTimer
         interval: base.hideInterval
-        onTriggered: base.hideFlyout()
+        onTriggered: base.hideFlyout("timeout")
     }
 
     ParallelAnimation {
@@ -202,6 +219,8 @@ Window {
         duration: settings.reduceMotion ? 0 : settings.flyoutAnimationMs
         easing.type: Anim.easingFor(settings.flyoutAnimationEasingStyle)
         onFinished: {
+            if(base.visible)
+                log.event(base.logName + ".visibility", "hidden")
             base.visible = false
             base.resetSwipe()
             base.afterHide()

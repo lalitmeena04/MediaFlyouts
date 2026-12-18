@@ -2,6 +2,8 @@
 qt_add_library(mediaflyout_testlib STATIC
     ${CMAKE_SOURCE_DIR}/Controllers/NowPlaying.cpp
     ${CMAKE_SOURCE_DIR}/Controllers/NowPlaying.h
+    ${CMAKE_SOURCE_DIR}/Controllers/QmlLogger.cpp
+    ${CMAKE_SOURCE_DIR}/Controllers/QmlLogger.h
     ${CMAKE_SOURCE_DIR}/Controllers/BrowserArtworkBridge.cpp
     ${CMAKE_SOURCE_DIR}/Controllers/BrowserArtworkBridge.h
     ${CMAKE_SOURCE_DIR}/Controllers/MediaSourceRouter.cpp

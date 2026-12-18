@@ -53,7 +53,7 @@ void Capabilities::update(bool& field, bool available, const char* name) {
     if(field == available)
         return;
     field = available;
-    TRC_INFO("capability {} -> {}", name, available);
+    LOG_INFO("capability {} -> {}", name, available);
     emit changed();
 }
 

@@ -22,6 +22,7 @@ Window {
     readonly property var browserIds: ["chrome", "msedge", "firefox", "brave"]
 
     function finish() {
+        log.event("Onboarding", "completed")
         settings.onboardingCompleted = true
         root.close()
     }

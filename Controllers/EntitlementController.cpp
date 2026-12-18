@@ -67,16 +67,16 @@ void EntitlementController::start() {
         if(!env.isEmpty()) {
             m_override = parseOverride(env);
             if(m_override)
-                TRC_WARN("entitlement: {} override active ({})", kOverrideEnv, env.toStdString());
+                LOG_WARN("entitlement: {} override active ({})", kOverrideEnv, env.toStdString());
             else
-                TRC_WARN("entitlement: {} value '{}' ignored", kOverrideEnv, env.toStdString());
+                LOG_WARN("entitlement: {} value '{}' ignored", kOverrideEnv, env.toStdString());
         }
     }
 #else
     if(qEnvironmentVariableIsSet(kOverrideEnv))
-        TRC_WARN("entitlement: {} ignored by release builds", kOverrideEnv);
+        LOG_WARN("entitlement: {} ignored by release builds", kOverrideEnv);
 #endif
-    TRC_INFO("entitlement: install={} gating={} cutover={} trialDays={} gateway={} cache={}",
+    LOG_INFO("entitlement: install={} gating={} cutover={} trialDays={} gateway={} cache={}",
              mf::installKindId(m_install).toStdString(), gatingEnabled(),
              m_config.policy.cutover.isValid() ? m_config.policy.cutover.toString(Qt::ISODate).toStdString() : "none",
              m_config.policy.trialDays, m_gateway ? (m_gateway->supported() ? "supported" : "unsupported") : "none",
@@ -177,7 +177,7 @@ QVariantMap EntitlementController::lockedFeatures() const {
 bool EntitlementController::isUnlocked(const QString& featureId) const {
     mf::ProFeature feature;
     if(!mf::featureFromId(featureId, &feature)) {
-        TRC_WARN("entitlement: unknown feature id '{}', treated as unlocked", featureId.toStdString());
+        LOG_WARN("entitlement: unknown feature id '{}', treated as unlocked", featureId.toStdString());
         return true;
     }
     return mf::isUnlocked(feature, m_state.tier);
@@ -193,12 +193,12 @@ void EntitlementController::purchase(QObject* ownerWindow) {
 
 bool EntitlementController::beginPurchase(const QString& storeId, QObject* ownerWindow) {
     if(storeId.trimmed().isEmpty()) {
-        TRC_WARN("entitlement: purchase requested without an add-on id");
+        LOG_WARN("entitlement: purchase requested without an add-on id");
         emit purchaseFinished(false, mf::purchase::kNotConfigured, storeId);
         return false;
     }
     if(!storeAvailable()) {
-        TRC_WARN("entitlement: purchase of {} requested without a Store", storeId.toStdString());
+        LOG_WARN("entitlement: purchase of {} requested without a Store", storeId.toStdString());
         emit purchaseFinished(false, mf::purchase::kUnavailable, storeId);
         return false;
     }
@@ -210,7 +210,7 @@ bool EntitlementController::beginPurchase(const QString& storeId, QObject* owner
     m_purchasing = true;
     m_lastPurchaseStatus.clear();
     emit changed();
-    TRC_INFO("entitlement: purchasing {}", storeId.toStdString());
+    LOG_INFO("entitlement: purchasing {}", storeId.toStdString());
     m_gateway->purchase(storeId.trimmed());
     return true;
 }
@@ -262,7 +262,7 @@ void EntitlementController::onSnapshot(const StoreSnapshot& snapshot) {
         m_retryStep = 0;
     } else if(gatingEnabled() && m_install == mf::InstallKind::Store) {
         ++m_retryStep;
-        TRC_WARN("entitlement: store answer did not settle the tier (available={} error='{}'), retry in {} min",
+        LOG_WARN("entitlement: store answer did not settle the tier (available={} error='{}'), retry in {} min",
                  snapshot.available, snapshot.error.toStdString(), retryDelayMinutes());
     }
     resolve();
@@ -273,7 +273,7 @@ void EntitlementController::onSnapshot(const StoreSnapshot& snapshot) {
 void EntitlementController::onGatewayPurchaseFinished(const QString& storeId, bool ok, const QString& statusId) {
     m_purchasing = false;
     m_lastPurchaseStatus = statusId;
-    TRC_INFO("entitlement: purchase {} finished ok={} status={}", storeId.toStdString(), ok, statusId.toStdString());
+    LOG_INFO("entitlement: purchase {} finished ok={} status={}", storeId.toStdString(), ok, statusId.toStdString());
     emit changed();
     emit purchaseFinished(ok, statusId, storeId);
     if(ok)
@@ -313,9 +313,9 @@ void EntitlementController::resolve() {
     }
 
     if(moved)
-        TRC_INFO("entitlement: {}", mf::describeEntitlement(m_state).toStdString());
+        LOG_INFO("entitlement: {}", mf::describeEntitlement(m_state).toStdString());
     else
-        TRC_DEBUG("entitlement: unchanged, {}", mf::describeEntitlement(m_state).toStdString());
+        LOG_DEBUG("entitlement: unchanged, {}", mf::describeEntitlement(m_state).toStdString());
 
     scheduleReevaluation();
     if(moved)
