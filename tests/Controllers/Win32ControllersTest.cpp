@@ -50,6 +50,15 @@ struct FakeComInterface {
     }
 };
 
+struct HiddenNativeWindow {
+    HWND handle = CreateWindowExW(0, L"STATIC", L"", WS_OVERLAPPED, 0, 0, 1, 1, nullptr, nullptr,
+                                  GetModuleHandleW(nullptr), nullptr);
+    ~HiddenNativeWindow() {
+        if(handle)
+            DestroyWindow(handle);
+    }
+};
+
 class FakeDiscordReply : public QNetworkReply {
     public:
         FakeDiscordReply(const QNetworkRequest& request, QObject* parent) : QNetworkReply(parent) {
@@ -109,13 +118,13 @@ TEST(Win32ControllersTest, WindowRectToleratesNullWindow) {
 }
 
 TEST(Win32ControllersTest, DetectsWindowsAboveWithoutShowingThem) {
-    QWindow first;
-    QWindow second;
-    first.create();
-    second.create();
-    const HWND a = reinterpret_cast<HWND>(first.winId());
-    const HWND b = reinterpret_cast<HWND>(second.winId());
-    ASSERT_TRUE(SetWindowPos(a, b, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE));
+    HiddenNativeWindow first;
+    ASSERT_NE(first.handle, nullptr) << GetLastError();
+    HiddenNativeWindow second;
+    ASSERT_NE(second.handle, nullptr) << GetLastError();
+    const HWND a = first.handle;
+    const HWND b = second.handle;
+    ASSERT_TRUE(SetWindowPos(a, b, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE)) << GetLastError();
     EXPECT_TRUE(mf::windowIsAbove(b, a));
     EXPECT_FALSE(mf::windowIsAbove(a, b));
     EXPECT_FALSE(mf::windowIsAbove(nullptr, a));

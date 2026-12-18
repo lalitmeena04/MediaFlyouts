@@ -848,7 +848,10 @@ TEST(QmlContractTest, FlyoutsAboveWidgetShareStackDespiteDifferentMonitorSetting
         var Qt = { point: function(x, y) { return {x: x, y: y}; } };
         var settings = { flyoutPosition: 6, flyoutMonitor: 0,
                          peripheralFlyoutPosition: 6, peripheralFlyoutMonitor: 2,
-                         taskbarWidgetMonitor: 2, taskbarWidgetSide: 0, taskbarWidgetOffset: 0 };
+                         taskbarWidgetMonitor: 2, taskbarWidgetSide: 0, taskbarWidgetOffset: 0,
+                         effectiveFlyoutMonitor: function(position, monitor) {
+                             return position === 6 ? this.taskbarWidgetMonitor : monitor;
+                         } };
         function makeFlyout(width, height) {
             return { visible: true, width: width, height: height,
                      placeAt: function(x, y) { this.x = x; this.y = y; } };
