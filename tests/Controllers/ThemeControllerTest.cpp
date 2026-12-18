@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
 
+#include <cmath>
+
 #include <QColor>
 #include <QSettings>
 #include <QSignalSpy>
@@ -61,6 +63,46 @@ TEST_F(ThemeControllerTest, CustomAccentOverridesDefault) {
     s.setAccentMode(2);
     s.setCustomAccent(QStringLiteral("#FF8800"));
     EXPECT_EQ(t.accent(), QColor("#FF8800"));
+}
+
+TEST_F(ThemeControllerTest, AccentTextContrastsWithLightAndDarkAccents) {
+    Settings s;
+    s.setAccentMode(2);
+    ThemeController t(&s);
+    s.setCustomAccent(QStringLiteral("#102040"));
+    EXPECT_EQ(t.accentText(), QColor(Qt::white));
+    s.setCustomAccent(QStringLiteral("#F0E040"));
+    EXPECT_EQ(t.accentText(), QColor(Qt::black));
+    s.setCustomAccent(QStringLiteral("#808080"));
+    EXPECT_EQ(t.accentText(), QColor(Qt::black));
+    s.setCustomAccent(QStringLiteral("#707070"));
+    EXPECT_EQ(t.accentText(), QColor(Qt::white));
+}
+
+TEST_F(ThemeControllerTest, AccentBadgeFollowsAccentAndHasReadableText) {
+    Settings s;
+    s.setAccentMode(2);
+    ThemeController t(&s);
+    const auto luminance = [](const QColor& color) {
+        const auto linear = [](double value) {
+            return value <= 0.04045 ? value / 12.92 : std::pow((value + 0.055) / 1.055, 2.4);
+        };
+        return 0.2126 * linear(color.redF()) + 0.7152 * linear(color.greenF()) + 0.0722 * linear(color.blueF());
+    };
+    for(int mode : {1, 2}) {
+        s.setAppTheme(mode);
+        QColor previous;
+        for(const char* value : {"#000000", "#FFFFFF", "#EE3060", "#1450DD"}) {
+            s.setCustomAccent(QString::fromLatin1(value));
+            const QColor badge = t.accentBadge();
+            if(previous.isValid())
+                EXPECT_NE(badge, previous);
+            previous = badge;
+            const double a = luminance(badge);
+            const double b = luminance(t.accentSoft());
+            EXPECT_GE((qMax(a, b) + 0.05) / (qMin(a, b) + 0.05), 4.5) << value;
+        }
+    }
 }
 
 TEST_F(ThemeControllerTest, SystemAccentAppliesWhenMatchingSystem) {

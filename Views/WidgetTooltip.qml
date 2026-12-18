@@ -14,14 +14,14 @@ Window {
     Rectangle {
         anchors.fill: parent
         radius: 4
-        color: "#333333"
-        border.color: "#4A4A4A"
+        color: theme.card
+        border.color: theme.border
 
         Text {
             id: tipText
             objectName: "widgetTooltipText"
             anchors.centerIn: parent
-            color: "#EEEEEE"
+            color: theme.textPrimary
             font.pixelSize: 11
             textFormat: Text.PlainText
         }

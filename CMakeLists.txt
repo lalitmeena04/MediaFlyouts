@@ -372,6 +372,7 @@ qt_add_qml_module(MediaFlyouts
         Views/SupportPage.qml
         Views/TaskbarVisualizer.qml
         Views/TaskbarWidget.qml
+        Views/ThemePalette.qml
         Views/TransportButton.qml
         Views/UpdateDialog.qml
         Views/UpgradeCard.qml

@@ -63,6 +63,7 @@ properties and QML binds to their properties/signals.
   tooltip.
 - **RoundedArt.qml** — album art with rounded corners.
 - **IconLabel.qml** — a glyph-icon label.
+- **ThemePalette.qml** — the live theme and accent palette for standard controls.
 - **SettingRow.qml / SettingCombo.qml / SettingSlider.qml** — dashboard controls.
   `SettingRow` and `SettingCombo` take `locked: true` to grey out a Pro-only
   option and show a `ProBadge`; the bound setting keeps its stored value.

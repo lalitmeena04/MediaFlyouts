@@ -11,6 +11,7 @@ Window {
     minimumHeight: 460
     title: qsTr("Update available")
     color: theme.window
+    palette: ThemePalette {}
     flags: Qt.Dialog
     visible: false
 
