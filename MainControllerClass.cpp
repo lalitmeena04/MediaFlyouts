@@ -249,7 +249,9 @@ void MainControllerClass::buildPlatformSubsystems() {
                          if(m_settings->overrideNativeOsd() && m_settings->onboardingCompleted()
                             && !m_settings->focusMode()
                             && !m_fullscreen->shouldBlock(m_settings->disableOnFullscreen(),
-                                                          m_settings->volumeFlyoutMonitor()))
+                                                          m_settings->effectiveFlyoutMonitor(
+                                                              m_settings->volumeFlyoutPosition(),
+                                                              m_settings->volumeFlyoutMonitor())))
                              m_nativeSuppressor->arm();
                      });
     QObject::connect(m_settings.get(), &Settings::changed, m_nativeSuppressor.get(), [this] {

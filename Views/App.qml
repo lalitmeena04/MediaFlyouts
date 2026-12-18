@@ -159,7 +159,7 @@ QtObject {
 
             var posIndex = positionIndexFor(f)
             var aboveWidget = posIndex === 6 // Dock above taskbar widget.
-            var monitor = aboveWidget ? settings.taskbarWidgetMonitor : monitorFor(f)
+            var monitor = settings.effectiveFlyoutMonitor(posIndex, monitorFor(f))
             var key = posIndex + ":" + monitor
             var cumulative = used[key] || 0
             var topAligned = posIndex <= 2 // 0..2 are the top positions
@@ -168,10 +168,10 @@ QtObject {
             f.anchorY = edge.y
 
             if(aboveWidget) {
-                var anchor = taskbar.widgetPosition(settings.taskbarWidgetMonitor, settings.taskbarWidgetSide,
+                var anchor = taskbar.widgetPosition(monitor, settings.taskbarWidgetSide,
                                                     settings.taskbarWidgetOffset, taskbarWidget.width,
                                                     taskbarWidget.height)
-                var screen = monitors.geometry(settings.taskbarWidgetMonitor)
+                var screen = monitors.geometry(monitor)
                 var fx = anchor.x + (taskbarWidget.width - f.width) / 2
                 fx = Math.max(screen.x + 8, Math.min(fx, screen.x + screen.width - f.width - 8))
                 f.placeAt(fx, anchor.y - f.height - 12 - cumulative)

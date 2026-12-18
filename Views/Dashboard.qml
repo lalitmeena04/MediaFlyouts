@@ -484,6 +484,15 @@ Window {
         modal: false
         focus: true
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+        transformOrigin: Popup.TopLeft
+        enter: Transition {
+            NumberAnimation { property: "scale"; from: 0.9; to: 1; duration: Anim.moveMs; easing.type: Easing.OutCubic }
+            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Anim.moveMs }
+        }
+        exit: Transition {
+            NumberAnimation { property: "scale"; from: 1; to: 0.9; duration: Anim.moveMs; easing.type: Easing.InCubic }
+            NumberAnimation { property: "opacity"; from: 1; to: 0; duration: Anim.moveMs }
+        }
         onOpened: popupSearchField.forceActiveFocus()
         onClosed: {
             dash.sidebarSearchOpen = false
@@ -1102,6 +1111,7 @@ Window {
                     SettingCombo {
                         width: parent.width
                         label: qsTr("Flyout position")
+                        dropDown: true
                         description: qsTr("Which side of the monitor flyouts appear on, or docked above the taskbar widget.")
                         model: [qsTr("Top left"), qsTr("Top center"), qsTr("Top right"), qsTr("Bottom left"), qsTr("Bottom center"), qsTr("Bottom right"), qsTr("Above taskbar widget")]
                         currentIndex: settings.flyoutPosition
@@ -1113,19 +1123,23 @@ Window {
                         description: qsTr("Use the common monitor setting for all flyouts.")
                         value: settings.flyoutMonitorOverrideEnabled
                         onToggled: settings.flyoutMonitorOverrideEnabled = value
-                        visible: settings.flyoutPosition !== 6
-                            || settings.volumeFlyoutPosition !== 6
+                        visible: settings.volumeFlyoutPosition !== 6
                             || settings.peripheralFlyoutPosition !== 6
                             || settings.chargerFlyoutPosition !== 6
                     }
                     SettingCombo {
                         width: parent.width
                         label: qsTr("Monitor")
+                        dropDown: true
                         description: qsTr("Which display flyouts are shown on.")
                         model: monitors.names
                         currentIndex: settings.flyoutMonitor
                         onActivated: settings.flyoutMonitor = index
                         visible: settings.flyoutPosition !== 6
+                            || (settings.flyoutMonitorOverrideEnabled
+                                && (settings.volumeFlyoutPosition !== 6
+                                    || settings.peripheralFlyoutPosition !== 6
+                                    || settings.chargerFlyoutPosition !== 6))
                     }
                     SettingCombo {
                         width: parent.width
@@ -1331,6 +1345,7 @@ Window {
                             SettingCombo {
                                 width: parent.width
                                 label: qsTr("Volume flyout position")
+                                dropDown: true
                                 description: qsTr("Place the volume flyout independently of the media flyout.")
                                 model: [qsTr("Top left"), qsTr("Top center"), qsTr("Top right"), qsTr("Bottom left"), qsTr("Bottom center"), qsTr("Bottom right"), qsTr("Above taskbar widget")]
                                 currentIndex: settings.volumeFlyoutPosition
@@ -1339,6 +1354,7 @@ Window {
                             SettingCombo {
                                 width: parent.width
                                 label: qsTr("Volume flyout monitor")
+                                dropDown: true
                                 description: qsTr("Which display the volume flyout is shown on.")
                                 visible: !settings.flyoutMonitorOverrideEnabled
                                     && settings.volumeFlyoutPosition !== 6
@@ -1490,6 +1506,7 @@ Window {
                             SettingCombo {
                                 width: parent.width
                                 label: qsTr("Peripheral flyout position")
+                                dropDown: true
                                 description: qsTr("Place the peripheral flyout independently of the other flyouts.")
                                 model: [qsTr("Top left"), qsTr("Top center"), qsTr("Top right"), qsTr("Bottom left"), qsTr("Bottom center"), qsTr("Bottom right"), qsTr("Above taskbar widget")]
                                 currentIndex: settings.peripheralFlyoutPosition
@@ -1499,6 +1516,7 @@ Window {
                             SettingCombo {
                                 width: parent.width
                                 label: qsTr("Peripheral flyout monitor")
+                                dropDown: true
                                 description: qsTr("Which display the peripheral flyout is shown on.")
                                 visible: !settings.flyoutMonitorOverrideEnabled
                                     && settings.peripheralFlyoutPosition !== 6
@@ -1559,6 +1577,7 @@ Window {
                             SettingCombo {
                                 width: parent.width
                                 label: qsTr("Charger flyout position")
+                                dropDown: true
                                 description: qsTr("Place the charger flyout independently of the other flyouts.")
                                 model: [qsTr("Top left"), qsTr("Top center"), qsTr("Top right"), qsTr("Bottom left"), qsTr("Bottom center"), qsTr("Bottom right"), qsTr("Above taskbar widget")]
                                 currentIndex: settings.chargerFlyoutPosition
@@ -1567,6 +1586,7 @@ Window {
                             SettingCombo {
                                 width: parent.width
                                 label: qsTr("Charger flyout monitor")
+                                dropDown: true
                                 description: qsTr("Which display the charger flyout is shown on.")
                                 visible: !settings.flyoutMonitorOverrideEnabled
                                     && settings.chargerFlyoutPosition !== 6
@@ -1670,6 +1690,7 @@ Window {
                         visible: taskbarWidgetPage.widgetsEnabled
                         width: parent.width
                         label: qsTr("Widget monitor")
+                        dropDown: true
                         description: qsTr("Which display's taskbar the widget docks to.")
                         model: monitors.names
                         currentIndex: settings.taskbarWidgetMonitor
@@ -2072,6 +2093,7 @@ Window {
                     SettingCombo {
                         width: parent.width
                         label: qsTr("Filter mode")
+                        dropDown: true
                         description: qsTr("Off shows every app. Blacklist hides the listed apps; whitelist shows only the listed apps.")
                         model: [qsTr("Off"), qsTr("Blacklist (hide these)"), qsTr("Whitelist (show only these)")]
                         currentIndex: settings.filterMode
@@ -2168,6 +2190,7 @@ Window {
                         id: languageCombo
                         width: parent.width
                         label: qsTr("Language")
+                        dropDown: true
                         description: qsTr("Pick the language for flyouts, widgets and this dashboard.")
                         // Codes stay fixed. Only the first label is translated: it names the system default.
                         readonly property var languageCodes: i18n.languages.map(function(entry) { return entry.code })

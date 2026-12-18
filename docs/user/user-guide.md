@@ -28,7 +28,10 @@ Open **Flyouts** in Settings for expandable Media, Volume, Lock Keys, Peripheral
 and Charger cards. Each card contains its own controls. Shared fullscreen,
 swipe and animation settings stay at the top. The shared position and monitor
 apply to Media, Now Playing and Lock Keys; Volume, Peripheral and Charger
-retain their own placement controls. Search results and Home shortcuts expand
+retain their own placement controls. **Use common monitor** applies the shared
+monitor to flyouts that are not docked above the taskbar widget. A flyout above
+the widget uses the widget's monitor, including for fullscreen detection.
+Search results and Home shortcuts expand
 the relevant card. Each flyout and widget card has its master switch in the
 header. The switch works while the card is collapsed; click the title or
 chevron to expand its other controls.

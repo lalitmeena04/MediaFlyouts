@@ -12,6 +12,8 @@
 
 namespace {
 
+constexpr int kAboveTaskbarWidgetPosition = 6;
+
 bool systemPrefersReducedMotion() {
 #ifdef Q_OS_WIN
     BOOL animationsEnabled = TRUE;
@@ -208,6 +210,10 @@ QString Settings::shortcutToggleFocusMode() const {
 
 int Settings::volumeFlyoutMonitor() const {
     return m_flyoutMonitorOverrideEnabled ? m_flyoutMonitor : m_volumeFlyoutMonitor;
+}
+
+int Settings::effectiveFlyoutMonitor(int position, int monitor) const {
+    return position == kAboveTaskbarWidgetPosition ? taskbarWidgetMonitor() : monitor;
 }
 
 int Settings::flyoutAnimationMs() const {
