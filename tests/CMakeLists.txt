@@ -51,6 +51,10 @@ target_link_libraries(mediaflyout_testlib PUBLIC
     Qt6::Widgets
 )
 if(WIN32)
+    target_sources(mediaflyout_testlib PRIVATE
+        ${CMAKE_SOURCE_DIR}/Controllers/WindowsNotifications.cpp
+        ${CMAKE_SOURCE_DIR}/Controllers/WindowsNotifications.h
+    )
     # UpdateChecker uses Win32 shell and Store APIs.
     target_link_libraries(mediaflyout_testlib PUBLIC shell32 advapi32 WindowsApp.lib)
 endif()

@@ -222,7 +222,8 @@ or supported USB interfaces.
 - Rename a device from the peripheral settings list. The custom name is shown
   in the widget, dashboard and flyouts; hidden devices are left out of lists and
   alerts.
-- A **low battery** also raises a tray notification, so it isn't missed.
+- A **low battery** also raises a Windows notification, even if the tray icon is hidden.
+  Windows notification settings and Do not disturb can affect its display.
 
 Charging events can use the dedicated charger flyout when enabled.
 

@@ -494,6 +494,8 @@ if (WIN32)
         Controllers/VolumeMixer.h
         Controllers/WindowEffects.cpp
         Controllers/WindowEffects.h
+        Controllers/WindowsNotifications.cpp
+        Controllers/WindowsNotifications.h
         Model/WinMediaProvider.cpp
         Model/WinMediaProvider.h
         packaging/MediaFlyouts.rc

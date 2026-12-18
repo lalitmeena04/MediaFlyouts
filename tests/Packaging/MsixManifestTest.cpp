@@ -39,6 +39,31 @@ TEST(MsixManifestTest, DeclaresTheMediaFlyoutsStartupTask) {
     EXPECT_TRUE(source.contains(QStringLiteral("Enabled=\"true\"")));
 }
 
+TEST(MsixManifestTest, RegistersTheNotificationActivatorForTheAppExecutable) {
+    QXmlStreamReader xml(manifestSource());
+    QString comId;
+    QString toastId;
+    QString executable;
+    while(!xml.atEnd()) {
+        xml.readNext();
+        if(!xml.isStartElement())
+            continue;
+        if(xml.namespaceUri() == QLatin1String("http://schemas.microsoft.com/appx/manifest/com/windows10")) {
+            if(xml.name() == QLatin1String("ExeServer"))
+                executable = xml.attributes().value(QLatin1String("Executable")).toString();
+            else if(xml.name() == QLatin1String("Class"))
+                comId = xml.attributes().value(QLatin1String("Id")).toString();
+        } else if(xml.namespaceUri() == QLatin1String("http://schemas.microsoft.com/appx/manifest/desktop/windows10") &&
+                  xml.name() == QLatin1String("ToastNotificationActivation")) {
+            toastId = xml.attributes().value(QLatin1String("ToastActivatorCLSID")).toString();
+        }
+    }
+    ASSERT_FALSE(xml.hasError()) << xml.errorString().toStdString();
+    EXPECT_EQ(executable, QStringLiteral("MediaFlyouts.exe"));
+    EXPECT_EQ(comId, QStringLiteral("139E8C18-C470-410E-B798-33870A0EC66F"));
+    EXPECT_EQ(toastId, comId);
+}
+
 TEST(MsixManifestTest, MakesNativeMessagingRegistryKeysVisibleOutsideThePackage) {
     QXmlStreamReader xml(manifestSource());
     QSet<QString> excludedKeys;

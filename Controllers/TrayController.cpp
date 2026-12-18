@@ -17,6 +17,9 @@
 #include "InstallSource.h"
 #include "Logging.h"
 #include "Settings.h"
+#ifdef Q_OS_WIN
+#include "WindowsNotifications.h"
+#endif
 
 namespace {
 
@@ -175,6 +178,22 @@ void TrayController::setIconResource(const QString& resource) {
 }
 
 void TrayController::notify(const QString& title, const QString& message) {
+#ifdef Q_OS_WIN
+    if(!m_notifications)
+        m_notifications = std::make_unique<WindowsNotifications>();
+    if(m_notifications->notify(title, message))
+        return;
+    LOG_WARN("tray: native notification failed; trying the tray notification");
+#endif
     if(m_tray)
         m_tray->showMessage(title, message);
 }
+
+#ifdef Q_OS_WIN
+void TrayController::initializeNotifications() {
+    if(!m_notifications)
+        m_notifications = std::make_unique<WindowsNotifications>();
+    if(!m_notifications->initialize())
+        LOG_WARN("tray: notification initialization failed; will retry on the next alert");
+}
+#endif

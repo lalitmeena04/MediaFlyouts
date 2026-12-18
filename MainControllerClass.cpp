@@ -200,6 +200,9 @@ void MainControllerClass::buildCoreSubsystems() {
     m_nowPlaying->setArtProvider(m_artProvider);
 
     m_tray = std::make_unique<TrayController>(m_iconFamily, m_settings.get());
+#ifdef Q_OS_WIN
+    m_tray->initializeNotifications();
+#endif
     m_tray->trackCapabilities(m_capabilities.get());
     QObject::connect(m_translator.get(), &AppTranslator::languageChanged, m_tray.get(), &TrayController::retranslate);
     // The shell does not always re-query the icon after a DPI change.
