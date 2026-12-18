@@ -5,6 +5,7 @@ import MediaFlyouts
 Window {
     id: base
     color: "transparent"
+    palette: ThemePalette {}
     flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool | Qt.WindowDoesNotAcceptFocus
 
     property bool blocked: false

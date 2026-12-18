@@ -11,6 +11,7 @@ Window {
     minimumHeight: 300
     title: qsTr("Volume Mixer")
     color: theme.window
+    palette: ThemePalette {}
     visible: false
 
     function applyChrome() {

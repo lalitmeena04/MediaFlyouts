@@ -93,6 +93,7 @@ Item {
         width: Math.min(200, parent.width)
         model: root.dropDown ? root.model : []
         currentIndex: root.currentIndex
+        palette.light: theme.accent
         Accessible.name: root.label
         onModelChanged: currentIndex = Qt.binding(function() { return root.currentIndex })
         onActivated: root.activated(currentIndex)

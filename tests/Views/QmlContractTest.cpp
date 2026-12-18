@@ -2392,6 +2392,73 @@ TEST(QmlContractTest, SettingPillsFollowModelChangesAndEmitSelection) {
     EXPECT_EQ(findVisualItem(item, QStringLiteral("settingPill-1")), nullptr);
 }
 
+TEST(QmlContractTest, SliderShowsAnimatedValueAboveHandleWhileDragging) {
+    mftest::clearUserSettings();
+    Settings settings;
+    settings.setReduceMotion(false);
+    QObject theme;
+    for(const char* name : {"textPrimary", "textTertiary", "cardHover", "accent", "border"})
+        theme.setProperty(name, QColor(Qt::black));
+    SourceUrls sourceUrls;
+    QQmlEngine engine;
+    engine.addUrlInterceptor(&sourceUrls);
+    engine.addImportPath(QStringLiteral(MEDIAFLYOUTS_QML_IMPORT_DIR));
+    engine.rootContext()->setContextProperty(QStringLiteral("theme"), &theme);
+    engine.rootContext()->setContextProperty(QStringLiteral("settings"), &settings);
+    QQmlComponent component(&engine,
+                            QUrl::fromLocalFile(QStringLiteral(MEDIAFLYOUTS_SOURCE_DIR "/Views/SettingSlider.qml")));
+    QQuickWindow window;
+    window.resize(500, 180);
+    std::unique_ptr<QObject> control(component.create());
+    ASSERT_NE(control, nullptr) << component.errorString().toStdString();
+    auto* item = qobject_cast<QQuickItem*>(control.get());
+    ASSERT_NE(item, nullptr);
+    item->setWidth(400);
+    item->setPosition(QPointF(20, 70));
+    item->setParentItem(window.contentItem());
+    window.show();
+    QCoreApplication::processEvents();
+    auto* slider = findVisualItem(item, QStringLiteral("settingSlider"));
+    auto* valueLabel = findVisualItem(item, QStringLiteral("settingValueLabel"));
+    auto* popup = control->findChild<QObject*>(QStringLiteral("settingDragPopup"));
+    ASSERT_NE(slider, nullptr);
+    ASSERT_NE(valueLabel, nullptr);
+    ASSERT_NE(popup, nullptr);
+    auto* bubble = qobject_cast<QQuickItem*>(popup->property("contentItem").value<QObject*>());
+    ASSERT_NE(bubble, nullptr);
+    auto* labelText = findVisualItem(valueLabel, QStringLiteral("settingValueText"));
+    auto* bubbleText = findVisualItem(bubble, QStringLiteral("settingDragValueText"));
+    ASSERT_NE(labelText, nullptr);
+    ASSERT_NE(bubbleText, nullptr);
+    auto* handle = qobject_cast<QQuickItem*>(slider->property("handle").value<QObject*>());
+    ASSERT_NE(handle, nullptr);
+    control->setProperty("valueText", QStringLiteral("3 s"));
+    EXPECT_EQ(labelText->property("text").toString(), QStringLiteral("3 s"));
+    EXPECT_EQ(bubbleText->property("text").toString(), QStringLiteral("3 s"));
+    EXPECT_TRUE(valueLabel->isVisible());
+    EXPECT_FALSE(popup->property("visible").toBool());
+    slider->setProperty("pressed", true);
+    EXPECT_TRUE(popup->property("visible").toBool());
+    const QPointF bubbleBottom = bubble->mapToScene(QPointF(bubble->width() / 2, bubble->height()));
+    const QPointF handleTop = handle->mapToScene(QPointF(handle->width() / 2, 0));
+    EXPECT_NEAR(bubbleBottom.x(), handleTop.x(), 1);
+    EXPECT_LT(bubbleBottom.y(), handleTop.y());
+    QTest::qWait(10);
+    slider->setProperty("value", 80);
+    ASSERT_TRUE(QMetaObject::invokeMethod(slider, "moved"));
+    EXPECT_GT(control->property("valueTilt").toDouble(), 0);
+    control->setProperty("valueText", QStringLiteral("8 s"));
+    EXPECT_EQ(labelText->property("text").toString(), QStringLiteral("8 s"));
+    EXPECT_EQ(bubbleText->property("text").toString(), QStringLiteral("8 s"));
+    EXPECT_EQ(valueLabel->rotation(), 0);
+    settings.setReduceMotion(true);
+    EXPECT_EQ(bubble->rotation(), 0);
+    slider->setProperty("pressed", false);
+    EXPECT_FALSE(popup->property("visible").toBool());
+    EXPECT_TRUE(valueLabel->isVisible());
+    EXPECT_EQ(control->property("valueTilt").toDouble(), 0);
+}
+
 TEST(QmlContractTest, SettingsSwitchesUseReducedMotionAwareSquash) {
     for(const char* path : {"Views/SettingRow.qml", "Views/SettingSection.qml", "Views/PeripheralRow.qml"})
         expectContains(loadSource(path), QStringLiteral("SquashSwitch {"));
@@ -2399,6 +2466,90 @@ TEST(QmlContractTest, SettingsSwitchesUseReducedMotionAwareSquash) {
     expectContains(control, QStringLiteral("if(!settings.reduceMotion)"));
     expectContains(control, QStringLiteral("squashAnimation.restart()"));
     expectContains(control, QStringLiteral("squashAnimation.stop()"));
+    expectContains(control, QStringLiteral("origin.x: thumb.width / 2"));
+}
+
+TEST(QmlContractTest, SettingsSwitchTracksThemeAndAccentChanges) {
+    mftest::clearUserSettings();
+    Settings settings;
+    settings.setReduceMotion(true);
+    settings.setAppTheme(1);
+    settings.setAccentMode(2);
+    settings.setCustomAccent(QStringLiteral("#102040"));
+    ThemeController theme(&settings);
+    SourceUrls sourceUrls;
+    QQmlEngine engine;
+    engine.addUrlInterceptor(&sourceUrls);
+    engine.addImportPath(QStringLiteral(MEDIAFLYOUTS_QML_IMPORT_DIR));
+    engine.rootContext()->setContextProperty(QStringLiteral("settings"), &settings);
+    engine.rootContext()->setContextProperty(QStringLiteral("theme"), &theme);
+    QQmlComponent component(&engine,
+                            QUrl::fromLocalFile(QStringLiteral(MEDIAFLYOUTS_SOURCE_DIR "/Views/SquashSwitch.qml")));
+    ASSERT_TRUE(component.isReady()) << component.errorString().toStdString();
+    std::unique_ptr<QObject> control(component.create());
+    ASSERT_NE(control, nullptr) << component.errorString().toStdString();
+    auto* item = qobject_cast<QQuickItem*>(control.get());
+    ASSERT_NE(item, nullptr);
+    auto* track = findVisualItem(item, QStringLiteral("switchTrack"));
+    auto* thumb = findVisualItem(item, QStringLiteral("switchThumb"));
+    ASSERT_NE(track, nullptr);
+    ASSERT_NE(thumb, nullptr);
+    EXPECT_EQ(track->property("color").value<QColor>(), theme.track());
+    EXPECT_EQ(thumb->property("color").value<QColor>(), theme.textPrimary());
+    control->setProperty("checked", true);
+    EXPECT_EQ(track->property("color").value<QColor>(), QColor("#102040"));
+    EXPECT_EQ(thumb->property("color").value<QColor>(), QColor(Qt::white));
+    settings.setAppTheme(2);
+    settings.setCustomAccent(QStringLiteral("#F0E040"));
+    EXPECT_EQ(track->property("color").value<QColor>(), QColor("#F0E040"));
+    EXPECT_EQ(thumb->property("color").value<QColor>(), QColor(Qt::black));
+    control->setProperty("checked", false);
+    EXPECT_EQ(track->property("color").value<QColor>(), theme.track());
+    EXPECT_EQ(thumb->property("color").value<QColor>(), theme.textPrimary());
+}
+
+TEST(QmlContractTest, ThemePaletteUpdatesStandardControls) {
+    mftest::clearUserSettings();
+    Settings settings;
+    settings.setAppTheme(1);
+    ThemeController theme(&settings);
+    SourceUrls sourceUrls;
+    QQmlEngine engine;
+    engine.addUrlInterceptor(&sourceUrls);
+    engine.addImportPath(QStringLiteral(MEDIAFLYOUTS_QML_IMPORT_DIR));
+    engine.rootContext()->setContextProperty(QStringLiteral("theme"), &theme);
+    engine.rootContext()->setContextProperty(QStringLiteral("settings"), &settings);
+    QQmlComponent component(&engine);
+    component.setData(R"(
+        import QtQuick
+        import QtQuick.Controls.Basic
+        Window {
+            palette: ThemePalette {}
+            Button { objectName: "button"; text: "Save" }
+            SettingCombo { width: 400; model: ["One", "Two"] }
+        }
+    )", QUrl::fromLocalFile(QStringLiteral(MEDIAFLYOUTS_SOURCE_DIR "/Views/ThemePaletteTest.qml")));
+    std::unique_ptr<QObject> root(component.create());
+    ASSERT_NE(root, nullptr) << component.errorString().toStdString();
+    auto* window = qobject_cast<QQuickWindow*>(root.get());
+    ASSERT_NE(window, nullptr);
+    auto* button = findVisualItem(window->contentItem(), QStringLiteral("button"));
+    auto* combo = findVisualItem(window->contentItem(), QStringLiteral("settingDropDown"));
+    ASSERT_NE(button, nullptr);
+    ASSERT_NE(combo, nullptr);
+    auto* buttonBackground = button->property("background").value<QObject*>();
+    auto* comboBackground = combo->property("background").value<QObject*>();
+    ASSERT_NE(buttonBackground, nullptr);
+    ASSERT_NE(comboBackground, nullptr);
+    EXPECT_EQ(buttonBackground->property("color").value<QColor>(), theme.cardHover());
+    EXPECT_EQ(comboBackground->property("color").value<QColor>(), theme.cardHover());
+    EXPECT_EQ(QQmlProperty(combo, QStringLiteral("palette.light")).read().value<QColor>(), theme.accent());
+    settings.setAppTheme(2);
+    settings.setAccentMode(2);
+    settings.setCustomAccent(QStringLiteral("#D14981"));
+    EXPECT_EQ(buttonBackground->property("color").value<QColor>(), theme.cardHover());
+    EXPECT_EQ(comboBackground->property("color").value<QColor>(), theme.cardHover());
+    EXPECT_EQ(QQmlProperty(combo, QStringLiteral("palette.light")).read().value<QColor>(), theme.accent());
 }
 
 TEST(QmlContractTest, DockableWidgetRedocksOnSizeChange) {

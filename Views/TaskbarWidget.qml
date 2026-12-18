@@ -169,7 +169,7 @@ DockableWidget {
                         width: 4
                         height: 4
                         radius: 2
-                        color: index === nowPlaying.selectedSessionIndex ? "#4CC2FF" : root.fgMuted
+                        color: index === nowPlaying.selectedSessionIndex ? root.accent : root.fgMuted
                         Behavior on color { ColorAnimation { duration: Anim.moveMs } }
                     }
                 }
@@ -204,7 +204,7 @@ DockableWidget {
                         visible: !nowPlaying.hasArt
                         text: Fluent.musicNote
                         font.family: Fluent.fontFamily
-                        color: "#4CC2FF"
+                        color: root.accent
                         font.pixelSize: root.compact ? 15 : (root.large ? 20 : 18)
                     }
 

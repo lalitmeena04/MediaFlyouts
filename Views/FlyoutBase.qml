@@ -7,6 +7,7 @@ Window {
     visible: false
     opacity: 0
     color: "transparent"
+    palette: ThemePalette {}
     flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool
 
     property int hideInterval: settings.flyoutDuration

@@ -13,6 +13,7 @@ Window {
     visible: false
     title: "MediaFlyouts"
     color: theme.window
+    palette: ThemePalette {}
 
     function applyChrome() {
         windowEffects.setDarkFrame(dash, theme.dark)

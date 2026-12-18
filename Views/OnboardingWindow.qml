@@ -11,6 +11,7 @@ Window {
     minimumHeight: 500
     title: qsTr("Welcome to MediaFlyouts")
     color: theme.window
+    palette: ThemePalette {}
     flags: Qt.Dialog
     visible: false
 

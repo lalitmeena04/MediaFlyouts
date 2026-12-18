@@ -1,10 +1,27 @@
 #include "ThemeController.h"
 
+#include <cmath>
+
 #include <QGuiApplication>
 #include <QStyleHints>
 
 #include "NowPlaying.h"
 #include "Settings.h"
+
+namespace {
+double luminance(const QColor& color) {
+    const auto linear = [](double channel) {
+        return channel <= 0.04045 ? channel / 12.92 : std::pow((channel + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * linear(color.redF()) + 0.7152 * linear(color.greenF()) + 0.0722 * linear(color.blueF());
+}
+
+QColor mix(const QColor& from, const QColor& to, double amount) {
+    return QColor::fromRgbF(from.redF() + (to.redF() - from.redF()) * amount,
+                            from.greenF() + (to.greenF() - from.greenF()) * amount,
+                            from.blueF() + (to.blueF() - from.blueF()) * amount);
+}
+} // namespace
 
 ThemeController::ThemeController(Settings* settings, NowPlaying* nowPlaying, QObject* parent)
     : QObject(parent), m_settings(settings), m_nowPlaying(nowPlaying) {
@@ -92,11 +109,24 @@ QColor ThemeController::accent() const {
     }
     return m_dark ? QColor("#FFFFFF") : QColor("#000000");
 }
+QColor ThemeController::accentText() const {
+    return luminance(accent()) > 0.179 ? QColor(Qt::black) : QColor(Qt::white);
+}
 QColor ThemeController::accentSoft() const {
-    return m_dark ? QColor("#7FD6FF") : QColor("#005A9E");
+    const QColor color = accent();
+    const double background = luminance(accentBadge());
+    for(int step = 0; step <= 20; ++step) {
+        const QColor candidate = mix(color, textPrimary(), step / 20.0);
+        const double foreground = luminance(candidate);
+        const double lighter = qMax(foreground, background);
+        const double darker = qMin(foreground, background);
+        if((lighter + 0.05) / (darker + 0.05) >= 4.5)
+            return candidate;
+    }
+    return textPrimary();
 }
 QColor ThemeController::accentBadge() const {
-    return m_dark ? QColor("#26333D") : QColor("#D6E8F5");
+    return mix(card(), accent(), 0.18);
 }
 QColor ThemeController::artPlaceholder() const {
     return m_dark ? QColor("#333333") : QColor("#DDDDDD");

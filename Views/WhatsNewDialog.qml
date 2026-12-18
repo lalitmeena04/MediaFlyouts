@@ -11,6 +11,7 @@ Window {
     minimumHeight: 320
     title: qsTr("What's new")
     color: theme.window
+    palette: ThemePalette {}
     flags: Qt.Dialog
     visible: false
 
