@@ -4,6 +4,8 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 
+#include <algorithm>
+
 #include "Logging.h"
 
 #ifdef Q_OS_WIN
@@ -293,6 +295,20 @@ QVariantMap Settings::peripheralNames() const {
 QString Settings::peripheralDisplayName(const QString& name) const {
     const QString custom = m_peripheralNames.value(name).toString();
     return custom.isEmpty() ? name : custom;
+}
+QVariantList Settings::sortedPeripherals(const QVariantList& devices) const {
+    QVariantList sorted = devices;
+    std::stable_sort(sorted.begin(), sorted.end(), [this](const QVariant& left, const QVariant& right) {
+        const QString leftName = left.toMap().value(QStringLiteral("name")).toString();
+        const QString rightName = right.toMap().value(QStringLiteral("name")).toString();
+        const int displayOrder = QString::compare(peripheralDisplayName(leftName), peripheralDisplayName(rightName),
+                                                  Qt::CaseInsensitive);
+        if(displayOrder != 0)
+            return displayOrder < 0;
+        const int nameOrder = QString::compare(leftName, rightName, Qt::CaseInsensitive);
+        return nameOrder == 0 ? leftName < rightName : nameOrder < 0;
+    });
+    return sorted;
 }
 void Settings::setPeripheralDisplayName(const QString& name, const QString& custom) {
     if(name.isEmpty())

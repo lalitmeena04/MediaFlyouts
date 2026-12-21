@@ -119,15 +119,19 @@ Window {
         }
         userGuideDialog.open()
     }
-    readonly property var wirelessDevices: batteryStatus.devices.filter(function(device) {
+    readonly property var alphabeticalDevices: {
+        var names = settings.peripheralNames
+        return settings.sortedPeripherals(batteryStatus.devices)
+    }
+    readonly property var wirelessDevices: alphabeticalDevices.filter(function(device) {
         return device.connectionKind !== "usb"
     })
-    readonly property var wiredDevices: batteryStatus.devices.filter(function(device) {
+    readonly property var wiredDevices: alphabeticalDevices.filter(function(device) {
         return device.connectionKind === "usb"
     })
     readonly property var shownDevices: {
         var excluded = settings.peripheralsWidgetExcluded
-        return batteryStatus.devices.filter(function(device) {
+        return alphabeticalDevices.filter(function(device) {
             return excluded.indexOf(device.name) === -1
         })
     }

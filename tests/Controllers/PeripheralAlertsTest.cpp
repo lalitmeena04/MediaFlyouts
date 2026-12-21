@@ -3,6 +3,9 @@
 #include <functional>
 #include <memory>
 
+#include <QSignalSpy>
+#include <QTest>
+
 #include "BatteryProviders/IBatteryProvider.h"
 #include "BatteryStatusController.h"
 #include "PeripheralAlerts.h"
@@ -38,13 +41,110 @@ TEST(PeripheralAlertsTest, StaysQuietForDevicesAlreadyConnectedAtStartup) {
     EXPECT_TRUE(alerts.pending().isEmpty());
 }
 
+TEST(PeripheralAlertsTest, FirstAsynchronousPollSeedsTheBaseline) {
+    int polls = 0;
+    BatteryStatusController status(providersOf([&polls] {
+        ++polls;
+        QVector<BatteryDeviceInfo> devices{{"Keyboard", 70, "wireless", "keyboard"}};
+        if(polls > 1)
+            devices.append({"Mouse", 53, "wireless", "mouse"});
+        return devices;
+    }), nullptr, true);
+    PeripheralAlerts alerts(&status);
+    QSignalSpy refreshed(&status, &BatteryStatusController::refreshed);
+    QSignalSpy raised(&alerts, &PeripheralAlerts::alertsRaised);
+
+    EXPECT_FALSE(status.hasRefreshed());
+    ASSERT_TRUE(refreshed.wait(6000));
+    EXPECT_TRUE(raised.isEmpty());
+    EXPECT_TRUE(alerts.pending().isEmpty());
+
+    status.refresh();
+    ASSERT_TRUE(refreshed.wait(6000));
+    ASSERT_EQ(alerts.pending().size(), 1);
+    EXPECT_EQ(eventOf(alerts.pending(), 0), QStringLiteral("connected"));
+    EXPECT_EQ(alerts.pending().at(0).toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Mouse"));
+}
+
+TEST(PeripheralAlertsTest, ReceiverPresenceAloneDoesNotAnnounceAConnection) {
+    QVector<BatteryDeviceInfo> devices;
+    BatteryStatusController status(providersOf([&devices] { return devices; }));
+    PeripheralAlerts alerts(&status);
+    QSignalSpy raised(&alerts, &PeripheralAlerts::alertsRaised);
+
+    BatteryDeviceInfo keyboard{"Keyboard", -1, "wireless", "keyboard"};
+    keyboard.connectionStateKnown = false;
+    devices.append(keyboard);
+    status.refresh();
+    EXPECT_TRUE(raised.isEmpty());
+    ASSERT_EQ(status.devices().size(), 1);
+    EXPECT_EQ(alerts.visibleDevices().size(), 1);
+    EXPECT_FALSE(status.devices()[0].toMap().value(QStringLiteral("connectionStateKnown")).toBool());
+    devices.clear();
+    status.refresh();
+    EXPECT_TRUE(raised.isEmpty());
+    EXPECT_TRUE(alerts.visibleDevices().isEmpty());
+}
+
+TEST(PeripheralAlertsTest, ConfirmedWirelessLinkUpdatesWidgetAndAlertsTogether) {
+    BatteryDeviceInfo keyboard{"Keyboard", -1, "wireless", "keyboard"};
+    keyboard.connectionStateKnown = false;
+    QVector<BatteryDeviceInfo> devices{keyboard};
+    BatteryStatusController status(providersOf([&devices] { return devices; }));
+    PeripheralAlerts alerts(&status);
+    QSignalSpy raised(&alerts, &PeripheralAlerts::alertsRaised);
+
+    devices[0].connectionStateKnown = true;
+    status.refresh();
+    EXPECT_TRUE(raised.isEmpty());
+    EXPECT_EQ(alerts.visibleDevices().size(), 1);
+
+    devices.clear();
+    status.refresh();
+    EXPECT_TRUE(raised.isEmpty());
+    EXPECT_EQ(alerts.visibleDevices().size(), 1);
+    ASSERT_TRUE(raised.wait(6000));
+    ASSERT_EQ(alerts.pending().size(), 1);
+    EXPECT_EQ(eventOf(alerts.pending(), 0), QStringLiteral("disconnected"));
+    EXPECT_TRUE(alerts.visibleDevices().isEmpty());
+
+    alerts.clear();
+    devices.append(keyboard);
+    devices[0].connectionStateKnown = true;
+    status.refresh();
+    ASSERT_EQ(alerts.pending().size(), 1);
+    EXPECT_EQ(eventOf(alerts.pending(), 0), QStringLiteral("connected"));
+    EXPECT_EQ(alerts.visibleDevices().size(), 1);
+}
+
+TEST(PeripheralAlertsTest, HidesOldModeWhenTheSameDeviceSwitchesTransport) {
+    BatteryDeviceInfo wired{"Gaming Keyboard", -1, "usb", "keyboard"};
+    wired.physicalId = QStringLiteral("aula");
+    BatteryDeviceInfo wireless{"AULA wireless keyboard", -1, "wireless", "keyboard"};
+    wireless.physicalId = wired.physicalId;
+    QVector<BatteryDeviceInfo> devices{wired};
+    BatteryStatusController status(providersOf([&devices] { return devices; }));
+    PeripheralAlerts alerts(&status);
+
+    devices = {wireless};
+    status.refresh();
+    ASSERT_EQ(alerts.visibleDevices().size(), 1);
+    EXPECT_EQ(alerts.visibleDevices()[0].toMap().value(QStringLiteral("name")).toString(), wireless.name);
+    ASSERT_EQ(alerts.pending().size(), 1);
+    EXPECT_EQ(eventOf(alerts.pending(), 0), QStringLiteral("connected"));
+}
+
 TEST(PeripheralAlertsTest, RaisesAnAlertWhenADeviceAppears) {
     QVector<BatteryDeviceInfo> devices{{"Headset", 80, "bluetooth", "headset"}};
     BatteryStatusController status(providersOf([&devices] { return devices; }));
     PeripheralAlerts alerts(&status);
 
     int raised = 0;
-    QObject::connect(&alerts, &PeripheralAlerts::alertsRaised, [&] { ++raised; });
+    QVariantList visibleAtAlert;
+    QObject::connect(&alerts, &PeripheralAlerts::alertsRaised, [&] {
+        ++raised;
+        visibleAtAlert = alerts.visibleDevices();
+    });
 
     devices.append({"Mouse", 53, "wireless", "mouse"});
     status.refresh();
@@ -53,6 +153,8 @@ TEST(PeripheralAlertsTest, RaisesAnAlertWhenADeviceAppears) {
     EXPECT_EQ(eventOf(alerts.pending(), 0), QStringLiteral("connected"));
     EXPECT_EQ(alerts.pending().at(0).toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Mouse"));
     EXPECT_EQ(raised, 1);
+    ASSERT_EQ(visibleAtAlert.size(), 2);
+    EXPECT_EQ(visibleAtAlert[1].toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Mouse"));
 }
 
 TEST(PeripheralAlertsTest, DefersAnAlertWhenADeviceFirstGoesAway) {
@@ -65,6 +167,52 @@ TEST(PeripheralAlertsTest, DefersAnAlertWhenADeviceFirstGoesAway) {
     status.refresh();
 
     EXPECT_TRUE(alerts.pending().isEmpty());
+}
+
+TEST(PeripheralAlertsTest, ConfirmsDisconnectWithoutWaitingForAnotherDeviceChange) {
+    QVector<BatteryDeviceInfo> devices{{"Keyboard", 70, "wireless", "keyboard"},
+                                       {"Mouse", 53, "wireless", "mouse"}};
+    BatteryStatusController status(providersOf([&devices] { return devices; }));
+    PeripheralAlerts alerts(&status);
+    QSignalSpy raised(&alerts, &PeripheralAlerts::alertsRaised);
+    QSignalSpy visibleChanged(&alerts, &PeripheralAlerts::visibleDevicesChanged);
+    QVariantList visibleAtAlert;
+    QObject::connect(&alerts, &PeripheralAlerts::alertsRaised, [&] { visibleAtAlert = alerts.visibleDevices(); });
+
+    devices.removeLast();
+    status.refresh();
+    ASSERT_EQ(alerts.visibleDevices().size(), 2);
+    EXPECT_TRUE(visibleChanged.isEmpty());
+    ASSERT_TRUE(raised.wait(6000));
+    ASSERT_EQ(alerts.pending().size(), 1);
+    EXPECT_EQ(eventOf(alerts.pending(), 0), QStringLiteral("disconnected"));
+    EXPECT_EQ(alerts.pending().at(0).toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Mouse"));
+    ASSERT_EQ(visibleAtAlert.size(), 1);
+    EXPECT_EQ(visibleAtAlert[0].toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Keyboard"));
+    EXPECT_EQ(visibleChanged.size(), 1);
+
+    alerts.clear();
+    devices.removeFirst();
+    status.refresh();
+    EXPECT_TRUE(alerts.pending().isEmpty());
+}
+
+TEST(PeripheralAlertsTest, ChecksProviderAgainBeforeReportingDisconnect) {
+    QVector<BatteryDeviceInfo> devices{{"Mouse", 53, "wireless", "mouse"}};
+    int polls = 0;
+    BatteryStatusController status(providersOf([&] { ++polls; return devices; }));
+    PeripheralAlerts alerts(&status);
+    QSignalSpy raised(&alerts, &PeripheralAlerts::alertsRaised);
+    QSignalSpy visibleChanged(&alerts, &PeripheralAlerts::visibleDevicesChanged);
+
+    devices.clear();
+    status.refresh();
+    devices.append({"Mouse", 53, "wireless", "mouse"});
+    QTest::qWait(3500);
+    EXPECT_GE(polls, 3);
+    EXPECT_TRUE(raised.isEmpty());
+    EXPECT_TRUE(visibleChanged.isEmpty());
+    EXPECT_EQ(alerts.visibleDevices().size(), 1);
 }
 
 TEST(PeripheralAlertsTest, ReportsSeveralDevicesFromOneSnapshot) {

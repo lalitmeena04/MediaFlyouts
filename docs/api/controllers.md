@@ -259,4 +259,6 @@ not match `VERSION.txt`.
 - **PeripheralAlerts** — turns battery snapshots into connect / disconnect /
   low-battery events using `mf::BatteryAlertPolicy`; it also handles charging
   events, per-event settings, debounce and flyout/tray notification channels.
+  Its `visibleDevices` list retains missing devices until the disconnect is
+  confirmed, so the widget and flyout update together.
 - **QmlLogger** — exposes debug, info, warning and error logging methods to QML.

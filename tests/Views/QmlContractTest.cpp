@@ -85,6 +85,28 @@ TEST(QmlContractTest, DashboardCompilesWithoutQmlErrors) {
     ASSERT_TRUE(component.isReady()) << component.errorString().toStdString();
 }
 
+TEST(QmlContractTest, PeripheralSortingAcceptsJavascriptAlertArrays) {
+    mftest::clearUserSettings();
+    Settings settings;
+    settings.setPeripheralDisplayName(QStringLiteral("Mouse"), QStringLiteral("A mouse"));
+    QQmlEngine engine;
+    engine.rootContext()->setContextProperty(QStringLiteral("settings"), &settings);
+    QQmlComponent component(&engine);
+    component.setData(R"(import QtQuick
+        QtObject {
+            property var sorted: settings.sortedPeripherals([
+                {name: "Keyboard", event: "connected"},
+                {name: "Mouse", event: "disconnected"}
+            ])
+        })", QUrl());
+    std::unique_ptr<QObject> object(component.create());
+    ASSERT_TRUE(object) << component.errorString().toStdString();
+    const QVariantList sorted = object->property("sorted").toList();
+    ASSERT_EQ(sorted.size(), 2);
+    EXPECT_EQ(sorted[0].toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Mouse"));
+    EXPECT_EQ(sorted[1].toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Keyboard"));
+}
+
 TEST(QmlContractTest, DashboardSeekbarRespectsInteractiveSettingAndSeeks) {
     const QString dashboard = loadSource("Views/Dashboard.qml");
     expectContains(dashboard, QStringLiteral("enabled: nowPlaying.canSeek && settings.seekbarInteractive"));
@@ -1184,6 +1206,12 @@ TEST(QmlContractTest, WidgetHidesWiredDevicesUntilEnabled) {
     expectContains(dashboard, QStringLiteral("settings.setPeripheralSelected(modelData.name, value)"));
 }
 
+TEST(QmlContractTest, WidgetMarksUnknownReceiverConnections) {
+    const QString widget = loadSource("Views/PeripheralsWidget.qml");
+    expectContains(widget, QStringLiteral("modelData.connectionStateKnown === false"));
+    expectContains(widget, QStringLiteral("qsTranslate(\"Dashboard\", \"Unknown\")"));
+}
+
 TEST(QmlContractTest, CardUsesAlertCategoryAndTransport) {
     const QString source = loadSource("Views/PeripheralCard.qml");
 
@@ -1873,6 +1901,7 @@ TEST(QmlContractTest, PeripheralStackCanGroupConnectionTypesWithoutClippingOrCha
     platform.setData(R"(import QtQuick
         QtObject {
             property var devices: []
+            property var visibleDevices: devices
             signal changed()
             function widgetPosition(monitor, side, offset, width, height) { return Qt.point(offset, 100) }
             function geometry(monitor) { return Qt.rect(0, 0, 1920, 1080) }
@@ -1885,7 +1914,7 @@ TEST(QmlContractTest, PeripheralStackCanGroupConnectionTypesWithoutClippingOrCha
         })", QUrl());
     std::unique_ptr<QObject> mock(platform.create());
     ASSERT_TRUE(mock) << platform.errorString().toStdString();
-    for(const char* name : {"batteryStatus", "taskbar", "log", "fullscreen", "monitors", "taskbarBackdrop"})
+    for(const char* name : {"batteryStatus", "peripheralAlerts", "taskbar", "log", "fullscreen", "monitors", "taskbarBackdrop"})
         engine.rootContext()->setContextProperty(QString::fromLatin1(name), mock.get());
     engine.rootContext()->setContextProperty(QStringLiteral("settings"), &settings);
     engine.rootContext()->setContextProperty(QStringLiteral("pro"), &pro);

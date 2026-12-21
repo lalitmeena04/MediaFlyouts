@@ -183,6 +183,7 @@ class Settings : public QObject {
         Q_INVOKABLE void setPeripheralSelected(const QString& name, bool selected);
         QVariantMap peripheralNames() const;
         Q_INVOKABLE QString peripheralDisplayName(const QString& name) const;
+        Q_INVOKABLE QVariantList sortedPeripherals(const QVariantList& devices) const;
         Q_INVOKABLE void setPeripheralDisplayName(const QString& name, const QString& custom);
         QString customAccent() const;
         QStringList filterList() const;

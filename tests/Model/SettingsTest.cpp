@@ -26,6 +26,21 @@ TEST_F(SettingsTest, StoreLivesInTheIsolatedScratchDirNotTheUserProfile) {
     EXPECT_FALSE(dir.contains(QStringLiteral("/AppData/Roaming/"), Qt::CaseInsensitive)) << dir.toStdString();
 }
 
+TEST_F(SettingsTest, SortsPeripheralsByDisplayNameWithStableDetectedNameTies) {
+    Settings settings;
+    settings.setPeripheralDisplayName(QStringLiteral("Mouse"), QStringLiteral("Alpha"));
+    settings.setPeripheralDisplayName(QStringLiteral("Keyboard"), QStringLiteral("Alpha"));
+    const QVariantList devices{QVariantMap{{QStringLiteral("name"), QStringLiteral("Mouse")}},
+                               QVariantMap{{QStringLiteral("name"), QStringLiteral("Headset")}},
+                               QVariantMap{{QStringLiteral("name"), QStringLiteral("Keyboard")}}};
+
+    const QVariantList sorted = settings.sortedPeripherals(devices);
+    ASSERT_EQ(sorted.size(), 3);
+    EXPECT_EQ(sorted[0].toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Keyboard"));
+    EXPECT_EQ(sorted[1].toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Mouse"));
+    EXPECT_EQ(sorted[2].toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Headset"));
+}
+
 TEST_F(SettingsTest, Defaults) {
     Settings s;
     EXPECT_TRUE(s.mediaFlyoutEnabled());

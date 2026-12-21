@@ -221,7 +221,8 @@ or supported USB interfaces.
   on the Flyouts page.
 - Rename a device from the peripheral settings list. The custom name is shown
   in the widget, dashboard and flyouts; hidden devices are left out of lists and
-  alerts.
+  alerts. Devices appear alphabetically by their displayed name within each
+  connection section.
 - A **low battery** also raises a Windows notification, even if the tray icon is hidden.
   Windows notification settings and Do not disturb can affect its display.
 
@@ -230,6 +231,11 @@ Charging events can use the dedicated charger flyout when enabled.
 Battery alerts use a 20% low-battery threshold and a 10% very-low threshold,
 with hysteresis so the same warning is not repeated on every poll. Connect,
 disconnect, charging and low-battery events can be enabled independently.
+Some generic 2.4 GHz receivers reveal only that the receiver is plugged in, not
+whether its device is connected. These entries do not generate connection alerts.
+The AULA F75 receiver can report wireless activity. Sleep is treated as a
+disconnect, and waking is treated as a connection. After startup, its state
+is unknown until the receiver sends a status report.
 
 Not every device can report a battery: it needs one of the supported
 transports. A Bluetooth speaker with no microphone, for example, has no

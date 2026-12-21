@@ -73,11 +73,43 @@ TEST(BatteryAlertPolicyTest, DisconnectCarriesTheLastKnownLevel) {
     EXPECT_EQ(alerts[0].bucket, BatteryBucket::Good);
 }
 
+TEST(BatteryAlertPolicyTest, OrdersSimultaneousAlertsByDeviceName) {
+    BatteryAlertPolicy policy = seededWith(snapshot({{"Mouse", 55, false}, {"Keyboard", 70, false}}));
+    policy.update(snapshot({}), 10000);
+    const auto alerts = policy.update(snapshot({}), 13000);
+
+    ASSERT_EQ(alerts.size(), 2);
+    EXPECT_EQ(alerts[0].deviceName, QStringLiteral("Keyboard"));
+    EXPECT_EQ(alerts[1].deviceName, QStringLiteral("Mouse"));
+}
+
 TEST(BatteryAlertPolicyTest, IgnoresASingleMissingSnapshot) {
     BatteryAlertPolicy policy = seededWith(snapshot({{"Mouse", 55, false}}));
 
     EXPECT_TRUE(policy.update(snapshot({}), 10000).isEmpty());
     EXPECT_TRUE(policy.update(snapshot({{"Mouse", 55, false}}), 11000).isEmpty());
+}
+
+TEST(BatteryAlertPolicyTest, DoesNotInferTransitionsFromReceiverPresence) {
+    BatteryAlertPolicy policy = seededWith(snapshot({{"Keyboard", 60, false, "keyboard", "wireless"}}));
+    const auto receiver = snapshot({{"Keyboard", -1, false, "keyboard", "wireless", false}});
+
+    EXPECT_TRUE(policy.update(receiver, 10000).isEmpty());
+    EXPECT_EQ(policy.nextPendingDisconnectMs(), -1);
+    EXPECT_TRUE(policy.update(snapshot({}), 20000).isEmpty());
+    EXPECT_TRUE(policy.update(snapshot({}), 24000).isEmpty());
+}
+
+TEST(BatteryAlertPolicyTest, RestoringAConfirmedReadingAfterReceiverFallbackIsNotAConnection) {
+    BatteryAlertPolicy policy = seededWith(snapshot({{"Keyboard", 60, false, "keyboard", "wireless"}}));
+    policy.update(snapshot({{"Keyboard", -1, false, "keyboard", "wireless", false}}), 10000);
+
+    EXPECT_TRUE(policy.update(snapshot({{"Keyboard", 59, false, "keyboard", "wireless"}}), 20000).isEmpty());
+    EXPECT_TRUE(policy.update(snapshot({}), 30000).isEmpty());
+    const auto alerts = policy.update(snapshot({}), 33000);
+    ASSERT_EQ(alerts.size(), 1);
+    EXPECT_EQ(alerts[0].event, PeripheralEvent::Disconnected);
+    EXPECT_EQ(alerts[0].deviceName, QStringLiteral("Keyboard"));
 }
 
 TEST(BatteryAlertPolicyTest, AlertsOnceWhenCrossingTheLowThreshold) {
@@ -163,6 +195,28 @@ TEST(BatteryAlertPolicyTest, DebouncesAFlappingBluetoothLink) {
     policy.update(snapshot({}), 10000);
     const auto alerts = policy.update(snapshot({{"Mouse", 55, false}}), 11000);
     EXPECT_TRUE(alerts.isEmpty());
+}
+
+TEST(BatteryAlertPolicyTest, ReportsReconnectAfterConfirmedDisconnectWithoutExtraDelay) {
+    BatteryAlertPolicy policy = seededWith(snapshot({{"Keyboard", -1, false, "keyboard", "wireless"}}));
+    policy.update(snapshot({}), 10000);
+    ASSERT_EQ(policy.update(snapshot({}), 13000).size(), 1);
+    const auto alerts = policy.update(snapshot({{"Keyboard", -1, false, "keyboard", "wireless"}}), 13100);
+    ASSERT_EQ(alerts.size(), 1);
+    EXPECT_EQ(alerts[0].event, PeripheralEvent::Connected);
+}
+
+TEST(BatteryAlertPolicyTest, QuickRefreshOnlyConfirmsItsOwnDisconnects) {
+    BatteryAlertPolicy policy = seededWith(snapshot({{"Keyboard", -1, false}, {"Mouse", 40, false}}));
+    policy.update(snapshot({}), 10000);
+    const QSet<QString> quickNames{QStringLiteral("Keyboard")};
+    const auto quickAlerts = policy.update(snapshot({}), 13000, &quickNames);
+    ASSERT_EQ(quickAlerts.size(), 1);
+    EXPECT_EQ(quickAlerts[0].deviceName, QStringLiteral("Keyboard"));
+    EXPECT_EQ(policy.dueDisconnectNames(13000), (QSet<QString>{QStringLiteral("Mouse")}));
+    const auto fullAlerts = policy.update(snapshot({}), 13001);
+    ASSERT_EQ(fullAlerts.size(), 1);
+    EXPECT_EQ(fullAlerts[0].deviceName, QStringLiteral("Mouse"));
 }
 
 TEST(BatteryAlertPolicyTest, DevicesWithoutABatteryStillReportConnection) {

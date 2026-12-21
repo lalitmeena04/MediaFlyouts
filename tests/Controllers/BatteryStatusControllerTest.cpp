@@ -1,6 +1,12 @@
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <atomic>
 #include <functional>
+
+#include <QSemaphore>
+#include <QSignalSpy>
+#include <QTest>
 
 #include "BatteryProviders/IBatteryProvider.h"
 #include "BatteryStatusController.h"
@@ -93,6 +99,31 @@ TEST(BatteryStatusControllerTest, KeepsOnlyTheFirstProviderReportingADevice) {
     EXPECT_EQ(devices[0].toMap()[QStringLiteral("percent")].toInt(), 80);
 }
 
+TEST(BatteryStatusControllerTest, KeepsDevicesAlphabeticalWhenProviderOrderAndPresenceChange) {
+    QVector<BatteryDeviceInfo> polled{{"Mouse", 53, "wireless"}, {"keyboard", 70, "wireless"}};
+    BatteryStatusController controller(providersOf([&polled] { return polled; }));
+    auto names = [&controller] {
+        QStringList result;
+        for(const QVariant& device : controller.devices())
+            result.append(device.toMap().value(QStringLiteral("name")).toString());
+        return result;
+    };
+
+    EXPECT_EQ(names(), (QStringList{"keyboard", "Mouse"}));
+    std::reverse(polled.begin(), polled.end());
+    int changedCount = 0;
+    QObject::connect(&controller, &BatteryStatusController::devicesChanged, [&] { ++changedCount; });
+    controller.refresh();
+    EXPECT_EQ(names(), (QStringList{"keyboard", "Mouse"}));
+    EXPECT_EQ(changedCount, 0);
+
+    polled.removeFirst();
+    controller.refresh();
+    polled.append({"keyboard", 70, "wireless"});
+    controller.refresh();
+    EXPECT_EQ(names(), (QStringList{"keyboard", "Mouse"}));
+}
+
 TEST(BatteryStatusControllerTest, ExposesComponentsAndChargingToQml) {
     BatteryStatusController controller(providersOf([] {
         BatteryDeviceInfo earbuds{"Ear (2)", 80, "bluetooth", "headset"};
@@ -119,4 +150,40 @@ TEST(BatteryStatusControllerTest, SingleBatteryDevicesReportNoComponents) {
     EXPECT_TRUE(device[QStringLiteral("components")].toList().isEmpty());
     EXPECT_FALSE(device[QStringLiteral("charging")].toBool());
     EXPECT_EQ(device[QStringLiteral("connectionKind")].toString(), QStringLiteral("wireless"));
+}
+
+TEST(BatteryStatusControllerTest, QuickProviderUpdatesWhileAnotherProviderIsBlocked) {
+    QSemaphore started;
+    QSemaphore release;
+    std::atomic<int> polls{0};
+    std::atomic<bool> connected{true};
+    std::vector<std::unique_ptr<IBatteryProvider>> providers;
+    providers.push_back(std::make_unique<FakeProvider>([&] {
+        if(++polls > 1) {
+            started.release();
+            release.acquire();
+        }
+        return QVector<BatteryDeviceInfo>{{"Mouse", 50, "bluetooth"}};
+    }));
+    providers.push_back(std::make_unique<FakeProvider>([&] {
+        return connected.load() ? QVector<BatteryDeviceInfo>{{"Keyboard", -1, "wireless"}} :
+                                  QVector<BatteryDeviceInfo>{};
+    }));
+    BatteryStatusController controller(std::move(providers), nullptr, true, 1, {QStringLiteral("Keyboard")});
+    QTRY_VERIFY_WITH_TIMEOUT(controller.hasRefreshed(), 6000);
+    controller.refresh();
+    const bool blocked = started.tryAcquire(1, 6000);
+    connected = false;
+    QSignalSpy refreshed(&controller, &BatteryStatusController::refreshed);
+    controller.refreshQuick();
+    const QVariantList devices = controller.devices();
+    const bool quickReported = refreshed.size() == 1;
+    release.release();
+    if(blocked)
+        QTRY_VERIFY_WITH_TIMEOUT(refreshed.size() >= 2, 6000);
+    ASSERT_TRUE(blocked);
+    EXPECT_TRUE(quickReported);
+    ASSERT_EQ(devices.size(), 1);
+    EXPECT_EQ(devices[0].toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Mouse"));
+    EXPECT_EQ(controller.devices().size(), 1);
 }

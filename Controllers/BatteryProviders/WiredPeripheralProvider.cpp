@@ -34,6 +34,7 @@ QString devNodeDisplayName(DEVINST devInst) {
 struct WiredContainer {
         QStringList names;
         QStringList categories;
+        QString physicalId;
 };
 
 // A dongle is not the peripheral. WirelessReceiverProvider reports its paired device.
@@ -77,6 +78,13 @@ QVector<BatteryDeviceInfo> WiredPeripheralProvider::poll() {
         WiredContainer& container = containers[key];
         container.names.append(name);
         container.categories.append(mf::categoryFromDeviceClass(deviceClass));
+        quint16 vendorId = 0;
+        quint16 productId = 0;
+        if(mf::parseUsbVendorProduct(instanceId, vendorId, productId)) {
+            const mf::ReceiverProfile* profile = wirelessReceiverProfileForWired(vendorId, productId);
+            if(profile)
+                container.physicalId = profile->name;
+        }
     });
 
     for(const QString& key : order) {
@@ -87,6 +95,7 @@ QVector<BatteryDeviceInfo> WiredPeripheralProvider::poll() {
             continue;
         info.connectionKind = QStringLiteral("usb");
         info.category = mf::mergedCategory(container.categories);
+        info.physicalId = container.physicalId;
         result.append(info);
     }
 

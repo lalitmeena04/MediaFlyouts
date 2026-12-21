@@ -51,7 +51,7 @@ FlyoutBase {
         if(shown.length === 0)
             return logBlocked("alerts-filtered")
 
-        root.alerts = shown
+        root.alerts = settings.sortedPeripherals(shown)
         present("peripheral-alert")
     }
 

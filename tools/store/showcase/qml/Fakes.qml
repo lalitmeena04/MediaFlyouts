@@ -163,6 +163,7 @@ QtObject {
 
     property QtObject peripheralAlerts: QtObject {
         property var pending: []
+        property var visibleDevices: world.batteryStatus.devices
         signal alertsRaised()
     }
 

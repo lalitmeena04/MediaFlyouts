@@ -14,7 +14,8 @@ DockableWidget {
 
     readonly property var devices: {
         var picked = []
-        var all = batteryStatus.devices
+        var names = settings.peripheralNames
+        var all = settings.sortedPeripherals(peripheralAlerts.visibleDevices)
         var excluded = settings.peripheralsWidgetExcluded
         var wiredOn = settings.peripheralsWidgetWiredEnabled
         for(var i = 0; i < all.length; i++) {
@@ -144,8 +145,8 @@ DockableWidget {
     }
 
     Connections {
-        target: batteryStatus
-        function onDevicesChanged() { root.updatePosition() }
+        target: peripheralAlerts
+        function onVisibleDevicesChanged() { root.updatePosition() }
     }
     // Popup or ToolTip would clip to this window bounds.
     WidgetTooltip {
@@ -246,8 +247,11 @@ DockableWidget {
                                                             tipText += " \u26A1"
                                                     }
                                                     var link = DeviceIcons.transport(modelData.connectionKind)
-                                                    if(link)
+                                                    if(link) {
                                                         tipText += "   \u00B7 " + link
+                                                        if(modelData.connectionStateKnown === false)
+                                                            tipText += ": " + qsTranslate("Dashboard", "Unknown")
+                                                    }
                                                     var parts = []
                                                     for(var i = 0; i < modelData.components.length; i++) {
                                                         var c = modelData.components[i]
