@@ -214,6 +214,10 @@ Unavailable: %1</source>
         <translation>进度条</translation>
     </message>
     <message>
+        <source>Could not open settings for editing. Close and reopen the dashboard to try again.</source>
+        <translation>无法打开设置进行编辑。请关闭并重新打开控制面板，然后重试。</translation>
+    </message>
+    <message>
         <source>Interactive seekbar</source>
         <translation>可交互进度条</translation>
     </message>
@@ -264,6 +268,14 @@ Unavailable: %1</source>
     <message>
         <source>Flyout position</source>
         <translation>弹窗位置</translation>
+    </message>
+    <message>
+        <source>Use common position</source>
+        <translation>使用统一位置</translation>
+    </message>
+    <message>
+        <source>Use one position for all flyouts. Turn this off to set positions on each flyout card.</source>
+        <translation>所有浮出控件使用同一位置。关闭此选项可在各卡片中设置位置。</translation>
     </message>
     <message>
         <source>Monitor</source>
@@ -526,6 +538,18 @@ Unavailable: %1</source>
         <translation>错误报告</translation>
     </message>
     <message>
+        <source>Settings changed elsewhere. Discard your changes and try again.</source>
+        <translation>设置已在其他位置更改。请放弃更改并重试。</translation>
+    </message>
+    <message>
+        <source>Could not save settings. Your changes are still open.</source>
+        <translation>无法保存设置。您的更改仍然保留。</translation>
+    </message>
+    <message>
+        <source>Could not reload settings. Your changes are still open.</source>
+        <translation>无法重新加载设置。您的更改仍然保留。</translation>
+    </message>
+    <message>
         <source>Search settings…</source>
         <translation>搜索设置…</translation>
     </message>
@@ -540,6 +564,30 @@ Unavailable: %1</source>
     <message>
         <source>Expand</source>
         <translation>展开</translation>
+    </message>
+    <message>
+        <source>Save your changes?</source>
+        <translation>保存更改吗？</translation>
+    </message>
+    <message>
+        <source>Your settings have unsaved changes.</source>
+        <translation>您的设置有未保存的更改。</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>保存</translation>
+    </message>
+    <message>
+        <source>Discard</source>
+        <translation>放弃</translation>
+    </message>
+    <message>
+        <source>Keep editing</source>
+        <translation>继续编辑</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>确定</translation>
     </message>
     <message>
         <source>Some features are unavailable because Windows did not provide: %1. Related settings are disabled.</source>
@@ -716,6 +764,14 @@ Unavailable: %1</source>
     <message>
         <source>Click the channel or an avatar for voice controls. Muting others affects only what you hear, not the server.</source>
         <translation>点击频道或头像打开语音控制。将他人静音仅影响您听到的声音，不影响服务器。</translation>
+    </message>
+    <message>
+        <source>Defaults ready to save.</source>
+        <translation>默认设置已准备好保存。</translation>
+    </message>
+    <message>
+        <source>All settings will return to their factory values when you save.</source>
+        <translation>保存后，所有设置都将恢复为出厂值。</translation>
     </message>
     <message>
         <source>Forget Discord authorization</source>
@@ -1398,6 +1454,14 @@ Firefox：选择 Firefox 并点击“安装浏览器扩展”，然后在 Mozill
         <translation>获取 %1</translation>
     </message>
     <message>
+        <source>Could not export settings.</source>
+        <translation>无法导出设置。</translation>
+    </message>
+    <message>
+        <source>Could not import settings.</source>
+        <translation>无法导入设置。</translation>
+    </message>
+    <message>
         <source>Browser extension guide</source>
         <translation>浏览器扩展指南</translation>
     </message>
@@ -1458,16 +1522,8 @@ Firefox：选择 Firefox 并点击“安装浏览器扩展”，然后在 Mozill
         <translation>选择强调色</translation>
     </message>
     <message>
-        <source>Defaults restored.</source>
-        <translation>已恢复默认设置。</translation>
-    </message>
-    <message>
         <source>Restore default settings?</source>
         <translation>恢复默认设置？</translation>
-    </message>
-    <message>
-        <source>All settings go back to their factory values. This cannot be undone.</source>
-        <translation>所有设置将恢复为出厂值。此操作无法撤销。</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -2022,6 +2078,13 @@ Firefox：选择 Firefox 并点击“安装浏览器扩展”，然后在 Mozill
 </context>
 <context>
     <name>SettingCombo</name>
+    <message>
+        <source>Pro feature. Get Pro on the Home page to use it.</source>
+        <translation>专业版功能。请在主页获取专业版后使用。</translation>
+    </message>
+</context>
+<context>
+    <name>SettingPill</name>
     <message>
         <source>Pro feature. Get Pro on the Home page to use it.</source>
         <translation>专业版功能。请在主页获取专业版后使用。</translation>

@@ -15,13 +15,42 @@ Window {
     color: theme.window
     palette: ThemePalette {}
 
+    property var liveSettings
+    property var draftSettings: null
+    readonly property var settings: draftSettings || liveSettings
+    property string settingsError: ""
+    property string closeAction: "close"
+    readonly property bool hasPendingChanges: draftSettings !== null && draftSettings.hasPendingChanges
+
+    readonly property var flyoutPositionOptions: [qsTr("Top left"), qsTr("Top center"), qsTr("Top right"),
+        qsTr("Bottom left"), qsTr("Bottom center"), qsTr("Bottom right"), qsTr("Above taskbar widget")]
+    readonly property bool individualMonitorTargets: effectivePosition(settings.volumeFlyoutPosition) !== 6
+        || effectivePosition(settings.peripheralFlyoutPosition) !== 6
+        || effectivePosition(settings.chargerFlyoutPosition) !== 6
+    readonly property bool commonMonitorTargets: effectivePosition(settings.mediaFlyoutPosition) !== 6
+        || effectivePosition(settings.lockKeysFlyoutPosition) !== 6
+        || (settings.flyoutMonitorOverrideEnabled && individualMonitorTargets)
+
+    function effectivePosition(position) {
+        return settings.flyoutPositionOverrideEnabled || position < 0 ? settings.flyoutPosition : position
+    }
+
     function applyChrome() {
         windowEffects.setDarkFrame(dash, theme.dark)
     }
     Component.onCompleted: applyChrome()
     onVisibleChanged: {
         log.event("Dashboard.visibility", "visible=" + visible)
-        if(visible) applyChrome()
+        if(visible) {
+            applyChrome()
+            if(!draftSettings) {
+                draftSettings = liveSettings.createDraft()
+                if(!draftSettings) {
+                    settingsError = qsTr("Could not open settings for editing. Close and reopen the dashboard to try again.")
+                    settingsErrorDialog.open()
+                }
+            }
+        }
     }
     property Connections _chromeThemeConn: Connections {
         target: theme
@@ -119,10 +148,6 @@ Window {
         }
         userGuideDialog.open()
     }
-    readonly property var alphabeticalDevices: {
-        var names = settings.peripheralNames
-        return settings.sortedPeripherals(batteryStatus.devices)
-    }
     readonly property var wirelessDevices: alphabeticalDevices.filter(function(device) {
         return device.connectionKind !== "usb"
     })
@@ -134,6 +159,10 @@ Window {
         return alphabeticalDevices.filter(function(device) {
             return excluded.indexOf(device.name) === -1
         })
+    }
+    readonly property var alphabeticalDevices: {
+        var names = settings.peripheralNames
+        return settings.sortedPeripherals(batteryStatus.devices)
     }
     readonly property var peripheralSections: [
         { "label": qsTr("2.4 GHz"), "devices": shownDevices.filter(function(device) {
@@ -220,7 +249,59 @@ Window {
 
     onClosing: (event) => {
         event.accepted = false
+        requestShutdown("close")
+    }
+
+    function requestShutdown(action) {
+        closeAction = action
+        if(draftSettings && draftSettings.hasPendingChanges) {
+            show()
+            raise()
+            requestActivate()
+            closeSettingsDialog.open()
+        } else {
+            finishEditing()
+        }
+    }
+
+    function finishEditing() {
+        var oldDraft = draftSettings
+        draftSettings = null
+        if(oldDraft)
+            oldDraft.discardDraft()
         dash.hide()
+        var action = closeAction
+        closeAction = "close"
+        if(action === "restart")
+            restarter.restart()
+        else if(action === "quit")
+            tray.quitApplication()
+    }
+
+    function saveSettings() {
+        if(!draftSettings)
+            return false
+        var result = draftSettings.saveDraft()
+        if(result !== 0) {
+            settingsError = result === 1
+                ? qsTr("Settings changed elsewhere. Discard your changes and try again.")
+                : qsTr("Could not save settings. Your changes are still open.")
+            settingsErrorDialog.open()
+            return false
+        }
+        return true
+    }
+
+    function discardSettings() {
+        var replacement = liveSettings.createDraft()
+        if(!replacement) {
+            settingsError = qsTr("Could not reload settings. Your changes are still open.")
+            settingsErrorDialog.open()
+            return
+        }
+        var oldDraft = draftSettings
+        draftSettings = replacement
+        oldDraft.discardDraft()
     }
 
     Row {
@@ -488,14 +569,15 @@ Window {
         padding: 8
         modal: false
         focus: true
+        clip: true
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
         transformOrigin: Popup.TopLeft
         enter: Transition {
-            NumberAnimation { property: "scale"; from: 0.9; to: 1; duration: Anim.moveMs; easing.type: Easing.OutCubic }
+            NumberAnimation { property: "width"; from: sidebarSearchButton.width; to: 280; duration: Anim.moveMs; easing.type: Easing.OutCubic }
             NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Anim.moveMs }
         }
         exit: Transition {
-            NumberAnimation { property: "scale"; from: 1; to: 0.9; duration: Anim.moveMs; easing.type: Easing.InCubic }
+            NumberAnimation { property: "width"; from: 280; to: sidebarSearchButton.width; duration: Anim.moveMs; easing.type: Easing.InCubic }
             NumberAnimation { property: "opacity"; from: 1; to: 0; duration: Anim.moveMs }
         }
         onOpened: popupSearchField.forceActiveFocus()
@@ -512,8 +594,17 @@ Window {
                 id: popupSearchField
                 width: parent.width
                 placeholderText: qsTr("Search settings…")
+                leftPadding: 32
                 color: theme.textPrimary
                 placeholderTextColor: theme.textMuted
+                IconLabel {
+                    anchors.left: parent.left
+                    anchors.leftMargin: 10
+                    anchors.verticalCenter: parent.verticalCenter
+                    glyph: Fluent.search
+                    size: 15
+                    color: theme.textSecondary
+                }
                 background: Rectangle {
                     radius: 6
                     color: theme.window
@@ -571,6 +662,79 @@ Window {
                         leftPadding: 12
                     }
                 }
+            }
+
+        }
+    }
+
+    Popup {
+        id: closeSettingsDialog
+        anchors.centerIn: parent
+        width: Math.min(420, dash.width - 40)
+        modal: true
+        focus: true
+        padding: 20
+        closePolicy: Popup.CloseOnEscape
+        background: Card { radius: 8 }
+        contentItem: Column {
+            spacing: 16
+            Text {
+                    text: qsTr("Save your changes?")
+                    color: theme.textPrimary
+                    font.pixelSize: 16
+                    font.bold: true
+            }
+            Text {
+                    width: parent.width
+                    text: qsTr("Your settings have unsaved changes.")
+                    color: theme.textSecondary
+                    wrapMode: Text.WordWrap
+            }
+            Row {
+                    spacing: 8
+                    Button {
+                        text: qsTr("Save")
+                        onClicked: {
+                            if(dash.saveSettings()) {
+                                closeSettingsDialog.close()
+                                dash.finishEditing()
+                            }
+                        }
+                    }
+                    Button {
+                        text: qsTr("Discard")
+                        onClicked: {
+                            closeSettingsDialog.close()
+                            dash.finishEditing()
+                        }
+                    }
+                    Button {
+                        text: qsTr("Keep editing")
+                        onClicked: closeSettingsDialog.close()
+                    }
+            }
+        }
+    }
+
+    Popup {
+        id: settingsErrorDialog
+        anchors.centerIn: parent
+        width: Math.min(420, dash.width - 40)
+        modal: true
+        focus: true
+        padding: 20
+        background: Card { radius: 8 }
+        contentItem: Column {
+            spacing: 16
+            Text {
+                    width: parent.width
+                    text: dash.settingsError
+                    color: theme.textPrimary
+                    wrapMode: Text.WordWrap
+            }
+            Button {
+                    text: qsTr("OK")
+                    onClicked: settingsErrorDialog.close()
             }
         }
     }
@@ -660,6 +824,8 @@ Window {
 
             ScrollView {
                 id: pageScroll
+                objectName: "dashboardPageScroll"
+                enabled: dash.draftSettings !== null
                 anchors.top: statusBanner.bottom
                 anchors.left: parent.left
                 anchors.right: parent.right
@@ -667,17 +833,19 @@ Window {
                 anchors.leftMargin: 32
                 anchors.rightMargin: 32
                 anchors.topMargin: 16
-                anchors.bottomMargin: 32
+                anchors.bottomMargin: 18
                 clip: true
                 contentWidth: availableWidth
 
                 Column {
                     id: pageContent
+                    objectName: "dashboardPageContent"
                     width: pageScroll.availableWidth
                     spacing: 16
 
                     Column {
                         id: homePage
+                        objectName: "dashboardHomePage"
                         visible: dash.currentIndex === 0
                         width: parent.width
                         spacing: 16
@@ -907,6 +1075,7 @@ Window {
                                 ]
                                 delegate: Rectangle {
                                     required property var modelData
+                                    objectName: "homeFeatureCard-" + modelData.key
                                     width: (homePage.width - 24) / 3
                                     height: 76
                                     radius: 10
@@ -918,6 +1087,7 @@ Window {
                                         anchors.margins: 12
                                         spacing: 10
                                         IconLabel {
+                                            objectName: "homeFeatureIcon-" + modelData.key
                                             anchors.verticalCenter: parent.verticalCenter
                                             glyph: modelData.icon
                                             size: 22
@@ -1100,6 +1270,7 @@ Window {
                     spacing: 12
 
                     SettingRow {
+                        objectName: "fullscreenSetting"
                         width: parent.width
                         label: qsTr("Hide during fullscreen")
                         description: qsTr("Suppress flyouts while a fullscreen video game is in the foreground.")
@@ -1114,39 +1285,38 @@ Window {
                         onToggled: settings.flyoutSwipeDismissEnabled = value
                     }
                     SettingCombo {
+                        objectName: "commonFlyoutPosition"
                         width: parent.width
                         label: qsTr("Flyout position")
-                        dropDown: true
-                        description: qsTr("Which side of the monitor flyouts appear on, or docked above the taskbar widget.")
-                        model: [qsTr("Top left"), qsTr("Top center"), qsTr("Top right"), qsTr("Bottom left"), qsTr("Bottom center"), qsTr("Bottom right"), qsTr("Above taskbar widget")]
+                        description: qsTr("Use one position for all flyouts. Turn this off to set positions on each flyout card.")
+                        showToggle: true
+                        toggleLabel: qsTr("Use common position")
+                        toggleValue: settings.flyoutPositionOverrideEnabled
+                        onToggled: settings.flyoutPositionOverrideEnabled = value
+                        model: dash.flyoutPositionOptions
                         currentIndex: settings.flyoutPosition
                         onActivated: settings.flyoutPosition = index
                     }
                     SettingRow {
+                        objectName: "commonFlyoutMonitorToggle"
                         width: parent.width
                         label: qsTr("Use common monitor")
                         description: qsTr("Use the common monitor setting for all flyouts.")
                         value: settings.flyoutMonitorOverrideEnabled
                         onToggled: settings.flyoutMonitorOverrideEnabled = value
-                        visible: settings.volumeFlyoutPosition !== 6
-                            || settings.peripheralFlyoutPosition !== 6
-                            || settings.chargerFlyoutPosition !== 6
+                        visible: dash.individualMonitorTargets
                     }
                     SettingCombo {
+                        objectName: "commonFlyoutMonitor"
                         width: parent.width
                         label: qsTr("Monitor")
-                        dropDown: true
                         description: qsTr("Which display flyouts are shown on.")
                         model: monitors.names
                         currentIndex: settings.flyoutMonitor
                         onActivated: settings.flyoutMonitor = index
-                        visible: settings.flyoutPosition !== 6
-                            || (settings.flyoutMonitorOverrideEnabled
-                                && (settings.volumeFlyoutPosition !== 6
-                                    || settings.peripheralFlyoutPosition !== 6
-                                    || settings.chargerFlyoutPosition !== 6))
+                        visible: dash.commonMonitorTargets
                     }
-                    SettingCombo {
+                    SettingPill {
                         width: parent.width
                         label: qsTr("Animation speed")
                         description: qsTr("Flyout fade-in / fade-out speed.")
@@ -1154,7 +1324,7 @@ Window {
                         currentIndex: settings.flyoutAnimationSpeed
                         onActivated: settings.flyoutAnimationSpeed = index
                     }
-                    SettingCombo {
+                    SettingPill {
                         visible: settings.flyoutAnimationSpeed !== 0
                         width: parent.width
                         label: qsTr("Animation easing")
@@ -1181,6 +1351,16 @@ Window {
                             spacing: 12
                             visible: settings.mediaFlyoutEnabled
 
+                            SettingCombo {
+                                objectName: "mediaFlyoutPosition"
+                                visible: !settings.flyoutPositionOverrideEnabled
+                                width: parent.width
+                                label: qsTr("Flyout position")
+                                description: qsTr("Which side of the monitor flyouts appear on, or docked above the taskbar widget.")
+                                model: dash.flyoutPositionOptions
+                                currentIndex: dash.effectivePosition(settings.mediaFlyoutPosition)
+                                onActivated: settings.mediaFlyoutPosition = index
+                            }
                             SettingRow {
                                 width: parent.width
                                 label: qsTr("Show controls on play, pause or skip")
@@ -1302,7 +1482,7 @@ Window {
                                 valueText: qsTr("%1 s").arg((settings.nextUpDuration / 1000).toFixed(1))
                                 onMoved: settings.nextUpDuration = Math.round(value)
                             }
-                            SettingCombo {
+                            SettingPill {
                                 visible: settings.nextUpEnabled
                                 width: parent.width
                                 label: qsTr("Now Playing style")
@@ -1348,21 +1528,22 @@ Window {
                                 locked: entitlement.locked.perAppMixer
                             }
                             SettingCombo {
+                                objectName: "volumeFlyoutPosition"
+                                visible: !settings.flyoutPositionOverrideEnabled
                                 width: parent.width
                                 label: qsTr("Volume flyout position")
-                                dropDown: true
                                 description: qsTr("Place the volume flyout independently of the media flyout.")
-                                model: [qsTr("Top left"), qsTr("Top center"), qsTr("Top right"), qsTr("Bottom left"), qsTr("Bottom center"), qsTr("Bottom right"), qsTr("Above taskbar widget")]
+                                model: dash.flyoutPositionOptions
                                 currentIndex: settings.volumeFlyoutPosition
                                 onActivated: settings.volumeFlyoutPosition = index
                             }
                             SettingCombo {
+                                objectName: "volumeFlyoutMonitor"
                                 width: parent.width
                                 label: qsTr("Volume flyout monitor")
-                                dropDown: true
                                 description: qsTr("Which display the volume flyout is shown on.")
                                 visible: !settings.flyoutMonitorOverrideEnabled
-                                    && settings.volumeFlyoutPosition !== 6
+                                    && dash.effectivePosition(settings.volumeFlyoutPosition) !== 6
                                 model: monitors.names
                                 currentIndex: settings.volumeFlyoutMonitor
                                 onActivated: settings.volumeFlyoutMonitor = index
@@ -1398,6 +1579,16 @@ Window {
                             spacing: 12
                             visible: settings.lockKeysEnabled
 
+                            SettingCombo {
+                                objectName: "lockKeysFlyoutPosition"
+                                visible: !settings.flyoutPositionOverrideEnabled
+                                width: parent.width
+                                label: qsTr("Flyout position")
+                                description: qsTr("Which side of the monitor flyouts appear on, or docked above the taskbar widget.")
+                                model: dash.flyoutPositionOptions
+                                currentIndex: dash.effectivePosition(settings.lockKeysFlyoutPosition)
+                                onActivated: settings.lockKeysFlyoutPosition = index
+                            }
                             SettingRow {
                                 width: parent.width
                                 label: qsTr("Caps Lock")
@@ -1509,22 +1700,23 @@ Window {
                             }
 
                             SettingCombo {
+                                objectName: "peripheralFlyoutPosition"
+                                visible: !settings.flyoutPositionOverrideEnabled
                                 width: parent.width
                                 label: qsTr("Peripheral flyout position")
-                                dropDown: true
                                 description: qsTr("Place the peripheral flyout independently of the other flyouts.")
-                                model: [qsTr("Top left"), qsTr("Top center"), qsTr("Top right"), qsTr("Bottom left"), qsTr("Bottom center"), qsTr("Bottom right"), qsTr("Above taskbar widget")]
+                                model: dash.flyoutPositionOptions
                                 currentIndex: settings.peripheralFlyoutPosition
                                 onActivated: settings.peripheralFlyoutPosition = index
                                 parentLocked: entitlement.locked.peripheralBattery
                             }
                             SettingCombo {
+                                objectName: "peripheralFlyoutMonitor"
                                 width: parent.width
                                 label: qsTr("Peripheral flyout monitor")
-                                dropDown: true
                                 description: qsTr("Which display the peripheral flyout is shown on.")
                                 visible: !settings.flyoutMonitorOverrideEnabled
-                                    && settings.peripheralFlyoutPosition !== 6
+                                    && dash.effectivePosition(settings.peripheralFlyoutPosition) !== 6
                                 model: monitors.names
                                 currentIndex: settings.peripheralFlyoutMonitor
                                 onActivated: settings.peripheralFlyoutMonitor = index
@@ -1580,21 +1772,22 @@ Window {
                             }
 
                             SettingCombo {
+                                objectName: "chargerFlyoutPosition"
+                                visible: !settings.flyoutPositionOverrideEnabled
                                 width: parent.width
                                 label: qsTr("Charger flyout position")
-                                dropDown: true
                                 description: qsTr("Place the charger flyout independently of the other flyouts.")
-                                model: [qsTr("Top left"), qsTr("Top center"), qsTr("Top right"), qsTr("Bottom left"), qsTr("Bottom center"), qsTr("Bottom right"), qsTr("Above taskbar widget")]
+                                model: dash.flyoutPositionOptions
                                 currentIndex: settings.chargerFlyoutPosition
                                 onActivated: settings.chargerFlyoutPosition = index
                             }
                             SettingCombo {
+                                objectName: "chargerFlyoutMonitor"
                                 width: parent.width
                                 label: qsTr("Charger flyout monitor")
-                                dropDown: true
                                 description: qsTr("Which display the charger flyout is shown on.")
                                 visible: !settings.flyoutMonitorOverrideEnabled
-                                    && settings.chargerFlyoutPosition !== 6
+                                    && dash.effectivePosition(settings.chargerFlyoutPosition) !== 6
                                 model: monitors.names
                                 currentIndex: settings.chargerFlyoutMonitor
                                 onActivated: settings.chargerFlyoutMonitor = index
@@ -1651,7 +1844,7 @@ Window {
                         }
                     }
 
-                    SettingCombo {
+                    SettingPill {
                         visible: taskbarWidgetPage.widgetsEnabled
                         width: parent.width
                         label: qsTr("Widget side")
@@ -1660,7 +1853,7 @@ Window {
                         currentIndex: settings.taskbarWidgetSide
                         onActivated: settings.taskbarWidgetSide = index
                     }
-                    SettingCombo {
+                    SettingPill {
                         visible: taskbarWidgetPage.widgetsEnabled
                         width: parent.width
                         label: qsTr("Widget layout")
@@ -1672,7 +1865,7 @@ Window {
                         onActivated: settings.taskbarWidgetLayout = index
                         locked: entitlement.locked.taskbarWidgetOptions
                     }
-                    SettingCombo {
+                    SettingPill {
                         visible: taskbarWidgetPage.widgetsEnabled && settings.taskbarWidgetLayout === 1
                         width: parent.width
                         label: qsTr("Peripheral pages")
@@ -1682,7 +1875,7 @@ Window {
                         onActivated: settings.peripheralsWidgetSeparatePages = index === 1
                         locked: entitlement.locked.taskbarWidgetOptions
                     }
-                    SettingCombo {
+                    SettingPill {
                         visible: taskbarWidgetPage.widgetsEnabled
                         width: parent.width
                         label: qsTr("Widget size")
@@ -1695,7 +1888,6 @@ Window {
                         visible: taskbarWidgetPage.widgetsEnabled
                         width: parent.width
                         label: qsTr("Widget monitor")
-                        dropDown: true
                         description: qsTr("Which display's taskbar the widget docks to.")
                         model: monitors.names
                         currentIndex: settings.taskbarWidgetMonitor
@@ -1730,7 +1922,7 @@ Window {
                             spacing: 12
                             visible: settings.taskbarWidgetEnabled
 
-                            SettingCombo {
+                            SettingPill {
                                 width: parent.width
                                 label: qsTr("Browser artwork")
                                 description: qsTr("Use the website icon when album art is unavailable.")
@@ -1832,7 +2024,7 @@ Window {
                                 onToggled: settings.taskbarVisualizerEnabled = value
                                 locked: entitlement.locked.visualizer
                             }
-                            SettingCombo {
+                            SettingPill {
                                 visible: settings.taskbarVisualizerEnabled
                                 x: 16
                                 width: parent.width - 16
@@ -1968,6 +2160,7 @@ Window {
                                     text: qsTr("Forget Discord authorization")
                                     onClicked: {
                                         discordVoice.forgetAuthorization()
+                                        liveSettings.discordVoiceChannelEnabled = false
                                         settings.discordVoiceChannelEnabled = false
                                     }
                                 }
@@ -2030,6 +2223,7 @@ Window {
                                 model: settings.peripheralsWidgetEnabled ? dash.wirelessDevices : []
                                 delegate: PeripheralRow {
                                     required property var modelData
+                                    settings: dash.settings
                                     width: parent.width
                                     deviceName: modelData.name
                                     description: {
@@ -2077,6 +2271,7 @@ Window {
                                        ? dash.wiredDevices : []
                                 delegate: PeripheralRow {
                                     required property var modelData
+                                    settings: dash.settings
                                     width: parent.width
                                     deviceName: modelData.name
                                     description: qsTr("Plugged in over USB.")
@@ -2098,7 +2293,6 @@ Window {
                     SettingCombo {
                         width: parent.width
                         label: qsTr("Filter mode")
-                        dropDown: true
                         description: qsTr("Off shows every app. Blacklist hides the listed apps; whitelist shows only the listed apps.")
                         model: [qsTr("Off"), qsTr("Blacklist (hide these)"), qsTr("Whitelist (show only these)")]
                         currentIndex: settings.filterMode
@@ -2195,7 +2389,6 @@ Window {
                         id: languageCombo
                         width: parent.width
                         label: qsTr("Language")
-                        dropDown: true
                         description: qsTr("Pick the language for flyouts, widgets and this dashboard.")
                         // Codes stay fixed. Only the first label is translated: it names the system default.
                         readonly property var languageCodes: i18n.languages.map(function(entry) { return entry.code })
@@ -2205,7 +2398,7 @@ Window {
                         currentIndex: Math.max(0, languageCodes.indexOf(settings.language))
                         onActivated: settings.language = languageCodes[index]
                     }
-                    SettingCombo {
+                    SettingPill {
                         width: parent.width
                         label: qsTr("Theme")
                         description: qsTr("Match the system theme, or force light or dark.")
@@ -2213,7 +2406,7 @@ Window {
                         currentIndex: settings.appTheme
                         onActivated: settings.appTheme = index
                     }
-                    SettingCombo {
+                    SettingPill {
                         width: parent.width
                         label: qsTr("Accent color")
                         description: qsTr("Use the built-in accent, match the Windows accent, or pick a custom color.")
@@ -2221,7 +2414,7 @@ Window {
                         currentIndex: settings.accentMode
                         onActivated: settings.accentMode = index
                     }
-                    SettingCombo {
+                    SettingPill {
                         // Only a licence holder has a Pro mark to choose.
                         visible: entitlement.licensed
                         width: parent.width
@@ -2237,18 +2430,20 @@ Window {
                         width: parent.width - 16
                         spacing: 12
                         Rectangle {
+                            objectName: "customAccentSwatch"
                             width: 28
                             height: 28
                             radius: 6
-                            color: theme.accent
+                            color: settings.customAccent
                             border.color: theme.border
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Button {
+                            objectName: "chooseCustomAccent"
                             text: qsTr("Choose color…")
                             anchors.verticalCenter: parent.verticalCenter
                             onClicked: {
-                                accentDialog.selectedColor = theme.accent
+                                accentDialog.selectedColor = settings.customAccent
                                 accentDialog.open()
                             }
                         }
@@ -2534,7 +2729,7 @@ Window {
                             text: qsTr("Check for updates")
                             enabled: !updateChecker.checking
                             onClicked: {
-                                settings.skippedUpdateVersion = ""
+                                liveSettings.skippedUpdateVersion = ""
                                 updateChecker.check()
                             }
                         }
@@ -2640,7 +2835,7 @@ Window {
                         spacing: 12
                         Button {
                             text: qsTr("Save report and restart")
-                            onClicked: restarter.restart()
+                            onClicked: dash.requestShutdown("restart")
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
@@ -2676,6 +2871,127 @@ Window {
                         }
                     }
                 }
+                Item {
+                    objectName: "dashboardActionSpacer"
+                    width: 1
+                    height: dash.hasPendingChanges ? settingsActions.height + 18 : 0
+                }
+                }
+            }
+            Rectangle {
+                id: settingsActions
+                objectName: "dashboardSettingsActions"
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                anchors.rightMargin: 32
+                anchors.bottomMargin: 18
+                width: actionButtons.implicitWidth + 24
+                height: actionButtons.implicitHeight + 16
+                radius: 10
+                color: theme.sidebar
+                border.color: theme.border
+                property real reveal: dash.hasPendingChanges ? 1 : 0
+                visible: dash.hasPendingChanges || reveal > 0
+                enabled: dash.hasPendingChanges
+                opacity: reveal
+                transform: Translate { y: (1 - settingsActions.reveal) * 20 }
+                Behavior on reveal {
+                    enabled: liveSettings && !liveSettings.reduceMotion
+                    NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                }
+
+                Row {
+                    id: actionButtons
+                    anchors.centerIn: parent
+                    spacing: 12
+
+                    Button {
+                        id: discardButton
+                        objectName: "discardSettingsButton"
+                        property real progress: 0
+                        enabled: dash.draftSettings !== null && dash.draftSettings.hasPendingChanges
+                        text: qsTr("Cancel")
+                        onPressedChanged: {
+                            if(pressed)
+                                discardProgress.restart()
+                            else {
+                                discardProgress.stop()
+                                progress = 0
+                            }
+                        }
+                        background: Rectangle {
+                            radius: 6
+                            color: theme.card
+                            border.color: discardButton.visualFocus ? theme.accent : theme.border
+                            clip: true
+                            Rectangle {
+                                width: parent.width * discardButton.progress
+                                height: parent.height
+                                radius: parent.radius
+                                color: theme.accentBadge
+                            }
+                        }
+                        contentItem: Text {
+                            text: discardButton.text
+                            color: discardButton.enabled ? theme.textPrimary : theme.textMuted
+                            font: discardButton.font
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                        }
+                        Behavior on progress {
+                            enabled: !discardProgress.running && !liveSettings.reduceMotion
+                            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                        }
+                        NumberAnimation {
+                            id: discardProgress
+                            target: discardButton
+                            property: "progress"
+                            from: 0
+                            to: 1
+                            duration: 800
+                            onFinished: {
+                                dash.discardSettings()
+                                discardButton.progress = 0
+                            }
+                        }
+                    }
+
+                    Button {
+                        id: saveButton
+                        objectName: "saveSettingsButton"
+                        enabled: dash.draftSettings !== null && dash.draftSettings.hasPendingChanges
+                        text: qsTr("Save")
+                        onClicked: dash.saveSettings()
+                        HoverHandler { id: saveHover }
+                        transform: Translate {
+                            x: saveButton.enabled && saveHover.hovered && !liveSettings.reduceMotion
+                               ? Math.max(-4, Math.min(4, (saveHover.point.position.x - saveButton.width / 2) * 0.08)) : 0
+                            y: saveButton.enabled && saveHover.hovered && !liveSettings.reduceMotion
+                               ? Math.max(-3, Math.min(3, (saveHover.point.position.y - saveButton.height / 2) * 0.08)) : 0
+                            Behavior on x { NumberAnimation { duration: Anim.hoverMs } }
+                            Behavior on y { NumberAnimation { duration: Anim.hoverMs } }
+                        }
+                        background: Rectangle {
+                            radius: 6
+                            color: saveButton.enabled ? theme.accentBadge : theme.card
+                            border.color: saveButton.visualFocus ? theme.accent : theme.border
+                        }
+                        contentItem: Text {
+                            text: saveButton.text
+                            color: saveButton.enabled ? theme.textPrimary : theme.textMuted
+                            font: saveButton.font
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                            transform: Translate {
+                                x: saveButton.enabled && saveHover.hovered && !liveSettings.reduceMotion
+                                   ? Math.max(-2, Math.min(2, (saveHover.point.position.x - saveButton.width / 2) * 0.04)) : 0
+                                y: saveButton.enabled && saveHover.hovered && !liveSettings.reduceMotion
+                                   ? Math.max(-1, Math.min(1, (saveHover.point.position.y - saveButton.height / 2) * 0.04)) : 0
+                                Behavior on x { NumberAnimation { duration: Anim.hoverMs } }
+                                Behavior on y { NumberAnimation { duration: Anim.hoverMs } }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -2687,17 +3003,28 @@ Window {
         fileMode: FileDialog.SaveFile
         nameFilters: [qsTr("Settings files (*.ini)")]
         defaultSuffix: "ini"
-        onAccepted: settings.exportTo(selectedFile)
+        onAccepted: {
+            if(!settings.exportTo(selectedFile)) {
+                dash.settingsError = qsTr("Could not export settings.")
+                settingsErrorDialog.open()
+            }
+        }
     }
     FileDialog {
         id: importDialog
         title: qsTr("Import settings")
         fileMode: FileDialog.OpenFile
         nameFilters: [qsTr("Settings files (*.ini)")]
-        onAccepted: settings.importFrom(selectedFile)
+        onAccepted: {
+            if(!settings.importFrom(selectedFile)) {
+                dash.settingsError = qsTr("Could not import settings.")
+                settingsErrorDialog.open()
+            }
+        }
     }
     ColorDialog {
         id: accentDialog
+        objectName: "customAccentDialog"
         title: qsTr("Choose accent color")
         onAccepted: settings.customAccent = selectedColor
     }
@@ -2812,7 +3139,7 @@ Window {
     function resetToDefaults() {
         log.info("Dashboard: user restored default settings")
         settings.resetToDefaults()
-        dash.resetStatus = qsTr("Defaults restored.")
+        dash.resetStatus = qsTr("Defaults ready to save.")
         resetStatusTimer.restart()
     }
 
@@ -2839,7 +3166,7 @@ Window {
             Text {
                 width: parent.width
                 wrapMode: Text.WordWrap
-                text: qsTr("All settings go back to their factory values. This cannot be undone.")
+                text: qsTr("All settings will return to their factory values when you save.")
                 color: theme.textSecondary
                 font.pixelSize: 13
             }

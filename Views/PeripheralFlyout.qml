@@ -41,7 +41,7 @@ FlyoutBase {
         if(!pro.peripheralFlyoutEnabled)
             return logBlocked("disabled")
         if(fullscreen.shouldBlock(settings.disableOnFullscreen,
-                                  settings.effectiveFlyoutMonitor(settings.peripheralFlyoutPosition, settings.peripheralFlyoutMonitor)))
+                                  settings.effectiveFlyoutMonitor(settings.effectiveFlyoutPosition(settings.peripheralFlyoutPosition), settings.peripheralFlyoutMonitor)))
             return logBlocked("fullscreen")
 
         var shown = []

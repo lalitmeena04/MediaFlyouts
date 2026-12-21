@@ -64,9 +64,11 @@ properties and QML binds to their properties/signals.
 - **RoundedArt.qml** — album art with rounded corners.
 - **IconLabel.qml** — a glyph-icon label.
 - **ThemePalette.qml** — the live theme and accent palette for standard controls.
-- **SettingRow.qml / SettingCombo.qml / SettingSlider.qml** — dashboard controls.
-  `SettingRow` and `SettingCombo` take `locked: true` to grey out a Pro-only
-  option and show a `ProBadge`; the bound setting keeps its stored value.
+- **SettingRow.qml / SettingCombo.qml / SettingPill.qml / SettingSlider.qml** —
+  dashboard controls. `SettingCombo` is a dropdown; `SettingPill` is a
+  segmented capsule aligned beside the label when space permits. Rows,
+  dropdowns and pills take `locked: true` to grey out
+  a Pro-only option and show a `ProBadge`; the bound setting keeps its value.
 - **ProBadge.qml** — the small "PRO" pill.
 - **UpgradeCard.qml** — home-page card shown while `entitlement.gatingEnabled
   && !entitlement.isPro`. Shows the trial days left or "trial ended", the

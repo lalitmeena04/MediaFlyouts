@@ -100,7 +100,7 @@ Window {
                     currentIndex: Math.max(0, languageCodes.indexOf(settings.language))
                     onActivated: settings.language = languageCodes[index]
                 }
-                SettingCombo {
+                SettingPill {
                     width: parent.width
                     label: qsTr("Theme")
                     description: qsTr("Match the system, or force light or dark.")
@@ -208,7 +208,7 @@ Window {
                     value: settings.taskbarWidgetEnabled
                     onToggled: settings.taskbarWidgetEnabled = value
                 }
-                SettingCombo {
+                SettingPill {
                     width: parent.width
                     label: qsTr("Browser artwork")
                     description: qsTr("Use the website icon when album art is unavailable.")

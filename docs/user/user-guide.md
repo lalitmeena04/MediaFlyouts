@@ -26,11 +26,13 @@ Left-click behavior (open Settings vs. show the flyout) is configurable; with th
 
 Open **Flyouts** in Settings for expandable Media, Volume, Lock Keys, Peripheral
 and Charger cards. Each card contains its own controls. Shared fullscreen,
-swipe and animation settings stay at the top. The shared position and monitor
-apply to Media, Now Playing and Lock Keys; Volume, Peripheral and Charger
-retain their own placement controls. **Use common monitor** applies the shared
-monitor to flyouts that are not docked above the taskbar widget. A flyout above
-the widget uses the widget's monitor, including for fullscreen detection.
+swipe and animation settings stay at the top. Turn on the switch beside
+**Flyout position** to apply one position to every flyout. Turn it off to set
+positions in the individual cards; Now Playing follows Media. Existing
+individual positions are kept when the common position is enabled.
+**Use common monitor** applies the shared monitor to flyouts that are not
+docked above the taskbar widget. A flyout above the widget uses the widget's
+monitor, including for fullscreen detection, so its monitor control is hidden.
 Search results and Home shortcuts expand
 the relevant card. Each flyout and widget card has its master switch in the
 header. The switch works while the card is collapsed; click the title or
@@ -249,6 +251,14 @@ captures.
 Open it from the tray menu. The sidebar groups settings into pages (Flyouts,
 Taskbar Widget, App Filtering, About, …). Use the **search
 box** to jump to any setting. Highlights:
+
+Changes on all pages stay in a draft until you select **Save**. Save and cancel
+appear when the draft has changes. Hold **Cancel** to discard them.
+When you close the dashboard, choose Save, Discard,
+or Keep editing. The same choice appears before quitting or restarting from
+the tray. Import and reset also change the draft; export includes the current
+draft. If another action changes the same setting, discard the draft and try
+again instead of overwriting it.
 
 - **Theme & accent** — light/dark/system, and a default / match-system / custom
   accent (or tint it from album art).

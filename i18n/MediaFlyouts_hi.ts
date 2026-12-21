@@ -214,6 +214,10 @@ Unavailable: %1</source>
         <translation>सीकबार</translation>
     </message>
     <message>
+        <source>Could not open settings for editing. Close and reopen the dashboard to try again.</source>
+        <translation>संपादन के लिए सेटिंग नहीं खोली जा सकीं। फिर से कोशिश करने के लिए डैशबोर्ड बंद करके दोबारा खोलें।</translation>
+    </message>
+    <message>
         <source>Interactive seekbar</source>
         <translation>इंटरैक्टिव सीकबार</translation>
     </message>
@@ -264,6 +268,14 @@ Unavailable: %1</source>
     <message>
         <source>Flyout position</source>
         <translation>फ़्लाईआउट की स्थिति</translation>
+    </message>
+    <message>
+        <source>Use common position</source>
+        <translation>समान स्थिति उपयोग करें</translation>
+    </message>
+    <message>
+        <source>Use one position for all flyouts. Turn this off to set positions on each flyout card.</source>
+        <translation>सभी फ्लाईआउट के लिए एक स्थिति उपयोग करें। हर फ्लाईआउट कार्ड में स्थिति तय करने के लिए इसे बंद करें।</translation>
     </message>
     <message>
         <source>Monitor</source>
@@ -526,6 +538,18 @@ Unavailable: %1</source>
         <translation>त्रुटि रिपोर्ट</translation>
     </message>
     <message>
+        <source>Settings changed elsewhere. Discard your changes and try again.</source>
+        <translation>सेटिंग कहीं और बदल गई हैं। अपने बदलाव छोड़ें और फिर से कोशिश करें।</translation>
+    </message>
+    <message>
+        <source>Could not save settings. Your changes are still open.</source>
+        <translation>सेटिंग सहेजी नहीं जा सकीं। आपके बदलाव अभी भी खुले हैं।</translation>
+    </message>
+    <message>
+        <source>Could not reload settings. Your changes are still open.</source>
+        <translation>सेटिंग दोबारा लोड नहीं की जा सकीं। आपके बदलाव अभी भी खुले हैं।</translation>
+    </message>
+    <message>
         <source>Search settings…</source>
         <translation>सेटिंग्स खोजें…</translation>
     </message>
@@ -540,6 +564,30 @@ Unavailable: %1</source>
     <message>
         <source>Expand</source>
         <translation>विस्तृत करें</translation>
+    </message>
+    <message>
+        <source>Save your changes?</source>
+        <translation>अपने बदलाव सहेजें?</translation>
+    </message>
+    <message>
+        <source>Your settings have unsaved changes.</source>
+        <translation>आपकी सेटिंग में बिना सहेजे बदलाव हैं।</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>सहेजें</translation>
+    </message>
+    <message>
+        <source>Discard</source>
+        <translation>बदलाव छोड़ें</translation>
+    </message>
+    <message>
+        <source>Keep editing</source>
+        <translation>संपादन जारी रखें</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>ठीक है</translation>
     </message>
     <message>
         <source>Some features are unavailable because Windows did not provide: %1. Related settings are disabled.</source>
@@ -716,6 +764,14 @@ Unavailable: %1</source>
     <message>
         <source>Click the channel or an avatar for voice controls. Muting others affects only what you hear, not the server.</source>
         <translation>वॉइस नियंत्रण के लिए चैनल या अवतार पर क्लिक करें। दूसरों को म्यूट करने से केवल आपको सुनाई देने वाली आवाज़ बदलती है, सर्वर नहीं।</translation>
+    </message>
+    <message>
+        <source>Defaults ready to save.</source>
+        <translation>डिफ़ॉल्ट सेटिंग सहेजने के लिए तैयार हैं।</translation>
+    </message>
+    <message>
+        <source>All settings will return to their factory values when you save.</source>
+        <translation>सहेजने पर सभी सेटिंग फ़ैक्टरी मानों पर लौट जाएँगी।</translation>
     </message>
     <message>
         <source>Forget Discord authorization</source>
@@ -1398,6 +1454,14 @@ Firefox: Firefox चुनें, ब्राउज़र एक्सटें
         <translation>%1 प्राप्त करें</translation>
     </message>
     <message>
+        <source>Could not export settings.</source>
+        <translation>सेटिंग निर्यात नहीं की जा सकीं।</translation>
+    </message>
+    <message>
+        <source>Could not import settings.</source>
+        <translation>सेटिंग आयात नहीं की जा सकीं।</translation>
+    </message>
+    <message>
         <source>Browser extension guide</source>
         <translation>ब्राउज़र एक्सटेंशन गाइड</translation>
     </message>
@@ -1458,16 +1522,8 @@ Firefox: Firefox चुनें, ब्राउज़र एक्सटें
         <translation>एक्सेंट रंग चुनें</translation>
     </message>
     <message>
-        <source>Defaults restored.</source>
-        <translation>डिफ़ॉल्ट बहाल किए गए।</translation>
-    </message>
-    <message>
         <source>Restore default settings?</source>
         <translation>डिफ़ॉल्ट सेटिंग्स बहाल करें?</translation>
-    </message>
-    <message>
-        <source>All settings go back to their factory values. This cannot be undone.</source>
-        <translation>सभी सेटिंग्स अपने फ़ैक्टरी मान पर लौट जाती हैं। इसे पूर्ववत नहीं किया जा सकता।</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -2022,6 +2078,13 @@ Firefox: Firefox चुनें, ब्राउज़र एक्सटें
 </context>
 <context>
     <name>SettingCombo</name>
+    <message>
+        <source>Pro feature. Get Pro on the Home page to use it.</source>
+        <translation>प्रो सुविधा। इसे उपयोग करने के लिए होम पेज से प्रो प्राप्त करें।</translation>
+    </message>
+</context>
+<context>
+    <name>SettingPill</name>
     <message>
         <source>Pro feature. Get Pro on the Home page to use it.</source>
         <translation>प्रो सुविधा। इसे उपयोग करने के लिए होम पेज से प्रो प्राप्त करें।</translation>

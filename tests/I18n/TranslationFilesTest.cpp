@@ -202,17 +202,29 @@ TEST(TranslationFilesTest, TranslationsKeepTheSourcePlaceholders) {
     }
 }
 
-TEST(TranslationFilesTest, DiscordTranslationsDoNotContainReplacementCharacters) {
+TEST(TranslationFilesTest, TranslationsDoNotContainEncodingDamage) {
+    const QRegularExpression damagedQuestionMarks(QStringLiteral("\\?{2,}|\\?[\\p{L}\\p{M}]"));
     for(const QString& code : shippedCodes()) {
         const TsFile ts = parseTs(tsPath(code));
         ASSERT_TRUE(ts.error.isEmpty()) << ts.error.toStdString();
         for(const Message& message : ts.messages) {
-            if(!message.context.startsWith(QStringLiteral("Discord"))
-               && !message.source.contains(QStringLiteral("Discord")))
-                continue;
             EXPECT_FALSE(message.translation.contains(QChar::ReplacementCharacter))
-                << code.toStdString() << ": " << message.source.toStdString();
-            if(!message.source.contains(QLatin1Char('?')))
+                << code.toStdString() << " [" << message.context.toStdString() << "]: "
+                << message.source.toStdString();
+            if(message.source.trimmed() != QLatin1String("?"))
+                EXPECT_NE(message.translation.trimmed(), QLatin1String("?"))
+                    << code.toStdString() << " [" << message.context.toStdString() << "]: "
+                    << message.source.toStdString();
+            auto matches = damagedQuestionMarks.globalMatch(message.translation);
+            while(matches.hasNext()) {
+                const QString match = matches.next().captured();
+                EXPECT_TRUE(message.source.contains(match))
+                    << code.toStdString() << " [" << message.context.toStdString() << "]: "
+                    << message.source.toStdString() << " -> " << message.translation.toStdString();
+            }
+            if((message.context.startsWith(QStringLiteral("Discord"))
+                || message.source.contains(QStringLiteral("Discord")))
+               && !message.source.contains(QLatin1Char('?')))
                 EXPECT_FALSE(message.translation.contains(QLatin1Char('?')))
                     << code.toStdString() << ": " << message.source.toStdString();
         }

@@ -214,6 +214,10 @@ Tidak tersedia: %1</translation>
         <translation>Bilah pencarian</translation>
     </message>
     <message>
+        <source>Could not open settings for editing. Close and reopen the dashboard to try again.</source>
+        <translation>Tidak dapat membuka pengaturan untuk diedit. Tutup dan buka kembali dasbor untuk mencoba lagi.</translation>
+    </message>
+    <message>
         <source>Interactive seekbar</source>
         <translation>Bilah pencarian interaktif</translation>
     </message>
@@ -264,6 +268,14 @@ Tidak tersedia: %1</translation>
     <message>
         <source>Flyout position</source>
         <translation>Posisi flyout</translation>
+    </message>
+    <message>
+        <source>Use common position</source>
+        <translation>Gunakan posisi bersama</translation>
+    </message>
+    <message>
+        <source>Use one position for all flyouts. Turn this off to set positions on each flyout card.</source>
+        <translation>Gunakan satu posisi untuk semua flyout. Matikan ini untuk mengatur posisi pada setiap kartu flyout.</translation>
     </message>
     <message>
         <source>Monitor</source>
@@ -526,6 +538,18 @@ Tidak tersedia: %1</translation>
         <translation>Laporan kesalahan</translation>
     </message>
     <message>
+        <source>Settings changed elsewhere. Discard your changes and try again.</source>
+        <translation>Pengaturan berubah di tempat lain. Buang perubahan Anda dan coba lagi.</translation>
+    </message>
+    <message>
+        <source>Could not save settings. Your changes are still open.</source>
+        <translation>Tidak dapat menyimpan pengaturan. Perubahan Anda masih terbuka.</translation>
+    </message>
+    <message>
+        <source>Could not reload settings. Your changes are still open.</source>
+        <translation>Tidak dapat memuat ulang pengaturan. Perubahan Anda masih terbuka.</translation>
+    </message>
+    <message>
         <source>Search settings…</source>
         <translation>Cari pengaturan…</translation>
     </message>
@@ -540,6 +564,30 @@ Tidak tersedia: %1</translation>
     <message>
         <source>Expand</source>
         <translation>Perluas</translation>
+    </message>
+    <message>
+        <source>Save your changes?</source>
+        <translation>Simpan perubahan Anda?</translation>
+    </message>
+    <message>
+        <source>Your settings have unsaved changes.</source>
+        <translation>Pengaturan Anda memiliki perubahan yang belum disimpan.</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Simpan</translation>
+    </message>
+    <message>
+        <source>Discard</source>
+        <translation>Buang</translation>
+    </message>
+    <message>
+        <source>Keep editing</source>
+        <translation>Lanjutkan mengedit</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>OK</translation>
     </message>
     <message>
         <source>Some features are unavailable because Windows did not provide: %1. Related settings are disabled.</source>
@@ -716,6 +764,14 @@ Tidak tersedia: %1</translation>
     <message>
         <source>Click the channel or an avatar for voice controls. Muting others affects only what you hear, not the server.</source>
         <translation>Klik kanal atau avatar untuk membuka kontrol suara. Membisukan orang lain hanya memengaruhi suara yang Anda dengar, bukan server.</translation>
+    </message>
+    <message>
+        <source>Defaults ready to save.</source>
+        <translation>Pengaturan bawaan siap disimpan.</translation>
+    </message>
+    <message>
+        <source>All settings will return to their factory values when you save.</source>
+        <translation>Semua pengaturan akan kembali ke nilai pabrik saat Anda menyimpan.</translation>
     </message>
     <message>
         <source>Forget Discord authorization</source>
@@ -1398,6 +1454,14 @@ Ekstensi menampilkan ikon situs saat artwork media tidak tersedia dan memungkink
         <translation>Dapatkan %1</translation>
     </message>
     <message>
+        <source>Could not export settings.</source>
+        <translation>Tidak dapat mengekspor pengaturan.</translation>
+    </message>
+    <message>
+        <source>Could not import settings.</source>
+        <translation>Tidak dapat mengimpor pengaturan.</translation>
+    </message>
+    <message>
         <source>Browser extension guide</source>
         <translation>Panduan ekstensi browser</translation>
     </message>
@@ -1458,16 +1522,8 @@ Ekstensi menampilkan ikon situs saat artwork media tidak tersedia dan memungkink
         <translation>Pilih warna aksen</translation>
     </message>
     <message>
-        <source>Defaults restored.</source>
-        <translation>Bawaan dipulihkan.</translation>
-    </message>
-    <message>
         <source>Restore default settings?</source>
         <translation>Pulihkan pengaturan bawaan?</translation>
-    </message>
-    <message>
-        <source>All settings go back to their factory values. This cannot be undone.</source>
-        <translation>Semua pengaturan kembali ke nilai pabrik. Ini tidak dapat dibatalkan.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -2022,6 +2078,13 @@ Ekstensi menampilkan ikon situs saat artwork media tidak tersedia dan memungkink
 </context>
 <context>
     <name>SettingCombo</name>
+    <message>
+        <source>Pro feature. Get Pro on the Home page to use it.</source>
+        <translation>Fitur Pro. Dapatkan Pro di halaman Beranda untuk menggunakannya.</translation>
+    </message>
+</context>
+<context>
+    <name>SettingPill</name>
     <message>
         <source>Pro feature. Get Pro on the Home page to use it.</source>
         <translation>Fitur Pro. Dapatkan Pro di halaman Beranda untuk menggunakannya.</translation>

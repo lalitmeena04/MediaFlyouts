@@ -364,6 +364,7 @@ qt_add_qml_module(MediaFlyouts
         Views/RoundedArt.qml
         Views/ScrubArea.qml
         Views/SettingCombo.qml
+        Views/SettingPill.qml
         Views/SettingRow.qml
         Views/SettingSection.qml
         Views/SettingSlider.qml

@@ -87,7 +87,7 @@ TrayController::TrayController(const QString& iconFamily, Settings* settings, QO
         QDesktopServices::openUrl(QUrl::fromLocalFile(dir));
     });
     connect(restartAction, &QAction::triggered, this, &TrayController::restartRequested);
-    connect(quitAction, &QAction::triggered, qApp, &QApplication::quit);
+    connect(quitAction, &QAction::triggered, this, &TrayController::quitRequested);
 
     // Tray shows the app icon. The .ico holds every shell size.
     m_tray = new QSystemTrayIcon(mf::loadAppIcon(m_iconResource), this);
@@ -159,6 +159,11 @@ TrayController::~TrayController() {
 
 void TrayController::show() {
     applyVisibility();
+}
+
+void TrayController::quitApplication() {
+    LOG_INFO("tray: quit requested");
+    QApplication::quit();
 }
 
 void TrayController::refreshIcon() {

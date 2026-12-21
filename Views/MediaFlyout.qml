@@ -72,7 +72,7 @@ FlyoutBase {
         if(!capabilities.mediaSessionAvailable)
             return logBlocked("media-unavailable", trigger)
         if(fullscreen.shouldBlock(settings.disableOnFullscreen,
-                                  settings.effectiveFlyoutMonitor(settings.flyoutPosition, settings.flyoutMonitor)))
+                                  settings.effectiveFlyoutMonitor(settings.effectiveFlyoutPosition(settings.mediaFlyoutPosition), settings.flyoutMonitor)))
             return logBlocked("fullscreen", trigger)
         if(nowPlaying.hasMedia && !settings.playerAllowed(nowPlaying.playerName, nowPlaying.playerDisplayName))
             return logBlocked("player-filtered", trigger)

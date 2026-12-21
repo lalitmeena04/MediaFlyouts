@@ -214,6 +214,10 @@ Nicht verfügbar: %1</translation>
         <translation>Fortschrittsleiste</translation>
     </message>
     <message>
+        <source>Could not open settings for editing. Close and reopen the dashboard to try again.</source>
+        <translation>Die Einstellungen konnten nicht zur Bearbeitung geöffnet werden. Schließen und öffnen Sie das Dashboard erneut.</translation>
+    </message>
+    <message>
         <source>Interactive seekbar</source>
         <translation>Interaktive Fortschrittsleiste</translation>
     </message>
@@ -264,6 +268,14 @@ Nicht verfügbar: %1</translation>
     <message>
         <source>Flyout position</source>
         <translation>Flyout-Position</translation>
+    </message>
+    <message>
+        <source>Use common position</source>
+        <translation>Gemeinsame Position verwenden</translation>
+    </message>
+    <message>
+        <source>Use one position for all flyouts. Turn this off to set positions on each flyout card.</source>
+        <translation>Eine Position für alle Flyouts verwenden. Deaktivieren, um die Position in jeder Flyout-Karte festzulegen.</translation>
     </message>
     <message>
         <source>Monitor</source>
@@ -526,6 +538,18 @@ Nicht verfügbar: %1</translation>
         <translation>Fehlerbericht</translation>
     </message>
     <message>
+        <source>Settings changed elsewhere. Discard your changes and try again.</source>
+        <translation>Die Einstellungen wurden an anderer Stelle geändert. Verwerfen Sie Ihre Änderungen und versuchen Sie es erneut.</translation>
+    </message>
+    <message>
+        <source>Could not save settings. Your changes are still open.</source>
+        <translation>Die Einstellungen konnten nicht gespeichert werden. Ihre Änderungen bleiben erhalten.</translation>
+    </message>
+    <message>
+        <source>Could not reload settings. Your changes are still open.</source>
+        <translation>Die Einstellungen konnten nicht neu geladen werden. Ihre Änderungen bleiben erhalten.</translation>
+    </message>
+    <message>
         <source>Search settings…</source>
         <translation>Einstellungen durchsuchen…</translation>
     </message>
@@ -540,6 +564,30 @@ Nicht verfügbar: %1</translation>
     <message>
         <source>Expand</source>
         <translation>Ausklappen</translation>
+    </message>
+    <message>
+        <source>Save your changes?</source>
+        <translation>Änderungen speichern?</translation>
+    </message>
+    <message>
+        <source>Your settings have unsaved changes.</source>
+        <translation>Ihre Einstellungen enthalten ungespeicherte Änderungen.</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Speichern</translation>
+    </message>
+    <message>
+        <source>Discard</source>
+        <translation>Verwerfen</translation>
+    </message>
+    <message>
+        <source>Keep editing</source>
+        <translation>Weiter bearbeiten</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>OK</translation>
     </message>
     <message>
         <source>Some features are unavailable because Windows did not provide: %1. Related settings are disabled.</source>
@@ -716,6 +764,14 @@ Nicht verfügbar: %1</translation>
     <message>
         <source>Click the channel or an avatar for voice controls. Muting others affects only what you hear, not the server.</source>
         <translation>Klicken Sie auf den Kanal oder einen Avatar, um die Sprachsteuerung zu öffnen. Das Stummschalten anderer wirkt sich nur auf das aus, was Sie hören, nicht auf den Server.</translation>
+    </message>
+    <message>
+        <source>Defaults ready to save.</source>
+        <translation>Standardeinstellungen können gespeichert werden.</translation>
+    </message>
+    <message>
+        <source>All settings will return to their factory values when you save.</source>
+        <translation>Beim Speichern werden alle Einstellungen auf die Werkseinstellungen zurückgesetzt.</translation>
     </message>
     <message>
         <source>Forget Discord authorization</source>
@@ -1398,6 +1454,14 @@ Die Erweiterung zeigt das Website-Symbol, wenn das Mediencover fehlt, und kann m
         <translation>%1 holen</translation>
     </message>
     <message>
+        <source>Could not export settings.</source>
+        <translation>Die Einstellungen konnten nicht exportiert werden.</translation>
+    </message>
+    <message>
+        <source>Could not import settings.</source>
+        <translation>Die Einstellungen konnten nicht importiert werden.</translation>
+    </message>
+    <message>
         <source>Browser extension guide</source>
         <translation>Anleitung für Browsererweiterungen</translation>
     </message>
@@ -1458,16 +1522,8 @@ Die Erweiterung zeigt das Website-Symbol, wenn das Mediencover fehlt, und kann m
         <translation>Akzentfarbe wählen</translation>
     </message>
     <message>
-        <source>Defaults restored.</source>
-        <translation>Standardwerte wiederhergestellt.</translation>
-    </message>
-    <message>
         <source>Restore default settings?</source>
         <translation>Standardeinstellungen wiederherstellen?</translation>
-    </message>
-    <message>
-        <source>All settings go back to their factory values. This cannot be undone.</source>
-        <translation>Alle Einstellungen werden auf den Werkszustand zurückgesetzt. Das lässt sich nicht rückgängig machen.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -2022,6 +2078,13 @@ Die Erweiterung zeigt das Website-Symbol, wenn das Mediencover fehlt, und kann m
 </context>
 <context>
     <name>SettingCombo</name>
+    <message>
+        <source>Pro feature. Get Pro on the Home page to use it.</source>
+        <translation>Pro-Funktion. Hole dir Pro auf der Startseite, um sie zu nutzen.</translation>
+    </message>
+</context>
+<context>
+    <name>SettingPill</name>
     <message>
         <source>Pro feature. Get Pro on the Home page to use it.</source>
         <translation>Pro-Funktion. Hole dir Pro auf der Startseite, um sie zu nutzen.</translation>

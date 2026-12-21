@@ -29,6 +29,7 @@ class TrayController : public QObject {
         void initializeNotifications();
 #endif
         void trackCapabilities(Capabilities* capabilities);
+        Q_INVOKABLE void quitApplication();
 
     public slots:
         void refreshIcon();
@@ -43,6 +44,7 @@ class TrayController : public QObject {
         void openMixerRequested();
         void reportBugRequested();
         void restartRequested();
+        void quitRequested();
 
     private:
         void applyVisibility();

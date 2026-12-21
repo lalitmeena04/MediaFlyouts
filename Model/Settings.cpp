@@ -3,6 +3,7 @@
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QSet>
 
 #include <algorithm>
 
@@ -15,6 +16,13 @@
 namespace {
 
 constexpr int kAboveTaskbarWidgetPosition = 6;
+
+QVariantMap settingsSnapshot(const QSettings& store) {
+    QVariantMap values;
+    for(const QString& key : store.allKeys())
+        values.insert(key, store.value(key));
+    return values;
+}
 
 bool systemPrefersReducedMotion() {
 #ifdef Q_OS_WIN
@@ -64,6 +72,126 @@ Settings::Settings(QObject* parent)
     : QObject(parent), m_store(QSettings::IniFormat, QSettings::UserScope, QStringLiteral("MediaFlyouts"),
                                QStringLiteral("MediaFlyouts")) {
     reload();
+}
+
+Settings::Settings(const QString& fileName, QObject* parent)
+    : QObject(parent), m_store(fileName, QSettings::IniFormat) {
+    reload();
+}
+
+QObject* Settings::createDraft() {
+    if(m_liveSettings) {
+        LOG_WARN("settings: cannot create a draft from another draft");
+        return nullptr;
+    }
+    m_store.sync();
+    if(m_store.status() != QSettings::NoError) {
+        LOG_ERROR("settings: cannot read settings for draft (status={})", static_cast<int>(m_store.status()));
+        return nullptr;
+    }
+    auto dir = std::make_unique<QTemporaryDir>();
+    if(!dir->isValid()) {
+        LOG_ERROR("settings: cannot create draft folder: {}", dir->errorString().toStdString());
+        return nullptr;
+    }
+    const QString fileName = dir->filePath(QStringLiteral("settings.ini"));
+    const QVariantMap values = settingsSnapshot(m_store);
+    {
+        QSettings draftStore(fileName, QSettings::IniFormat);
+        for(auto it = values.cbegin(); it != values.cend(); ++it)
+            draftStore.setValue(it.key(), it.value());
+        draftStore.sync();
+        if(draftStore.status() != QSettings::NoError) {
+            LOG_ERROR("settings: cannot initialize draft (status={})", static_cast<int>(draftStore.status()));
+            return nullptr;
+        }
+    }
+    auto* draft = new Settings(fileName, this);
+    draft->m_draftDir = std::move(dir);
+    draft->m_liveSettings = this;
+    draft->m_draftBaseline = settingsSnapshot(draft->m_store);
+    LOG_DEBUG("settings: opened draft with {} keys", draft->m_draftBaseline.size());
+    return draft;
+}
+
+bool Settings::hasPendingChanges() const {
+    return m_liveSettings && settingsSnapshot(m_store) != m_draftBaseline;
+}
+
+int Settings::saveDraft() {
+    if(!m_liveSettings) {
+        LOG_WARN("settings: cannot save without a live settings store");
+        return 2;
+    }
+    m_store.sync();
+    if(m_store.status() != QSettings::NoError) {
+        LOG_ERROR("settings: cannot read draft (status={})", static_cast<int>(m_store.status()));
+        return 2;
+    }
+    Settings* live = m_liveSettings.data();
+    live->m_store.sync();
+    if(live->m_store.status() != QSettings::NoError) {
+        LOG_ERROR("settings: cannot read live settings (status={})", static_cast<int>(live->m_store.status()));
+        return 2;
+    }
+    const QVariantMap edited = settingsSnapshot(m_store);
+    const QVariantMap current = settingsSnapshot(live->m_store);
+    QSet<QString> keys;
+    for(auto it = m_draftBaseline.cbegin(); it != m_draftBaseline.cend(); ++it)
+        keys.insert(it.key());
+    for(auto it = edited.cbegin(); it != edited.cend(); ++it)
+        keys.insert(it.key());
+    QStringList changedKeys;
+    for(const QString& key : keys) {
+        const bool changed = m_draftBaseline.contains(key) != edited.contains(key)
+            || m_draftBaseline.value(key) != edited.value(key);
+        if(!changed)
+            continue;
+        const bool liveChanged = m_draftBaseline.contains(key) != current.contains(key)
+            || m_draftBaseline.value(key) != current.value(key);
+        const bool sameResult = current.contains(key) == edited.contains(key)
+            && current.value(key) == edited.value(key);
+        if(liveChanged && !sameResult) {
+            LOG_WARN("settings: draft conflicts with a live change for {}", key.toStdString());
+            return 1;
+        }
+        changedKeys.append(key);
+    }
+    for(const QString& key : changedKeys) {
+        if(edited.contains(key))
+            live->m_store.setValue(key, edited.value(key));
+        else
+            live->m_store.remove(key);
+    }
+    live->m_store.sync();
+    if(live->m_store.status() != QSettings::NoError) {
+        LOG_ERROR("settings: cannot save draft (status={})", static_cast<int>(live->m_store.status()));
+        for(const QString& key : changedKeys) {
+            if(current.contains(key))
+                live->m_store.setValue(key, current.value(key));
+            else
+                live->m_store.remove(key);
+        }
+        live->m_store.sync();
+        live->reload();
+        emit live->changed();
+        return 2;
+    }
+    m_draftBaseline = edited;
+    m_draftImplicitValues.clear();
+    live->reload();
+    emit live->changed();
+    emit changed();
+    LOG_INFO("settings: saved {} draft keys", changedKeys.size());
+    return 0;
+}
+
+void Settings::discardDraft() {
+    if(!m_liveSettings) {
+        LOG_WARN("settings: cannot discard a live settings store");
+        return;
+    }
+    deleteLater();
 }
 
 void Settings::reload() {
@@ -149,6 +277,10 @@ bool Settings::importFrom(const QUrl& file) {
     for(const QString& key : keys)
         m_store.setValue(key, in.value(key));
     m_store.sync();
+    if(m_store.status() != QSettings::NoError) {
+        LOG_ERROR("settings: import sync failed (status={})", static_cast<int>(m_store.status()));
+        return false;
+    }
     reload();
     LOG_INFO("settings: imported {} keys from {}", keys.size(), path.toStdString());
     emit changed();
@@ -168,21 +300,23 @@ void Settings::resetToDefaults() {
     emit changed();
 }
 
-void Settings::assignString(const char* key, QString& field, const QString& v) {
-    if(field == v)
-        return;
-    field = v;
-    m_store.setValue(QString::fromLatin1(key), v);
-    emit changed();
-}
-
 template <typename T>
 void Settings::assign(const char* key, T& field, const T& value) {
     if(field == value)
         return;
+    const QString name = QString::fromLatin1(key);
+    if(m_liveSettings && !m_draftBaseline.contains(name) && !m_draftImplicitValues.contains(name))
+        m_draftImplicitValues.insert(name, QVariant::fromValue(field));
     field = value;
-    m_store.setValue(QString::fromLatin1(key), value);
+    if(m_draftImplicitValues.contains(name) && m_draftImplicitValues.value(name) == QVariant::fromValue(value))
+        m_store.remove(name);
+    else
+        m_store.setValue(name, value);
     emit changed();
+}
+
+void Settings::assignString(const char* key, QString& field, const QString& v) {
+    assign(key, field, v);
 }
 
 int Settings::taskbarWidgetSize() const {
@@ -212,6 +346,10 @@ QString Settings::shortcutToggleFocusMode() const {
 
 int Settings::volumeFlyoutMonitor() const {
     return m_flyoutMonitorOverrideEnabled ? m_flyoutMonitor : m_volumeFlyoutMonitor;
+}
+
+int Settings::effectiveFlyoutPosition(int position) const {
+    return m_flyoutPositionOverrideEnabled || position < 0 ? m_flyoutPosition : position;
 }
 
 int Settings::effectiveFlyoutMonitor(int position, int monitor) const {
@@ -446,5 +584,16 @@ MF_BOOL_SETTINGS(MF_DEFINE_BOOL_SETTER)
     void Settings::setter(int value) { \
         assign(#name, m_##name, value); \
     }
-MF_INT_SETTINGS(MF_DEFINE_INT_SETTER)
+MF_OTHER_INT_SETTINGS(MF_DEFINE_INT_SETTER)
 #undef MF_DEFINE_INT_SETTER
+
+void Settings::setFlyoutPosition(int value) {
+    if(value != m_flyoutPosition && m_flyoutPositionOverrideEnabled) {
+        // Keep legacy positions when the common position changes.
+        if(m_mediaFlyoutPosition < 0)
+            setMediaFlyoutPosition(m_flyoutPosition);
+        if(m_lockKeysFlyoutPosition < 0)
+            setLockKeysFlyoutPosition(m_flyoutPosition);
+    }
+    assign("flyoutPosition", m_flyoutPosition, value);
+}

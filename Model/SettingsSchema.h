@@ -32,6 +32,7 @@
     X(taskbarWidgetEnabled, setTaskbarWidgetEnabled, true) \
     X(discordVoiceChannelEnabled, setDiscordVoiceChannelEnabled, false) \
     X(taskbarWidgetControlsEnabled, setTaskbarWidgetControlsEnabled, true) \
+    X(flyoutPositionOverrideEnabled, setFlyoutPositionOverrideEnabled, false) \
     X(flyoutMonitorOverrideEnabled, setFlyoutMonitorOverrideEnabled, false) \
     X(taskbarWidgetShowPauseOverlay, setTaskbarWidgetShowPauseOverlay, true) \
     X(taskbarWidgetScrollingEnabled, setTaskbarWidgetScrollingEnabled, true) \
@@ -60,8 +61,13 @@
     X(autoCheckUpdates, setAutoCheckUpdates, false)
 
 #define MF_INT_SETTINGS(X) \
-    X(lockKeysDuration, setLockKeysDuration, 2000) \
     X(flyoutPosition, setFlyoutPosition, 4) \
+    MF_OTHER_INT_SETTINGS(X)
+
+#define MF_OTHER_INT_SETTINGS(X) \
+    X(lockKeysDuration, setLockKeysDuration, 2000) \
+    X(mediaFlyoutPosition, setMediaFlyoutPosition, -1) \
+    X(lockKeysFlyoutPosition, setLockKeysFlyoutPosition, -1) \
     X(flyoutMonitor, setFlyoutMonitor, 0) \
     X(volumeFlyoutPosition, setVolumeFlyoutPosition, 4) \
     X(flyoutDuration, setFlyoutDuration, 4500) \

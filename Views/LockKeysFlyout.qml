@@ -32,7 +32,7 @@ FlyoutBase {
         if(!keyEnabled())
             return logBlocked("disabled")
         if(fullscreen.shouldBlock(settings.disableOnFullscreen,
-                                  settings.effectiveFlyoutMonitor(settings.flyoutPosition, settings.flyoutMonitor)))
+                                  settings.effectiveFlyoutMonitor(settings.effectiveFlyoutPosition(settings.lockKeysFlyoutPosition), settings.flyoutMonitor)))
             return logBlocked("fullscreen")
         present(force === true ? "manual" : "lock-key")
     }

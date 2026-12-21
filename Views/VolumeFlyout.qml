@@ -37,7 +37,7 @@ FlyoutBase {
         if(!capabilities.audioAvailable)
             return logBlocked("audio-unavailable")
         if(fullscreen.shouldBlock(settings.disableOnFullscreen,
-                                  settings.effectiveFlyoutMonitor(settings.volumeFlyoutPosition, settings.volumeFlyoutMonitor)))
+                                  settings.effectiveFlyoutMonitor(settings.effectiveFlyoutPosition(settings.volumeFlyoutPosition), settings.volumeFlyoutMonitor)))
             return logBlocked("fullscreen")
         present(force === true ? "manual" : "volume-change")
     }

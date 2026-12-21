@@ -6,6 +6,7 @@ Item {
 
     // Detected name. Stays the device identity after a rename.
     required property string deviceName
+    required property var settings
     property string description: ""
     property bool value: false
     property bool parentLocked: false

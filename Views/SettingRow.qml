@@ -53,6 +53,7 @@ Item {
 
     SquashSwitch {
         id: sw
+        objectName: "settingToggle"
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         checked: row.value

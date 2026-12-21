@@ -214,6 +214,10 @@ Unavailable: %1</source>
         <translation>탐색 막대</translation>
     </message>
     <message>
+        <source>Could not open settings for editing. Close and reopen the dashboard to try again.</source>
+        <translation>편집할 설정을 열 수 없습니다. 대시보드를 닫았다가 다시 열어 시도하세요.</translation>
+    </message>
+    <message>
         <source>Interactive seekbar</source>
         <translation>조작 가능한 탐색 막대</translation>
     </message>
@@ -264,6 +268,14 @@ Unavailable: %1</source>
     <message>
         <source>Flyout position</source>
         <translation>플라이아웃 위치</translation>
+    </message>
+    <message>
+        <source>Use common position</source>
+        <translation>공통 위치 사용</translation>
+    </message>
+    <message>
+        <source>Use one position for all flyouts. Turn this off to set positions on each flyout card.</source>
+        <translation>모든 플라이아웃에 같은 위치를 사용합니다. 각 카드에서 위치를 설정하려면 이 옵션을 끄세요.</translation>
     </message>
     <message>
         <source>Monitor</source>
@@ -526,6 +538,18 @@ Unavailable: %1</source>
         <translation>오류 보고서</translation>
     </message>
     <message>
+        <source>Settings changed elsewhere. Discard your changes and try again.</source>
+        <translation>다른 곳에서 설정이 변경되었습니다. 변경 사항을 버리고 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>Could not save settings. Your changes are still open.</source>
+        <translation>설정을 저장할 수 없습니다. 변경 사항은 유지됩니다.</translation>
+    </message>
+    <message>
+        <source>Could not reload settings. Your changes are still open.</source>
+        <translation>설정을 다시 불러올 수 없습니다. 변경 사항은 유지됩니다.</translation>
+    </message>
+    <message>
         <source>Search settings…</source>
         <translation>설정 검색…</translation>
     </message>
@@ -540,6 +564,30 @@ Unavailable: %1</source>
     <message>
         <source>Expand</source>
         <translation>펼치기</translation>
+    </message>
+    <message>
+        <source>Save your changes?</source>
+        <translation>변경 사항을 저장하시겠습니까?</translation>
+    </message>
+    <message>
+        <source>Your settings have unsaved changes.</source>
+        <translation>설정에 저장하지 않은 변경 사항이 있습니다.</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>저장</translation>
+    </message>
+    <message>
+        <source>Discard</source>
+        <translation>버리기</translation>
+    </message>
+    <message>
+        <source>Keep editing</source>
+        <translation>계속 편집</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>확인</translation>
     </message>
     <message>
         <source>Some features are unavailable because Windows did not provide: %1. Related settings are disabled.</source>
@@ -716,6 +764,14 @@ Unavailable: %1</source>
     <message>
         <source>Click the channel or an avatar for voice controls. Muting others affects only what you hear, not the server.</source>
         <translation>채널이나 아바타를 클릭하여 음성을 제어하세요. 다른 참가자를 음소거하면 내가 듣는 소리만 바뀌며 서버에는 영향을 주지 않습니다.</translation>
+    </message>
+    <message>
+        <source>Defaults ready to save.</source>
+        <translation>기본 설정을 저장할 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>All settings will return to their factory values when you save.</source>
+        <translation>저장하면 모든 설정이 공장 기본값으로 돌아갑니다.</translation>
     </message>
     <message>
         <source>Forget Discord authorization</source>
@@ -1398,6 +1454,14 @@ Firefox: Firefox를 선택하고 브라우저 확장 프로그램 설치를 누�
         <translation>%1 받기</translation>
     </message>
     <message>
+        <source>Could not export settings.</source>
+        <translation>설정을 내보낼 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Could not import settings.</source>
+        <translation>설정을 가져올 수 없습니다.</translation>
+    </message>
+    <message>
         <source>Browser extension guide</source>
         <translation>브라우저 확장 프로그램 안내</translation>
     </message>
@@ -1458,16 +1522,8 @@ Firefox: Firefox를 선택하고 브라우저 확장 프로그램 설치를 누�
         <translation>강조 색 선택</translation>
     </message>
     <message>
-        <source>Defaults restored.</source>
-        <translation>기본값을 복원했습니다.</translation>
-    </message>
-    <message>
         <source>Restore default settings?</source>
         <translation>기본 설정을 복원할까요?</translation>
-    </message>
-    <message>
-        <source>All settings go back to their factory values. This cannot be undone.</source>
-        <translation>모든 설정이 초기값으로 돌아갑니다. 이 작업은 되돌릴 수 없습니다.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -2022,6 +2078,13 @@ Firefox: Firefox를 선택하고 브라우저 확장 프로그램 설치를 누�
 </context>
 <context>
     <name>SettingCombo</name>
+    <message>
+        <source>Pro feature. Get Pro on the Home page to use it.</source>
+        <translation>프로 기능입니다. 홈 페이지에서 프로를 구매하면 사용할 수 있습니다.</translation>
+    </message>
+</context>
+<context>
+    <name>SettingPill</name>
     <message>
         <source>Pro feature. Get Pro on the Home page to use it.</source>
         <translation>프로 기능입니다. 홈 페이지에서 프로를 구매하면 사용할 수 있습니다.</translation>
