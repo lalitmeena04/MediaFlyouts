@@ -7,6 +7,7 @@
 #include <QSemaphore>
 #include <QSignalSpy>
 #include <QTest>
+#include <QThread>
 
 #include "BatteryProviders/IBatteryProvider.h"
 #include "BatteryStatusController.h"
@@ -176,8 +177,8 @@ TEST(BatteryStatusControllerTest, QuickProviderUpdatesWhileAnotherProviderIsBloc
     connected = false;
     QSignalSpy refreshed(&controller, &BatteryStatusController::refreshed);
     controller.refreshQuick();
+    const bool quickReported = QTest::qWaitFor([&] { return refreshed.size() == 1; }, 6000);
     const QVariantList devices = controller.devices();
-    const bool quickReported = refreshed.size() == 1;
     release.release();
     if(blocked)
         ASSERT_TRUE(QTest::qWaitFor([&] { return refreshed.size() >= 2; }, 6000));
@@ -201,10 +202,37 @@ TEST(BatteryStatusControllerTest, WorkerRefreshDoesNotPollQuickProvidersAgain) {
     EXPECT_EQ(quickPolls.load(), 1);
 
     controller.refreshQuick();
+    ASSERT_TRUE(QTest::qWaitFor([&] { return controller.quickRefreshGeneration() == 1; }, 6000));
     EXPECT_EQ(quickPolls.load(), 2);
 
     QSignalSpy refreshed(&controller, &BatteryStatusController::refreshed);
     controller.refresh();
     ASSERT_TRUE(QTest::qWaitFor([&] { return refreshed.size() >= 1; }, 6000));
     EXPECT_EQ(quickPolls.load(), 3);
+}
+
+TEST(BatteryStatusControllerTest, WorkerQuickRefreshNeverPollsOnTheCallingThread) {
+    QThread* const caller = QThread::currentThread();
+    std::atomic<int> polls{0};
+    std::atomic<int> callerPolls{0};
+    BatteryStatusController controller(providersOf([&] {
+        ++polls;
+        if(QThread::currentThread() == caller)
+            ++callerPolls;
+        return QVector<BatteryDeviceInfo>{{"Keyboard", -1, "wireless"}};
+    }), nullptr, true, 0, {QStringLiteral("Keyboard")});
+    ASSERT_TRUE(QTest::qWaitFor([&] { return controller.hasRefreshed(); }, 6000));
+
+    QSignalSpy refreshed(&controller, &BatteryStatusController::refreshed);
+    controller.refreshQuick();
+    controller.refreshQuick();
+    EXPECT_TRUE(refreshed.isEmpty());
+    EXPECT_EQ(controller.quickRefreshGeneration(), 0u);
+    EXPECT_EQ(controller.quickRefreshRequestGeneration(), 2u);
+
+    // The second request arrived mid-poll. It gets its own poll.
+    ASSERT_TRUE(QTest::qWaitFor([&] { return controller.quickRefreshGeneration() == 2; }, 6000));
+    EXPECT_EQ(refreshed.size(), 2);
+    EXPECT_EQ(polls.load(), 3);
+    EXPECT_EQ(callerPolls.load(), 0);
 }

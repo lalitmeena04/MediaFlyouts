@@ -38,4 +38,5 @@ class PeripheralAlerts : public QObject {
         QVariantList m_visibleDevices;
         QTimer m_disconnectTimer;
         quint64 m_verificationGeneration = 0;
+        quint64 m_quickVerificationGeneration = 0;
 };

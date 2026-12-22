@@ -5,6 +5,7 @@
 #include <QVariantList>
 #include <QSet>
 
+#include <functional>
 #include <memory>
 #include <vector>
 
@@ -29,6 +30,9 @@ class BatteryStatusController : public QObject {
         const QSet<QString>& quickNames() const;
         quint64 fullRefreshGeneration() const;
         quint64 fullRefreshRequestGeneration() const;
+        // The quick request that the current quick snapshots answer.
+        quint64 quickRefreshGeneration() const;
+        quint64 quickRefreshRequestGeneration() const;
 
     public slots:
         void refresh();
@@ -39,7 +43,15 @@ class BatteryStatusController : public QObject {
         void refreshed();
 
     private:
+        using Snapshots = QVector<QVector<BatteryDeviceInfo>>;
+
         void startFullRefresh();
+        void startQuickRefresh();
+        void pollOnWorker(std::vector<int> indexes, std::function<void(const Snapshots&)> done);
+        Snapshots pollProviders(const std::vector<int>& indexes);
+        std::vector<int> quickProviderIndexes() const;
+        void applyFull(Snapshots polled, quint64 requestGeneration, quint64 quickRequestGeneration);
+        void applyQuick(const std::vector<int>& indexes, const Snapshots& polled, quint64 requestGeneration);
         void applyPolled();
 
         std::vector<std::unique_ptr<IBatteryProvider>> m_providers;
@@ -56,7 +68,10 @@ class BatteryStatusController : public QObject {
         bool m_hasRefreshed = false;
         bool m_refreshing = false;
         bool m_refreshPending = false;
-        quint64 m_quickGeneration = 0;
+        bool m_quickRefreshing = false;
+        bool m_quickRefreshPending = false;
+        quint64 m_quickRefreshGeneration = 0;
+        quint64 m_quickRefreshRequestGeneration = 0;
         quint64 m_fullRefreshGeneration = 0;
         quint64 m_fullRefreshRequestGeneration = 0;
 };

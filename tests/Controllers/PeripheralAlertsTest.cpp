@@ -276,6 +276,91 @@ TEST(PeripheralAlertsTest, OverlappingRefreshesCompleteDisconnectVerification) {
     EXPECT_TRUE(alerts.visibleDevices().isEmpty());
 }
 
+TEST(PeripheralAlertsTest, WorkerQuickRefreshConfirmsDisconnect) {
+    std::atomic<bool> present{true};
+    BatteryStatusController status(providersOf([&present] {
+        return present.load() ? QVector<BatteryDeviceInfo>{{"Keyboard", -1, "wireless", "keyboard"}}
+                              : QVector<BatteryDeviceInfo>{};
+    }), nullptr, true, 0, {QStringLiteral("Keyboard")});
+    PeripheralAlerts alerts(&status);
+    QSignalSpy raised(&alerts, &PeripheralAlerts::alertsRaised);
+    ASSERT_TRUE(QTest::qWaitFor([&] { return status.hasRefreshed(); }, 6000));
+
+    present = false;
+    status.refreshQuick();
+    ASSERT_TRUE(QTest::qWaitFor([&] { return status.quickRefreshGeneration() == 1; }, 6000));
+    EXPECT_TRUE(raised.isEmpty());
+    EXPECT_EQ(alerts.visibleDevices().size(), 1);
+
+    ASSERT_TRUE(raised.wait(6000));
+    ASSERT_EQ(alerts.pending().size(), 1);
+    EXPECT_EQ(eventOf(alerts.pending(), 0), QStringLiteral("disconnected"));
+    EXPECT_TRUE(alerts.visibleDevices().isEmpty());
+    EXPECT_EQ(status.quickRefreshGeneration(), status.quickRefreshRequestGeneration());
+}
+
+TEST(PeripheralAlertsTest, StaleFullRefreshCannotConfirmAQuickDisconnect) {
+    std::atomic<bool> present{true};
+    std::atomic<bool> holdQuick{false};
+    std::atomic<bool> holdSlow{false};
+    std::atomic<bool> timedOut{false};
+    QSemaphore quickHeld;
+    QSemaphore slowHeld;
+    QSemaphore releaseQuick;
+    QSemaphore releaseSlow;
+    std::vector<std::unique_ptr<IBatteryProvider>> providers;
+    providers.push_back(std::make_unique<FakeProvider>([&] {
+        const bool connected = present.load();
+        if(holdQuick.exchange(false)) {
+            quickHeld.release();
+            if(!releaseQuick.tryAcquire(1, 10000))
+                timedOut = true;
+        }
+        return connected ? QVector<BatteryDeviceInfo>{{"Keyboard", -1, "wireless", "keyboard"}}
+                         : QVector<BatteryDeviceInfo>{};
+    }));
+    providers.push_back(std::make_unique<FakeProvider>([&] {
+        if(holdSlow.exchange(false)) {
+            slowHeld.release();
+            if(!releaseSlow.tryAcquire(1, 10000))
+                timedOut = true;
+        }
+        return QVector<BatteryDeviceInfo>{};
+    }));
+    BatteryStatusController status(std::move(providers), nullptr, true, 0, {QStringLiteral("Keyboard")});
+    PeripheralAlerts alerts(&status);
+    QSignalSpy raised(&alerts, &PeripheralAlerts::alertsRaised);
+    ASSERT_TRUE(QTest::qWaitFor([&] { return status.hasRefreshed(); }, 6000));
+
+    present = false;
+    status.refreshQuick();
+    ASSERT_TRUE(QTest::qWaitFor([&] { return status.quickRefreshGeneration() == 1; }, 6000));
+
+    // This full poll reads the keyboard as missing, then stalls.
+    holdSlow = true;
+    status.refresh();
+    const bool stalled = QTest::qWaitFor([&] { return slowHeld.tryAcquire(); }, 6000);
+    present = true;
+    holdQuick = true;
+    const bool verifying = stalled && QTest::qWaitFor([&] { return quickHeld.tryAcquire(); }, 6000);
+    releaseSlow.release();
+    const bool staleApplied = verifying && QTest::qWaitFor([&] { return status.fullRefreshGeneration() == 2; }, 6000);
+    const bool quietAfterStalePoll = raised.isEmpty();
+    releaseQuick.release();
+    const bool verified = QTest::qWaitFor([&] {
+        return status.quickRefreshGeneration() == status.quickRefreshRequestGeneration();
+    }, 6000);
+
+    EXPECT_TRUE(stalled);
+    EXPECT_TRUE(verifying);
+    EXPECT_TRUE(staleApplied);
+    EXPECT_TRUE(verified);
+    EXPECT_FALSE(timedOut.load());
+    EXPECT_TRUE(quietAfterStalePoll);
+    EXPECT_TRUE(raised.isEmpty());
+    EXPECT_EQ(alerts.visibleDevices().size(), 1);
+}
+
 TEST(PeripheralAlertsTest, ReportsSeveralDevicesFromOneSnapshot) {
     QVector<BatteryDeviceInfo> devices{{"Headset", 80, "bluetooth", "headset"}};
     BatteryStatusController status(providersOf([&devices] { return devices; }));

@@ -73,56 +73,8 @@ QQuickItem* findVisualItem(QQuickItem* parent, const QString& name) {
     return nullptr;
 }
 
-} // namespace
-
-TEST(QmlContractTest, DashboardCompilesWithoutQmlErrors) {
-    SourceUrls sourceUrls;
-    QQmlEngine engine;
-    engine.addUrlInterceptor(&sourceUrls);
-    engine.addImportPath(QStringLiteral(MEDIAFLYOUTS_QML_IMPORT_DIR));
-    QQmlComponent component(&engine,
-                            QUrl::fromLocalFile(QStringLiteral(MEDIAFLYOUTS_SOURCE_DIR "/Views/Dashboard.qml")),
-                            QQmlComponent::PreferSynchronous);
-    ASSERT_TRUE(component.isReady()) << component.errorString().toStdString();
-}
-
-TEST(QmlContractTest, PeripheralSortingAcceptsJavascriptAlertArrays) {
-    mftest::clearUserSettings();
-    Settings settings;
-    settings.setPeripheralDisplayName(QStringLiteral("Mouse"), QStringLiteral("A mouse"));
-    QQmlEngine engine;
-    engine.rootContext()->setContextProperty(QStringLiteral("settings"), &settings);
-    QQmlComponent component(&engine);
-    component.setData(R"(import QtQuick
-        QtObject {
-            property var sorted: settings.sortedPeripherals([
-                {name: "Keyboard", event: "connected"},
-                {name: "Mouse", event: "disconnected"}
-            ])
-        })", QUrl());
-    std::unique_ptr<QObject> object(component.create());
-    ASSERT_TRUE(object) << component.errorString().toStdString();
-    const QVariantList sorted = object->property("sorted").toList();
-    ASSERT_EQ(sorted.size(), 2);
-    EXPECT_EQ(sorted[0].toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Mouse"));
-    EXPECT_EQ(sorted[1].toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Keyboard"));
-}
-
-TEST(QmlContractTest, DashboardShowsPageContentAndActionsWithinTheWindow) {
-    mftest::clearUserSettings();
-    Settings settings;
-    settings.setReduceMotion(true);
-    settings.setAppTheme(2);
-    settings.setAccentMode(1);
-    NowPlaying nowPlaying;
-    ThemeController theme(&settings, &nowPlaying);
-    theme.setSystemAccent(QColor("#1C262B"));
-    SourceUrls sourceUrls;
-    QQmlEngine engine;
-    engine.addUrlInterceptor(&sourceUrls);
-    engine.addImportPath(QStringLiteral(MEDIAFLYOUTS_QML_IMPORT_DIR));
-    QQmlComponent mockComponent(&engine);
-    mockComponent.setData(R"(import QtQuick
+// Stands in for every context object the dashboard reads.
+const char kDashboardMockQml[] = R"(import QtQuick
         QtObject {
             property var devices: []
             property var names: ["Display 1"]
@@ -162,6 +114,8 @@ TEST(QmlContractTest, DashboardShowsPageContentAndActionsWithinTheWindow) {
             property string lastReportPath: ""
             property string proAddOnStoreId: ""
             property int trialDaysLeft: 0
+            property int quitCount: 0
+            property int restartCount: 0
             signal changed()
             signal purchaseFinished(bool ok, string statusId, string storeId)
             function setDarkFrame(window, dark) {}
@@ -171,28 +125,131 @@ TEST(QmlContractTest, DashboardShowsPageContentAndActionsWithinTheWindow) {
             function widgetFits(monitor) { return true }
             function canInstall(browser) { return false }
             function manualSetupAvailable(browser) { return false }
-        })", QUrl());
-    std::unique_ptr<QObject> mock(mockComponent.create());
-    ASSERT_TRUE(mock) << mockComponent.errorString().toStdString();
-    for(const char* name : {"batteryStatus", "monitors", "i18n", "entitlement", "capabilities", "pro",
-                            "discordVoice", "browserIntegration", "donate", "updateChecker", "errorReporter",
-                            "restarter", "tray", "whatsNew", "globalShortcuts", "taskbar", "log", "windowEffects"})
-        engine.rootContext()->setContextProperty(QString::fromLatin1(name), mock.get());
-    engine.rootContext()->setContextProperty(QStringLiteral("settings"), &settings);
-    engine.rootContext()->setContextProperty(QStringLiteral("nowPlaying"), &nowPlaying);
-    engine.rootContext()->setContextProperty(QStringLiteral("theme"), &theme);
-    engine.rootContext()->setContextProperty(QStringLiteral("userGuideText"), QString());
-    QQmlComponent component(&engine);
-    component.setData(R"(import QtQuick
+            function quitApplication() { quitCount++ }
+            function restart() { restartCount++ }
+        })";
+
+struct DashboardHarness {
+        Settings settings;
+        NowPlaying nowPlaying;
+        ThemeController theme{&settings, &nowPlaying};
+        SourceUrls sourceUrls;
+        QQmlEngine engine;
+        std::unique_ptr<QObject> mock;
+        std::unique_ptr<QObject> root;
+        QObject* dashboard = nullptr;
+        QQuickWindow* window = nullptr;
+
+        // Returns the QML error text. Empty means the dashboard exists.
+        QString create() {
+            engine.addUrlInterceptor(&sourceUrls);
+            engine.addImportPath(QStringLiteral(MEDIAFLYOUTS_QML_IMPORT_DIR));
+            QQmlComponent mockComponent(&engine);
+            mockComponent.setData(kDashboardMockQml, QUrl());
+            mock.reset(mockComponent.create());
+            if(!mock)
+                return mockComponent.errorString();
+            for(const char* name : {"batteryStatus", "monitors", "i18n", "entitlement", "capabilities", "pro",
+                                    "discordVoice", "browserIntegration", "donate", "updateChecker", "errorReporter",
+                                    "restarter", "tray", "whatsNew", "globalShortcuts", "taskbar", "log",
+                                    "windowEffects"})
+                engine.rootContext()->setContextProperty(QString::fromLatin1(name), mock.get());
+            engine.rootContext()->setContextProperty(QStringLiteral("settings"), &settings);
+            engine.rootContext()->setContextProperty(QStringLiteral("nowPlaying"), &nowPlaying);
+            engine.rootContext()->setContextProperty(QStringLiteral("theme"), &theme);
+            engine.rootContext()->setContextProperty(QStringLiteral("userGuideText"), QString());
+            QQmlComponent component(&engine);
+            component.setData(R"(import QtQuick
         QtObject {
             id: app
             property var liveSettings: settings
             property Dashboard dashboard: Dashboard { liveSettings: app.liveSettings }
         })", QUrl::fromLocalFile(QStringLiteral(MEDIAFLYOUTS_SOURCE_DIR "/Views/DashboardTest.qml")));
-    std::unique_ptr<QObject> root(component.create());
-    ASSERT_TRUE(root) << component.errorString().toStdString();
-    auto* dashboard = root->property("dashboard").value<QObject*>();
-    ASSERT_NE(dashboard, nullptr);
+            root.reset(component.create());
+            if(!root)
+                return component.errorString();
+            dashboard = root->property("dashboard").value<QObject*>();
+            window = qobject_cast<QQuickWindow*>(dashboard);
+            return window ? QString() : QStringLiteral("The dashboard is not a window.");
+        }
+
+        Settings* draft() const {
+            return qobject_cast<Settings*>(dashboard->property("draftSettings").value<QObject*>());
+        }
+
+        int count(const char* name) const {
+            return mock->property(name).toInt();
+        }
+
+        bool popupOpen(const char* name) const {
+            const QObject* popup = dashboard->findChild<QObject*>(QString::fromLatin1(name));
+            return popup && popup->property("opened").toBool();
+        }
+
+        bool requestShutdown(const char* action) {
+            return QMetaObject::invokeMethod(dashboard, "requestShutdown",
+                                             Q_ARG(QVariant, QString::fromLatin1(action)))
+                && QTest::qWaitFor([this] { return popupOpen("closeSettingsDialog"); });
+        }
+
+        bool click(const char* name) {
+            auto* button = dashboard->findChild<QQuickItem*>(QString::fromLatin1(name));
+            if(!button || !button->isVisible())
+                return false;
+            QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
+                              button->mapToItem(window->contentItem(), button->boundingRect().center()).toPoint());
+            return true;
+        }
+};
+
+} // namespace
+
+TEST(QmlContractTest, DashboardCompilesWithoutQmlErrors) {
+    SourceUrls sourceUrls;
+    QQmlEngine engine;
+    engine.addUrlInterceptor(&sourceUrls);
+    engine.addImportPath(QStringLiteral(MEDIAFLYOUTS_QML_IMPORT_DIR));
+    QQmlComponent component(&engine,
+                            QUrl::fromLocalFile(QStringLiteral(MEDIAFLYOUTS_SOURCE_DIR "/Views/Dashboard.qml")),
+                            QQmlComponent::PreferSynchronous);
+    ASSERT_TRUE(component.isReady()) << component.errorString().toStdString();
+}
+
+TEST(QmlContractTest, PeripheralSortingAcceptsJavascriptAlertArrays) {
+    mftest::clearUserSettings();
+    Settings settings;
+    settings.setPeripheralDisplayName(QStringLiteral("Mouse"), QStringLiteral("A mouse"));
+    QQmlEngine engine;
+    engine.rootContext()->setContextProperty(QStringLiteral("settings"), &settings);
+    QQmlComponent component(&engine);
+    component.setData(R"(import QtQuick
+        QtObject {
+            property var sorted: settings.sortedPeripherals([
+                {name: "Keyboard", event: "connected"},
+                {name: "Mouse", event: "disconnected"}
+            ])
+        })", QUrl());
+    std::unique_ptr<QObject> object(component.create());
+    ASSERT_TRUE(object) << component.errorString().toStdString();
+    const QVariantList sorted = object->property("sorted").toList();
+    ASSERT_EQ(sorted.size(), 2);
+    EXPECT_EQ(sorted[0].toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Mouse"));
+    EXPECT_EQ(sorted[1].toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Keyboard"));
+}
+
+TEST(QmlContractTest, DashboardShowsPageContentAndActionsWithinTheWindow) {
+    mftest::clearUserSettings();
+    DashboardHarness harness;
+    Settings& settings = harness.settings;
+    ThemeController& theme = harness.theme;
+    settings.setReduceMotion(true);
+    settings.setAppTheme(2);
+    settings.setAccentMode(1);
+    theme.setSystemAccent(QColor("#1C262B"));
+    const QString error = harness.create();
+    ASSERT_TRUE(error.isEmpty()) << error.toStdString();
+    QObject* const mock = harness.mock.get();
+    QObject* dashboard = harness.dashboard;
     EXPECT_EQ(dashboard->property("liveSettings").value<QObject*>(), &settings);
     mock->setProperty("devices", QVariantList{
         QVariantMap{{QStringLiteral("name"), QStringLiteral("Mouse")},
@@ -423,6 +480,113 @@ TEST(QmlContractTest, DashboardShowsPageContentAndActionsWithinTheWindow) {
     auto* volumeMonitor = findVisualItem(window->contentItem(), QStringLiteral("volumeFlyoutMonitor"));
     ASSERT_NE(volumeMonitor, nullptr);
     EXPECT_TRUE(volumeMonitor->isVisible());
+}
+
+TEST(QmlContractTest, DashboardShutdownSavesPendingEditsOnlyWhenTheSaveSucceeds) {
+    mftest::clearUserSettings();
+    DashboardHarness harness;
+    harness.settings.setReduceMotion(true);
+    const QString error = harness.create();
+    ASSERT_TRUE(error.isEmpty()) << error.toStdString();
+    harness.window->show();
+    ASSERT_TRUE(QTest::qWaitForWindowExposed(harness.window));
+    Settings* draft = harness.draft();
+    ASSERT_NE(draft, nullptr);
+    const int duration = harness.settings.flyoutDuration();
+    draft->setDisableOnFullscreen(false);
+    draft->setFlyoutDuration(duration + 500);
+    // A different live value for the same key makes the save fail.
+    harness.settings.setFlyoutDuration(duration + 1000);
+
+    ASSERT_TRUE(harness.requestShutdown("quit"));
+    ASSERT_TRUE(harness.click("closeSettingsSave"));
+    EXPECT_TRUE(QTest::qWaitFor([&] { return harness.popupOpen("settingsErrorDialog"); }));
+    EXPECT_TRUE(harness.popupOpen("closeSettingsDialog"));
+    EXPECT_EQ(harness.count("quitCount"), 0);
+    EXPECT_TRUE(harness.window->isVisible());
+    EXPECT_EQ(harness.draft(), draft);
+    EXPECT_TRUE(draft->hasPendingChanges());
+    EXPECT_TRUE(harness.settings.disableOnFullscreen());
+    EXPECT_EQ(harness.settings.flyoutDuration(), duration + 1000);
+
+    auto* errorDialog = harness.dashboard->findChild<QObject*>(QStringLiteral("settingsErrorDialog"));
+    ASSERT_NE(errorDialog, nullptr);
+    ASSERT_TRUE(QMetaObject::invokeMethod(errorDialog, "close"));
+    ASSERT_TRUE(QTest::qWaitFor([&] { return !harness.popupOpen("settingsErrorDialog"); }));
+    harness.settings.setFlyoutDuration(duration + 500);
+    ASSERT_TRUE(harness.click("closeSettingsSave"));
+    EXPECT_TRUE(QTest::qWaitFor([&] { return !harness.window->isVisible(); }));
+    EXPECT_FALSE(harness.popupOpen("closeSettingsDialog"));
+    EXPECT_EQ(harness.count("quitCount"), 1);
+    EXPECT_EQ(harness.count("restartCount"), 0);
+    EXPECT_EQ(harness.draft(), nullptr);
+    EXPECT_FALSE(harness.settings.disableOnFullscreen());
+    EXPECT_EQ(harness.settings.flyoutDuration(), duration + 500);
+}
+
+TEST(QmlContractTest, DashboardShutdownDiscardLeavesLiveSettingsUnchanged) {
+    mftest::clearUserSettings();
+    DashboardHarness harness;
+    harness.settings.setReduceMotion(true);
+    const QString error = harness.create();
+    ASSERT_TRUE(error.isEmpty()) << error.toStdString();
+    harness.window->show();
+    ASSERT_TRUE(QTest::qWaitForWindowExposed(harness.window));
+    Settings* draft = harness.draft();
+    ASSERT_NE(draft, nullptr);
+    draft->setDisableOnFullscreen(false);
+
+    ASSERT_TRUE(harness.requestShutdown("restart"));
+    ASSERT_TRUE(harness.click("closeSettingsDiscard"));
+    EXPECT_TRUE(QTest::qWaitFor([&] { return !harness.window->isVisible(); }));
+    EXPECT_FALSE(harness.popupOpen("closeSettingsDialog"));
+    EXPECT_EQ(harness.count("restartCount"), 1);
+    EXPECT_EQ(harness.count("quitCount"), 0);
+    EXPECT_EQ(harness.draft(), nullptr);
+    EXPECT_TRUE(harness.settings.disableOnFullscreen());
+    Settings stored;
+    EXPECT_TRUE(stored.disableOnFullscreen());
+}
+
+TEST(QmlContractTest, DashboardShutdownStaysOpenOnKeepEditingOrEscape) {
+    mftest::clearUserSettings();
+    DashboardHarness harness;
+    harness.settings.setReduceMotion(true);
+    const QString error = harness.create();
+    ASSERT_TRUE(error.isEmpty()) << error.toStdString();
+    harness.window->show();
+    ASSERT_TRUE(QTest::qWaitForWindowExposed(harness.window));
+    Settings* draft = harness.draft();
+    ASSERT_NE(draft, nullptr);
+    draft->setDisableOnFullscreen(false);
+    auto expectStillEditing = [&] {
+        EXPECT_FALSE(harness.popupOpen("closeSettingsDialog"));
+        EXPECT_TRUE(harness.window->isVisible());
+        EXPECT_EQ(harness.count("quitCount"), 0);
+        EXPECT_EQ(harness.count("restartCount"), 0);
+        EXPECT_EQ(harness.draft(), draft);
+        EXPECT_TRUE(draft->hasPendingChanges());
+        EXPECT_TRUE(harness.settings.disableOnFullscreen());
+    };
+
+    harness.window->close();
+    ASSERT_TRUE(QTest::qWaitFor([&] { return harness.popupOpen("closeSettingsDialog"); }));
+    ASSERT_TRUE(harness.click("closeSettingsKeepEditing"));
+    EXPECT_TRUE(QTest::qWaitFor([&] { return !harness.popupOpen("closeSettingsDialog"); }));
+    expectStillEditing();
+
+    ASSERT_TRUE(harness.requestShutdown("quit"));
+    QTest::keyClick(harness.window, Qt::Key_Escape);
+    EXPECT_TRUE(QTest::qWaitFor([&] { return !harness.popupOpen("closeSettingsDialog"); }));
+    expectStillEditing();
+
+    // The declined quit must not run on a later plain close.
+    draft->setDisableOnFullscreen(true);
+    ASSERT_FALSE(draft->hasPendingChanges());
+    harness.window->close();
+    EXPECT_TRUE(QTest::qWaitFor([&] { return !harness.window->isVisible(); }));
+    EXPECT_EQ(harness.count("quitCount"), 0);
+    EXPECT_EQ(harness.count("restartCount"), 0);
 }
 
 TEST(QmlContractTest, DashboardSeekbarRespectsInteractiveSettingAndSeeks) {

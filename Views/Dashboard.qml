@@ -669,6 +669,7 @@ Window {
 
     Popup {
         id: closeSettingsDialog
+        objectName: "closeSettingsDialog"
         anchors.centerIn: parent
         width: Math.min(420, dash.width - 40)
         modal: true
@@ -693,6 +694,7 @@ Window {
             Row {
                     spacing: 8
                     Button {
+                        objectName: "closeSettingsSave"
                         text: qsTr("Save")
                         onClicked: {
                             if(dash.saveSettings()) {
@@ -702,6 +704,7 @@ Window {
                         }
                     }
                     Button {
+                        objectName: "closeSettingsDiscard"
                         text: qsTr("Discard")
                         onClicked: {
                             closeSettingsDialog.close()
@@ -709,6 +712,7 @@ Window {
                         }
                     }
                     Button {
+                        objectName: "closeSettingsKeepEditing"
                         text: qsTr("Keep editing")
                         onClicked: closeSettingsDialog.close()
                     }
@@ -718,6 +722,7 @@ Window {
 
     Popup {
         id: settingsErrorDialog
+        objectName: "settingsErrorDialog"
         anchors.centerIn: parent
         width: Math.min(420, dash.width - 40)
         modal: true
