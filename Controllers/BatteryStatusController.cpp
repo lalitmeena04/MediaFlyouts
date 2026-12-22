@@ -35,7 +35,6 @@ BatteryStatusController::BatteryStatusController(QObject* parent) : QObject(pare
     m_providers.push_back(std::make_unique<LogitechBatteryProvider>());
     m_providers.push_back(std::make_unique<JabraBatteryProvider>());
     m_quickProviderIndex = static_cast<int>(m_providers.size());
-    m_quickNames = wirelessReceiverNames();
     m_providers.push_back(std::make_unique<WirelessReceiverProvider>([this] {
         QMetaObject::invokeMethod(this, &BatteryStatusController::refreshQuick, Qt::QueuedConnection);
     }));
@@ -43,6 +42,7 @@ BatteryStatusController::BatteryStatusController(QObject* parent) : QObject(pare
     m_quickWiredProviderIndex = static_cast<int>(m_providers.size());
     m_providers.push_back(std::make_unique<WiredPeripheralProvider>());
     m_snapshots.resize(static_cast<int>(m_providers.size()));
+    m_providerSampleGenerations.resize(m_snapshots.size());
     m_pollOnWorkerThread = true;
 
     m_timer.setInterval(15 * 1000);
@@ -64,11 +64,12 @@ BatteryStatusController::BatteryStatusController(QObject* parent) : QObject(pare
 
 BatteryStatusController::BatteryStatusController(std::vector<std::unique_ptr<IBatteryProvider>> providers,
                                                    QObject* parent, bool pollOnWorkerThread,
-                                                   int quickProviderIndex, QSet<QString> quickNames)
+                                                   int quickProviderIndex)
     : QObject(parent), m_providers(std::move(providers)), m_quickProviderIndex(quickProviderIndex),
-      m_quickNames(std::move(quickNames)), m_pollOnWorkerThread(pollOnWorkerThread) {
+      m_pollOnWorkerThread(pollOnWorkerThread) {
     Q_ASSERT(m_quickProviderIndex >= -1 && m_quickProviderIndex < static_cast<int>(m_providers.size()));
     m_snapshots.resize(static_cast<int>(m_providers.size()));
+    m_providerSampleGenerations.resize(m_snapshots.size());
     refresh();
 }
 
@@ -86,8 +87,13 @@ bool BatteryStatusController::quickRefreshOnly() const {
     return m_quickRefreshOnly;
 }
 
-const QSet<QString>& BatteryStatusController::quickNames() const {
-    return m_quickNames;
+int BatteryStatusController::providerIndexForDevice(const QString& name) const {
+    return m_deviceProviders.value(name, -1);
+}
+
+bool BatteryStatusController::isQuickProvider(int providerIndex) const {
+    return providerIndex >= 0 &&
+           (providerIndex == m_quickProviderIndex || providerIndex == m_quickWiredProviderIndex);
 }
 
 quint64 BatteryStatusController::fullRefreshGeneration() const {
@@ -149,12 +155,13 @@ void BatteryStatusController::refreshQuick() {
 
 void BatteryStatusController::startQuickRefresh() {
     const quint64 requestGeneration = m_quickRefreshRequestGeneration;
+    const quint64 sampleGeneration = ++m_sampleGeneration;
     const std::vector<int> indexes = quickProviderIndexes();
     // Device enumeration can block. Do not run it on the GUI thread.
     if(m_pollOnWorkerThread) {
         m_quickRefreshing = true;
-        pollOnWorker(indexes, [this, indexes, requestGeneration](const Snapshots& polled) {
-            applyQuick(indexes, polled, requestGeneration);
+        pollOnWorker(indexes, [this, indexes, requestGeneration, sampleGeneration](const Snapshots& polled) {
+            applyQuick(indexes, polled, requestGeneration, sampleGeneration);
             m_quickRefreshing = false;
             if(m_quickRefreshPending) {
                 m_quickRefreshPending = false;
@@ -163,23 +170,26 @@ void BatteryStatusController::startQuickRefresh() {
         });
         return;
     }
-    applyQuick(indexes, pollProviders(indexes), requestGeneration);
+    applyQuick(indexes, pollProviders(indexes), requestGeneration, sampleGeneration);
 }
 
 void BatteryStatusController::applyQuick(const std::vector<int>& indexes, const Snapshots& polled,
-                                         quint64 requestGeneration) {
-    // A full poll that started later already replaced these snapshots.
-    if(requestGeneration < m_quickRefreshGeneration) {
-        LOG_DEBUG("battery: dropped quick refresh generation {}, have {}", requestGeneration,
-                  m_quickRefreshGeneration);
-        return;
-    }
-    m_quickRefreshGeneration = requestGeneration;
+                                         quint64 requestGeneration, quint64 sampleGeneration) {
+    bool accepted = false;
     for(int i = 0; i < polled.size(); ++i) {
-        m_snapshots[indexes[static_cast<size_t>(i)]] = polled[i];
-        for(const auto& device : polled[i])
-            m_quickNames.insert(device.name);
+        const int index = indexes[static_cast<size_t>(i)];
+        if(sampleGeneration < m_providerSampleGenerations[index]) {
+            LOG_DEBUG("battery: dropped stale quick sample {} for provider {} (newer sample {})", sampleGeneration,
+                      index, m_providerSampleGenerations[index]);
+            continue;
+        }
+        m_providerSampleGenerations[index] = sampleGeneration;
+        m_snapshots[index] = polled[i];
+        accepted = true;
     }
+    if(!accepted)
+        return;
+    m_quickRefreshGeneration = qMax(m_quickRefreshGeneration, requestGeneration);
     if(!m_hasRefreshed)
         return;
     m_quickRefreshOnly = true;
@@ -200,13 +210,14 @@ void BatteryStatusController::refresh() {
 void BatteryStatusController::startFullRefresh() {
     const quint64 requestGeneration = m_fullRefreshRequestGeneration;
     const quint64 quickRequestGeneration = m_quickRefreshRequestGeneration;
+    const quint64 sampleGeneration = ++m_sampleGeneration;
     std::vector<int> indexes(m_providers.size());
     std::iota(indexes.begin(), indexes.end(), 0);
     if(m_pollOnWorkerThread) {
         m_refreshing = true;
         pollOnWorker(std::move(indexes),
-                     [this, requestGeneration, quickRequestGeneration](const Snapshots& polled) {
-                         applyFull(polled, requestGeneration, quickRequestGeneration);
+                     [this, requestGeneration, quickRequestGeneration, sampleGeneration](const Snapshots& polled) {
+                         applyFull(polled, requestGeneration, quickRequestGeneration, sampleGeneration);
                          m_refreshing = false;
                          if(m_refreshPending) {
                              m_refreshPending = false;
@@ -215,41 +226,47 @@ void BatteryStatusController::startFullRefresh() {
                      });
         return;
     }
-    applyFull(pollProviders(indexes), requestGeneration, quickRequestGeneration);
+    applyFull(pollProviders(indexes), requestGeneration, quickRequestGeneration, sampleGeneration);
 }
 
 void BatteryStatusController::applyFull(Snapshots polled, quint64 requestGeneration,
-                                        quint64 quickRequestGeneration) {
+                                        quint64 quickRequestGeneration, quint64 sampleGeneration) {
     m_fullRefreshGeneration = requestGeneration;
-    const std::vector<int> quickIndexes = quickProviderIndexes();
-    // A quick poll requested after this poll started read the quick providers later.
-    if(m_quickRefreshGeneration > quickRequestGeneration) {
-        for(int index : quickIndexes)
-            polled[index] = m_snapshots[index];
-    } else {
-        m_quickRefreshGeneration = quickRequestGeneration;
+    for(int index = 0; index < polled.size(); ++index) {
+        if(sampleGeneration < m_providerSampleGenerations[index]) {
+            LOG_DEBUG("battery: dropped stale full sample {} for provider {} (newer sample {})", sampleGeneration,
+                      index, m_providerSampleGenerations[index]);
+            continue;
+        }
+        m_providerSampleGenerations[index] = sampleGeneration;
+        m_snapshots[index] = std::move(polled[index]);
     }
-    m_snapshots = polled;
-    for(int index : quickIndexes)
-        for(const auto& device : m_snapshots[index])
-            m_quickNames.insert(device.name);
+    m_quickRefreshGeneration = qMax(m_quickRefreshGeneration, quickRequestGeneration);
     applyPolled();
 }
 
 void BatteryStatusController::applyPolled() {
     QVariantList devices;
     QSet<QString> seen;
-    QVector<BatteryDeviceInfo> ordered;
-    for(const auto& snapshot : m_snapshots)
-        ordered += snapshot;
-    std::stable_sort(ordered.begin(), ordered.end(), [](const BatteryDeviceInfo& left, const BatteryDeviceInfo& right) {
-        const int folded = QString::compare(left.name, right.name, Qt::CaseInsensitive);
-        return folded == 0 ? left.name < right.name : folded < 0;
+    struct SourcedDevice {
+            BatteryDeviceInfo info;
+            int providerIndex;
+    };
+    QVector<SourcedDevice> ordered;
+    for(int index = 0; index < m_snapshots.size(); ++index)
+        for(const auto& info : m_snapshots[index])
+            ordered.append({info, index});
+    std::stable_sort(ordered.begin(), ordered.end(), [](const SourcedDevice& left, const SourcedDevice& right) {
+        const int folded = QString::compare(left.info.name, right.info.name, Qt::CaseInsensitive);
+        return folded == 0 ? left.info.name < right.info.name : folded < 0;
     });
-    for(const BatteryDeviceInfo& info : ordered) {
+    QHash<QString, int> deviceProviders;
+    for(const SourcedDevice& sourced : ordered) {
+        const BatteryDeviceInfo& info = sourced.info;
         if(seen.contains(info.name))
             continue;
         seen.insert(info.name);
+        deviceProviders.insert(info.name, sourced.providerIndex);
 
         QVariantMap entry;
         entry[QStringLiteral("name")] = info.name;
@@ -271,6 +288,7 @@ void BatteryStatusController::applyPolled() {
         devices.append(entry);
     }
 
+    m_deviceProviders = std::move(deviceProviders);
     m_hasRefreshed = true;
     if(devices != m_devices) {
         m_devices = devices;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QObject>
+#include <QHash>
 #include <QTimer>
 #include <QVariantList>
 
@@ -37,6 +38,7 @@ class PeripheralAlerts : public QObject {
         QVariantList m_pending;
         QVariantList m_visibleDevices;
         QTimer m_disconnectTimer;
+        QHash<QString, int> m_lastProviderByName;
         quint64 m_verificationGeneration = 0;
         quint64 m_quickVerificationGeneration = 0;
 };

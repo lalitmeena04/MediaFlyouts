@@ -146,13 +146,6 @@ const mf::ReceiverProfile* wirelessReceiverProfileForWired(quint16 vendorId, qui
     return nullptr;
 }
 
-QSet<QString> wirelessReceiverNames() {
-    QSet<QString> names;
-    for(const mf::ReceiverProfile& profile : receiverProfiles())
-        names.insert(profile.name);
-    return names;
-}
-
 WirelessReceiverProvider::WirelessReceiverProvider(std::function<void()> changed)
     : m_changed(std::move(changed)), m_thread(&WirelessReceiverProvider::monitor, this) {}
 

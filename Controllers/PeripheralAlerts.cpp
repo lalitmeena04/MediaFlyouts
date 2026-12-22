@@ -32,9 +32,9 @@ PeripheralAlerts::PeripheralAlerts(BatteryStatusController* status, QObject* par
         m_disconnectTimer.setTimerType(Qt::PreciseTimer);
         connect(&m_disconnectTimer, &QTimer::timeout, this, [this] {
             const QSet<QString> due = m_policy.dueDisconnectNames(QDateTime::currentMSecsSinceEpoch());
-            QSet<QString> quick = due;
-            quick.intersect(m_status->quickNames());
-            const bool needsFullRefresh = due.size() != quick.size();
+            const bool needsFullRefresh = std::any_of(due.cbegin(), due.cend(), [this](const QString& name) {
+                return !m_status->isQuickProvider(m_lastProviderByName.value(name, -1));
+            });
             if(needsFullRefresh) {
                 if(m_verificationGeneration == 0) {
                     m_verificationGeneration = m_status->fullRefreshRequestGeneration() + 1;
@@ -42,12 +42,15 @@ PeripheralAlerts::PeripheralAlerts(BatteryStatusController* status, QObject* par
                 }
                 return;
             }
+            if(due.isEmpty())
+                return;
+            m_quickVerificationGeneration = m_status->quickRefreshRequestGeneration() + 1;
             m_status->refreshQuick();
-            // Stays zero when the poll already ran, or when no quick provider exists.
-            const quint64 requested = m_status->quickRefreshRequestGeneration();
-            m_quickVerificationGeneration = m_status->quickRefreshGeneration() < requested ? requested : 0;
-            if(m_quickVerificationGeneration != 0)
-                LOG_DEBUG("peripheral alert: waiting for quick refresh generation {}", requested);
+            if(m_status->quickRefreshGeneration() >= m_quickVerificationGeneration)
+                m_quickVerificationGeneration = 0;
+            else
+                LOG_DEBUG("peripheral alert: waiting for quick refresh generation {}",
+                          m_quickVerificationGeneration);
         });
         connect(m_status, &BatteryStatusController::refreshed, this, &PeripheralAlerts::onDevicesRefreshed);
         if(m_status->hasRefreshed())
@@ -90,28 +93,51 @@ void PeripheralAlerts::onDevicesRefreshed() {
         item.connectionKind = device.value(QStringLiteral("connectionKind")).toString();
         item.connectionStateKnown = device.value(QStringLiteral("connectionStateKnown"), true).toBool();
         snapshot.append(item);
+        m_lastProviderByName.insert(item.name, m_status->providerIndexForDevice(item.name));
     }
 
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
     if(m_verificationGeneration != 0 && m_status->fullRefreshGeneration() >= m_verificationGeneration)
         m_verificationGeneration = 0;
-    if(m_quickVerificationGeneration != 0 && m_status->quickRefreshGeneration() >= m_quickVerificationGeneration)
+    const bool quickVerificationCompleted = m_quickVerificationGeneration != 0 &&
+        m_status->quickRefreshGeneration() >= m_quickVerificationGeneration;
+    if(quickVerificationCompleted && !m_status->quickRefreshOnly())
         m_quickVerificationGeneration = 0;
     // A poll that started before the check was requested cannot confirm a disconnect.
     const QSet<QString>* confirmable = nullptr;
     static const QSet<QString> noDevices;
-    QSet<QString> slowDevices;
+    QSet<QString> verifiedDevices;
     if(m_status->quickRefreshOnly()) {
-        confirmable = m_quickVerificationGeneration != 0 ? &noDevices : &m_status->quickNames();
+        if(quickVerificationCompleted) {
+            for(const QString& name : m_policy.pendingDisconnectNames())
+                if(m_status->isQuickProvider(m_lastProviderByName.value(name, -1)))
+                    verifiedDevices.insert(name);
+            confirmable = &verifiedDevices;
+        } else {
+            confirmable = &noDevices;
+        }
     } else if(m_verificationGeneration != 0) {
         confirmable = &noDevices;
     } else if(m_quickVerificationGeneration != 0) {
-        slowDevices = m_policy.pendingDisconnectNames() - m_status->quickNames();
-        confirmable = &slowDevices;
+        for(const QString& name : m_policy.pendingDisconnectNames())
+            if(!m_status->isQuickProvider(m_lastProviderByName.value(name, -1)))
+                verifiedDevices.insert(name);
+        confirmable = &verifiedDevices;
     }
     const QVector<mf::PeripheralAlert> alerts = m_policy.update(snapshot, now, confirmable);
+    if(quickVerificationCompleted && m_status->quickRefreshOnly())
+        m_quickVerificationGeneration = 0;
     QVariantList visibleDevices = devices;
     const QSet<QString> pendingDisconnects = m_policy.pendingDisconnectNames();
+    QSet<QString> presentNames;
+    for(const mf::PeripheralSnapshot& device : snapshot)
+        presentNames.insert(device.name);
+    for(auto it = m_lastProviderByName.begin(); it != m_lastProviderByName.end();) {
+        if(!presentNames.contains(it.key()) && !pendingDisconnects.contains(it.key()))
+            it = m_lastProviderByName.erase(it);
+        else
+            ++it;
+    }
     QSet<QString> presentPhysicalIds;
     for(const QVariant& device : devices) {
         const QString id = device.toMap().value(QStringLiteral("physicalId")).toString();

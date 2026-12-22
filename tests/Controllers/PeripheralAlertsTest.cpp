@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
 #include <atomic>
+#include <atomic>
 #include <functional>
 #include <memory>
 
@@ -281,7 +282,7 @@ TEST(PeripheralAlertsTest, WorkerQuickRefreshConfirmsDisconnect) {
     BatteryStatusController status(providersOf([&present] {
         return present.load() ? QVector<BatteryDeviceInfo>{{"Keyboard", -1, "wireless", "keyboard"}}
                               : QVector<BatteryDeviceInfo>{};
-    }), nullptr, true, 0, {QStringLiteral("Keyboard")});
+    }), nullptr, true, 0);
     PeripheralAlerts alerts(&status);
     QSignalSpy raised(&alerts, &PeripheralAlerts::alertsRaised);
     ASSERT_TRUE(QTest::qWaitFor([&] { return status.hasRefreshed(); }, 6000));
@@ -327,7 +328,7 @@ TEST(PeripheralAlertsTest, StaleFullRefreshCannotConfirmAQuickDisconnect) {
         }
         return QVector<BatteryDeviceInfo>{};
     }));
-    BatteryStatusController status(std::move(providers), nullptr, true, 0, {QStringLiteral("Keyboard")});
+    BatteryStatusController status(std::move(providers), nullptr, true, 0);
     PeripheralAlerts alerts(&status);
     QSignalSpy raised(&alerts, &PeripheralAlerts::alertsRaised);
     ASSERT_TRUE(QTest::qWaitFor([&] { return status.hasRefreshed(); }, 6000));
@@ -359,6 +360,53 @@ TEST(PeripheralAlertsTest, StaleFullRefreshCannotConfirmAQuickDisconnect) {
     EXPECT_TRUE(quietAfterStalePoll);
     EXPECT_TRUE(raised.isEmpty());
     EXPECT_EQ(alerts.visibleDevices().size(), 1);
+}
+
+TEST(PeripheralAlertsTest, SameNameTransportSwitchUsesTheLastProviderForVerification) {
+    std::atomic<bool> bluetoothConnected{false};
+    std::atomic<bool> usbConnected{true};
+    const auto keyboard = [] (const QString& transport) {
+        return BatteryDeviceInfo{"Keyboard", -1, transport, "keyboard"};
+    };
+    std::vector<std::unique_ptr<IBatteryProvider>> providers;
+    providers.push_back(std::make_unique<FakeProvider>([&] {
+        return bluetoothConnected.load() ? QVector<BatteryDeviceInfo>{keyboard(QStringLiteral("bluetooth"))}
+                                         : QVector<BatteryDeviceInfo>{};
+    }));
+    providers.push_back(std::make_unique<FakeProvider>([&] {
+        return usbConnected.load() ? QVector<BatteryDeviceInfo>{keyboard(QStringLiteral("usb"))}
+                                   : QVector<BatteryDeviceInfo>{};
+    }));
+    BatteryStatusController status(std::move(providers), nullptr, true, 1);
+    PeripheralAlerts alerts(&status);
+    QSignalSpy raised(&alerts, &PeripheralAlerts::alertsRaised);
+    ASSERT_TRUE(QTest::qWaitFor([&] { return status.fullRefreshGeneration() == 1; }, 6000));
+    ASSERT_EQ(status.providerIndexForDevice(QStringLiteral("Keyboard")), 1);
+    EXPECT_TRUE(status.isQuickProvider(status.providerIndexForDevice(QStringLiteral("Keyboard"))));
+
+    usbConnected = false;
+    bluetoothConnected = true;
+    status.refresh();
+    ASSERT_TRUE(QTest::qWaitFor([&] { return status.fullRefreshGeneration() == 2; }, 6000));
+    ASSERT_EQ(status.providerIndexForDevice(QStringLiteral("Keyboard")), 0);
+    EXPECT_FALSE(status.isQuickProvider(status.providerIndexForDevice(QStringLiteral("Keyboard"))));
+
+    bluetoothConnected = false;
+    status.refresh();
+    ASSERT_TRUE(QTest::qWaitFor([&] { return status.fullRefreshGeneration() == 3; }, 6000));
+    EXPECT_TRUE(alerts.pending().isEmpty());
+    ASSERT_EQ(alerts.visibleDevices().size(), 1);
+
+    // Bluetooth reconnects during the debounce without an immediate poll. The
+    // disconnect check must perform a full refresh, not trust the old USB result.
+    bluetoothConnected = true;
+    QTest::qWait(3500);
+
+    EXPECT_TRUE(raised.isEmpty());
+    EXPECT_TRUE(alerts.pending().isEmpty());
+    ASSERT_EQ(alerts.visibleDevices().size(), 1);
+    EXPECT_EQ(status.providerIndexForDevice(QStringLiteral("Keyboard")), 0);
+    EXPECT_TRUE(status.fullRefreshGeneration() > 3);
 }
 
 TEST(PeripheralAlertsTest, ReportsSeveralDevicesFromOneSnapshot) {

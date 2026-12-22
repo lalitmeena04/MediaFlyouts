@@ -2,8 +2,8 @@
 
 #include <QObject>
 #include <QTimer>
+#include <QHash>
 #include <QVariantList>
-#include <QSet>
 
 #include <functional>
 #include <memory>
@@ -21,13 +21,14 @@ class BatteryStatusController : public QObject {
         explicit BatteryStatusController(QObject* parent = nullptr);
         explicit BatteryStatusController(std::vector<std::unique_ptr<IBatteryProvider>> providers,
                                           QObject* parent = nullptr, bool pollOnWorkerThread = false,
-                                          int quickProviderIndex = -1, QSet<QString> quickNames = {});
+                                          int quickProviderIndex = -1);
         ~BatteryStatusController() override;
 
         QVariantList devices() const;
         bool hasRefreshed() const;
         bool quickRefreshOnly() const;
-        const QSet<QString>& quickNames() const;
+        int providerIndexForDevice(const QString& name) const;
+        bool isQuickProvider(int providerIndex) const;
         quint64 fullRefreshGeneration() const;
         quint64 fullRefreshRequestGeneration() const;
         // The quick request that the current quick snapshots answer.
@@ -50,15 +51,17 @@ class BatteryStatusController : public QObject {
         void pollOnWorker(std::vector<int> indexes, std::function<void(const Snapshots&)> done);
         Snapshots pollProviders(const std::vector<int>& indexes);
         std::vector<int> quickProviderIndexes() const;
-        void applyFull(Snapshots polled, quint64 requestGeneration, quint64 quickRequestGeneration);
-        void applyQuick(const std::vector<int>& indexes, const Snapshots& polled, quint64 requestGeneration);
+        void applyFull(Snapshots polled, quint64 requestGeneration, quint64 quickRequestGeneration,
+                       quint64 sampleGeneration);
+        void applyQuick(const std::vector<int>& indexes, const Snapshots& polled, quint64 requestGeneration,
+                        quint64 sampleGeneration);
         void applyPolled();
 
         std::vector<std::unique_ptr<IBatteryProvider>> m_providers;
         QVector<QVector<BatteryDeviceInfo>> m_snapshots;
         int m_quickProviderIndex = -1;
         int m_quickWiredProviderIndex = -1;
-        QSet<QString> m_quickNames;
+        QHash<QString, int> m_deviceProviders;
         bool m_quickRefreshOnly = false;
         QVariantList m_devices;
         QTimer m_timer;
@@ -72,6 +75,8 @@ class BatteryStatusController : public QObject {
         bool m_quickRefreshPending = false;
         quint64 m_quickRefreshGeneration = 0;
         quint64 m_quickRefreshRequestGeneration = 0;
+        quint64 m_sampleGeneration = 0;
         quint64 m_fullRefreshGeneration = 0;
         quint64 m_fullRefreshRequestGeneration = 0;
+        QVector<quint64> m_providerSampleGenerations;
 };

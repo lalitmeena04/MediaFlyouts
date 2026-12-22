@@ -4,7 +4,6 @@
 #include "ReceiverProfiles.h"
 
 #include <QByteArray>
-#include <QSet>
 
 #include <atomic>
 #include <condition_variable>
@@ -15,7 +14,6 @@
 
 const mf::ReceiverProfile* wirelessReceiverProfile(quint16 vendorId, quint16 productId);
 const mf::ReceiverProfile* wirelessReceiverProfileForWired(quint16 vendorId, quint16 productId);
-QSet<QString> wirelessReceiverNames();
 BatteryDeviceInfo receiverDevice(const mf::ReceiverProfile& profile);
 std::optional<bool> aulaReceiverConnectionState(const QByteArray& report);
 

@@ -170,7 +170,7 @@ TEST(BatteryStatusControllerTest, QuickProviderUpdatesWhileAnotherProviderIsBloc
         return connected.load() ? QVector<BatteryDeviceInfo>{{"Keyboard", -1, "wireless"}} :
                                   QVector<BatteryDeviceInfo>{};
     }));
-    BatteryStatusController controller(std::move(providers), nullptr, true, 1, {QStringLiteral("Keyboard")});
+    BatteryStatusController controller(std::move(providers), nullptr, true, 1);
     ASSERT_TRUE(QTest::qWaitFor([&] { return controller.hasRefreshed(); }, 6000));
     controller.refresh();
     const bool blocked = started.tryAcquire(1, 6000);
@@ -197,7 +197,7 @@ TEST(BatteryStatusControllerTest, WorkerRefreshDoesNotPollQuickProvidersAgain) {
         return QVector<BatteryDeviceInfo>{{"Keyboard", -1, "wireless"}};
     }));
 
-    BatteryStatusController controller(std::move(providers), nullptr, true, 0, {QStringLiteral("Keyboard")});
+    BatteryStatusController controller(std::move(providers), nullptr, true, 0);
     ASSERT_TRUE(QTest::qWaitFor([&] { return controller.hasRefreshed(); }, 6000));
     EXPECT_EQ(quickPolls.load(), 1);
 
@@ -220,7 +220,7 @@ TEST(BatteryStatusControllerTest, WorkerQuickRefreshNeverPollsOnTheCallingThread
         if(QThread::currentThread() == caller)
             ++callerPolls;
         return QVector<BatteryDeviceInfo>{{"Keyboard", -1, "wireless"}};
-    }), nullptr, true, 0, {QStringLiteral("Keyboard")});
+    }), nullptr, true, 0);
     ASSERT_TRUE(QTest::qWaitFor([&] { return controller.hasRefreshed(); }, 6000));
 
     QSignalSpy refreshed(&controller, &BatteryStatusController::refreshed);
@@ -235,4 +235,58 @@ TEST(BatteryStatusControllerTest, WorkerQuickRefreshNeverPollsOnTheCallingThread
     EXPECT_EQ(refreshed.size(), 2);
     EXPECT_EQ(polls.load(), 3);
     EXPECT_EQ(callerPolls.load(), 0);
+}
+
+TEST(BatteryStatusControllerTest, OlderQuickPollCannotOverwriteANewerFullPoll) {
+    std::atomic<bool> connected{true};
+    std::atomic<bool> holdQuick{false};
+    QSemaphore quickStarted;
+    QSemaphore releaseQuick;
+    QSemaphore quickReturned;
+    BatteryStatusController controller(providersOf([&] {
+        const bool sample = connected.load();
+        if(holdQuick.exchange(false)) {
+            quickStarted.release();
+            releaseQuick.acquire();
+            quickReturned.release();
+        }
+        return sample ? QVector<BatteryDeviceInfo>{{"Keyboard", -1, "wireless"}} : QVector<BatteryDeviceInfo>{};
+    }), nullptr, true, 0);
+    ASSERT_TRUE(QTest::qWaitFor([&] { return controller.fullRefreshGeneration() == 1; }, 6000));
+
+    connected = false;
+    holdQuick = true;
+    controller.refreshQuick();
+    ASSERT_TRUE(quickStarted.tryAcquire(1, 6000));
+
+    connected = true;
+    QSignalSpy refreshed(&controller, &BatteryStatusController::refreshed);
+    controller.refresh();
+    ASSERT_TRUE(QTest::qWaitFor([&] { return controller.fullRefreshGeneration() == 2; }, 6000));
+    ASSERT_EQ(controller.devices().size(), 1);
+    EXPECT_EQ(controller.devices().first().toMap().value(QStringLiteral("name")).toString(),
+              QStringLiteral("Keyboard"));
+    EXPECT_EQ(controller.providerIndexForDevice(QStringLiteral("Keyboard")), 0);
+
+    releaseQuick.release();
+    ASSERT_TRUE(quickReturned.tryAcquire(1, 6000));
+    QTest::qWait(50);
+    EXPECT_EQ(controller.devices().size(), 1);
+    EXPECT_EQ(controller.providerIndexForDevice(QStringLiteral("Keyboard")), 0);
+    EXPECT_TRUE(refreshed.size() >= 1);
+    EXPECT_EQ(controller.quickRefreshGeneration(), controller.quickRefreshRequestGeneration());
+}
+
+TEST(BatteryStatusControllerTest, ReportsTheWinningProviderForDuplicateNames) {
+    std::vector<std::unique_ptr<IBatteryProvider>> providers;
+    providers.push_back(std::make_unique<FakeProvider>([] {
+        return QVector<BatteryDeviceInfo>{{"Keyboard", -1, "bluetooth"}};
+    }));
+    providers.push_back(std::make_unique<FakeProvider>([] {
+        return QVector<BatteryDeviceInfo>{{"Keyboard", -1, "usb"}};
+    }));
+    BatteryStatusController controller(std::move(providers), nullptr, false, 1);
+
+    EXPECT_EQ(controller.providerIndexForDevice(QStringLiteral("Keyboard")), 0);
+    EXPECT_FALSE(controller.isQuickProvider(controller.providerIndexForDevice(QStringLiteral("Keyboard"))));
 }
