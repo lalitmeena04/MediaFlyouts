@@ -28,6 +28,7 @@
 #include <QUrl>
 
 #include "AppIcon.h"
+#include "MonitorMapper.h"
 #include "NowPlaying.h"
 #include "Settings.h"
 #include "TestSupport/IsolatedSettings.h"
@@ -2748,6 +2749,69 @@ TEST(QmlContractTest, SettingDropDownRetainsSelectionWhenModelChanges) {
     ASSERT_TRUE(QMetaObject::invokeMethod(combo, "activated", Q_ARG(int, 1)));
     ASSERT_EQ(activated.size(), 1);
     EXPECT_EQ(activated.takeFirst().at(0).toInt(), 1);
+}
+
+TEST(QmlContractTest, MonitorDropDownTracksDisplayReorderingAndRemoval) {
+    mftest::clearUserSettings();
+    MonitorEntry first;
+    first.name = QStringLiteral("First");
+    first.stableId = QStringLiteral("first");
+    first.nativeRect = QRect(0, 0, 1920, 1080);
+    MonitorEntry second = first;
+    second.name = QStringLiteral("Second");
+    second.stableId = QStringLiteral("second");
+    QList<MonitorEntry> screens{first, second};
+    MonitorMapper monitors([&] { return screens; }, nullptr, 10);
+    QSignalSpy changed(&monitors, &MonitorMapper::changed);
+    Settings live;
+    live.setFlyoutMonitor(1);
+    live.setMonitorMapper(&monitors);
+    auto* draft = qobject_cast<Settings*>(live.createDraft());
+    ASSERT_NE(draft, nullptr);
+    QObject theme;
+    for(const char* name : {"textPrimary", "textTertiary", "accentBadge", "cardHover", "card", "accent", "border"})
+        theme.setProperty(name, QColor(Qt::black));
+    SourceUrls sourceUrls;
+    QQmlEngine engine;
+    engine.addUrlInterceptor(&sourceUrls);
+    engine.addImportPath(QStringLiteral(MEDIAFLYOUTS_QML_IMPORT_DIR));
+    engine.rootContext()->setContextProperty(QStringLiteral("theme"), &theme);
+    engine.rootContext()->setContextProperty(QStringLiteral("settings"), draft);
+    engine.rootContext()->setContextProperty(QStringLiteral("monitors"), &monitors);
+    QQmlComponent component(&engine);
+    component.setData(R"(import QtQuick
+        SettingCombo {
+            width: 400
+            model: monitors.names
+            currentIndex: settings.flyoutMonitor
+            onActivated: settings.flyoutMonitor = index
+        })", QUrl::fromLocalFile(QStringLiteral(MEDIAFLYOUTS_SOURCE_DIR "/Views/MonitorTest.qml")));
+    std::unique_ptr<QObject> control(component.create());
+    ASSERT_NE(control, nullptr) << component.errorString().toStdString();
+    auto* item = qobject_cast<QQuickItem*>(control.get());
+    ASSERT_NE(item, nullptr);
+    auto* combo = findVisualItem(item, QStringLiteral("settingDropDown"));
+    ASSERT_NE(combo, nullptr);
+    EXPECT_EQ(combo->property("currentIndex").toInt(), 1);
+
+    screens.swapItemsAt(0, 1);
+    monitors.refresh();
+    ASSERT_TRUE(changed.wait(500));
+    EXPECT_EQ(combo->property("currentIndex").toInt(), 0);
+    EXPECT_TRUE(combo->property("displayText").toString().contains(QStringLiteral("Second")));
+    EXPECT_FALSE(draft->hasPendingChanges());
+
+    screens.removeFirst();
+    monitors.refresh();
+    ASSERT_TRUE(changed.wait(500));
+    EXPECT_EQ(combo->property("count").toInt(), 1);
+    EXPECT_TRUE(combo->property("displayText").toString().contains(QStringLiteral("First")));
+    screens.append(second);
+    monitors.refresh();
+    ASSERT_TRUE(changed.wait(500));
+    EXPECT_EQ(combo->property("currentIndex").toInt(), 1);
+    EXPECT_TRUE(combo->property("displayText").toString().contains(QStringLiteral("Second")));
+    EXPECT_FALSE(draft->hasPendingChanges());
 }
 
 TEST(QmlContractTest, SettingPillsShowInitialSelectionAndTrackRecreatedDelegates) {

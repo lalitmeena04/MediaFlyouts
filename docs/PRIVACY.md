@@ -31,7 +31,7 @@ is processed locally and is not sent to the developer.
 | System audio output (WASAPI loopback) | Audio visualizer on the taskbar widget | Converted to a frequency spectrum in memory in real time; the audio is never recorded, stored or sent. Capture runs only while the visualizer is enabled and visible |
 | Media and lock-key presses (`Play/Pause`, `Next`, `Previous`, `Stop`, `Volume Up/Down/Mute`, `Caps`, `Num`, `Scroll`, `Insert`) via a low-level keyboard hook | Triggering the flyouts | Only these specific keys are inspected. No other keystrokes are read, logged or stored. MediaFlyouts is not a keylogger |
 | Peripheral device names, device type, battery level, charging state, Bluetooth address and connection state | Peripheral battery widget and flyouts | Memory only; custom names you assign are saved in settings (see §2) |
-| Lock-key state, foreground fullscreen state, monitor layout, taskbar position, system theme and accent colour | Placing and styling the flyouts and widgets | Memory only |
+| Lock-key state, foreground fullscreen state, monitor layout, taskbar position, system theme and accent colour | Placing and styling the flyouts and widgets | Memory only, except selected monitor identities saved with settings (see §2) |
 
 ## 2. Data the app stores on your device
 
@@ -39,7 +39,9 @@ is processed locally and is not sent to the developer.
   peripheral names, app filter list, etc.) are saved in a local settings file in
   your user profile. "Open Config Folder" in the tray menu shows where. You can
   export, import or delete this file at any time; uninstalling the Store or
-  installer version removes it.
+  installer version removes it. Monitor selections can include Windows display
+  device identities so they follow the same display. These identities are
+  included in settings exports and diagnostic reports.
 - **Browser integration** — when you choose to set it up, a native-host
   manifest is saved in the app's local data folder and its path is registered
   under your Windows user account for the chosen browser. For manual Chromium

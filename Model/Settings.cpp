@@ -4,10 +4,12 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSet>
+#include <QSignalBlocker>
 
 #include <algorithm>
 
 #include "Logging.h"
+#include "MonitorMapper.h"
 
 #ifdef Q_OS_WIN
 #include <Windows.h>
@@ -16,6 +18,10 @@
 namespace {
 
 constexpr int kAboveTaskbarWidgetPosition = 6;
+constexpr const char* kMonitorKeys[] = {
+    "flyoutMonitor", "taskbarWidgetMonitor", "volumeFlyoutMonitor",
+    "peripheralFlyoutMonitor", "chargerFlyoutMonitor",
+};
 
 QVariantMap settingsSnapshot(const QSettings& store) {
     QVariantMap values;
@@ -79,6 +85,62 @@ Settings::Settings(const QString& fileName, QObject* parent)
     reload();
 }
 
+void Settings::setMonitorMapper(MonitorMapper* monitors) {
+    if(m_monitors == monitors)
+        return;
+    if(m_monitors)
+        disconnect(m_monitors, nullptr, this, nullptr);
+    m_monitors = monitors;
+    if(!m_monitors)
+        return;
+    connect(m_monitors, &MonitorMapper::changed, this, [this] {
+        bindMissingMonitorIdentities();
+        emit changed();
+    });
+    bindMissingMonitorIdentities();
+}
+
+void Settings::bindMissingMonitorIdentities() {
+    if(!m_monitors)
+        return;
+    const struct {
+        const char* key;
+        int index;
+        QString* id;
+    } selections[] = {
+        {"flyoutMonitorId", m_flyoutMonitor, &m_flyoutMonitorId},
+        {"taskbarWidgetMonitorId", m_taskbarWidgetMonitor, &m_taskbarWidgetMonitorId},
+        {"volumeFlyoutMonitorId", m_volumeFlyoutMonitor, &m_volumeFlyoutMonitorId},
+        {"peripheralFlyoutMonitorId", m_peripheralFlyoutMonitor, &m_peripheralFlyoutMonitorId},
+        {"chargerFlyoutMonitorId", m_chargerFlyoutMonitor, &m_chargerFlyoutMonitorId},
+    };
+    bool updated = false;
+    for(const auto& selection : selections) {
+        if(!selection.id->isEmpty())
+            continue;
+        const QString id = m_monitors->idAt(selection.index);
+        if(id.isEmpty())
+            continue;
+        const QString idKey = QString::fromLatin1(selection.key);
+        if(m_liveSettings) {
+            const QString indexKey = idKey.left(idKey.size() - 2);
+            if(m_draftBaseline.value(idKey).toString().isEmpty()
+               && m_store.contains(indexKey) == m_draftBaseline.contains(indexKey)
+               && m_store.value(indexKey) == m_draftBaseline.value(indexKey)
+               && m_liveSettings->m_store.value(idKey).toString() == id)
+                m_draftBaseline.insert(idKey, id);
+        }
+        *selection.id = id;
+        m_store.setValue(idKey, id);
+        updated = true;
+    }
+    if(updated) {
+        m_store.sync();
+        if(m_store.status() != QSettings::NoError)
+            LOG_ERROR("settings: cannot save monitor identities (status={})", static_cast<int>(m_store.status()));
+    }
+}
+
 QObject* Settings::createDraft() {
     if(m_liveSettings) {
         LOG_WARN("settings: cannot create a draft from another draft");
@@ -109,6 +171,7 @@ QObject* Settings::createDraft() {
     auto* draft = new Settings(fileName, this);
     draft->m_draftDir = std::move(dir);
     draft->m_liveSettings = this;
+    draft->setMonitorMapper(m_monitors);
     draft->m_draftBaseline = settingsSnapshot(draft->m_store);
     LOG_DEBUG("settings: opened draft with {} keys", draft->m_draftBaseline.size());
     return draft;
@@ -225,6 +288,11 @@ void Settings::reload() {
     m_shortcutTogglePeripheralsWidget = m_store.value(QStringLiteral("shortcutTogglePeripheralsWidget")).toString();
     m_shortcutToggleFocusMode = m_store.value(QStringLiteral("shortcutToggleFocusMode")).toString();
     m_volumeFlyoutMonitor = m_store.value(QStringLiteral("volumeFlyoutMonitor"), 0).toInt();
+    m_flyoutMonitorId = m_store.value(QStringLiteral("flyoutMonitorId")).toString();
+    m_taskbarWidgetMonitorId = m_store.value(QStringLiteral("taskbarWidgetMonitorId")).toString();
+    m_volumeFlyoutMonitorId = m_store.value(QStringLiteral("volumeFlyoutMonitorId")).toString();
+    m_peripheralFlyoutMonitorId = m_store.value(QStringLiteral("peripheralFlyoutMonitorId")).toString();
+    m_chargerFlyoutMonitorId = m_store.value(QStringLiteral("chargerFlyoutMonitorId")).toString();
     // Widget side. 0 = left. 1 = center. 2 = right.
     if(!m_store.contains(QStringLiteral("taskbarWidgetSide")))
         m_store.setValue(QStringLiteral("taskbarWidgetSide"), systemTaskbarSide());
@@ -238,6 +306,7 @@ void Settings::reload() {
     m_skippedUpdateVersion = m_store.value(QStringLiteral("skippedUpdateVersion")).toString();
     m_lastSeenVersion = m_store.value(QStringLiteral("lastSeenVersion")).toString();
     m_language = m_store.value(QStringLiteral("language")).toString();
+    bindMissingMonitorIdentities();
 }
 
 bool Settings::exportTo(const QUrl& file) const {
@@ -274,7 +343,8 @@ MF_BOOL_SETTINGS(MF_DEFINE_BOOL_GETTER)
     int Settings::name() const { \
         return m_##name; \
     }
-MF_INT_SETTINGS(MF_DEFINE_INT_GETTER)
+MF_OTHER_INT_SETTINGS(MF_DEFINE_INT_GETTER)
+MF_DEFINE_INT_GETTER(flyoutPosition, setFlyoutPosition, 4)
 #undef MF_DEFINE_INT_GETTER
 
 bool Settings::importFrom(const QUrl& file) {
@@ -287,6 +357,17 @@ bool Settings::importFrom(const QUrl& file) {
     const QStringList keys = in.allKeys();
     for(const QString& key : keys)
         m_store.setValue(key, in.value(key));
+    for(const char* key : kMonitorKeys) {
+        const QString indexKey = QString::fromLatin1(key);
+        const QString idKey = indexKey + QStringLiteral("Id");
+        if(!in.contains(indexKey) || in.contains(idKey))
+            continue;
+        const QString id = m_monitors ? m_monitors->idAt(in.value(indexKey).toInt()) : QString();
+        if(id.isEmpty())
+            m_store.remove(idKey);
+        else
+            m_store.setValue(idKey, id);
+    }
     m_store.sync();
     if(m_store.status() != QSettings::NoError) {
         LOG_ERROR("settings: import sync failed (status={})", static_cast<int>(m_store.status()));
@@ -329,6 +410,36 @@ void Settings::assign(const char* key, T& field, const T& value) {
 
 void Settings::assignString(const char* key, QString& field, const QString& v) {
     assign(key, field, v);
+}
+
+int Settings::resolvedMonitor(int index, const QString& id) const {
+    if(!m_monitors)
+        return index;
+    if(!id.isEmpty()) {
+        const int matched = m_monitors->indexOfId(id);
+        return matched >= 0 ? matched : 0;
+    }
+    return m_monitors->clampIndex(index);
+}
+
+void Settings::assignMonitor(const char* key, int& index, QString& id, int value) {
+    const QString selectedId = m_monitors ? m_monitors->idAt(value) : QString();
+    if(m_monitors && (value < 0 || value >= m_monitors->count())) {
+        LOG_WARN("settings: invalid monitor index {} for {}", value, key);
+        return;
+    }
+    if((!selectedId.isEmpty() && selectedId == id) || (id.isEmpty() && selectedId.isEmpty() && index == value))
+        return;
+    const QByteArray idKey = QByteArray(key) + "Id";
+    const QString idName = QString::fromLatin1(idKey);
+    if(m_liveSettings && !selectedId.isEmpty() && m_draftBaseline.value(idName).toString() == selectedId)
+        value = m_draftBaseline.value(QString::fromLatin1(key), 0).toInt();
+    {
+        const QSignalBlocker blocker(this);
+        assign(key, index, value);
+        assign(idKey.constData(), id, selectedId);
+    }
+    emit changed();
 }
 
 void Settings::assignStringList(const char* key, QStringList& field, const QStringList& value) {
@@ -376,8 +487,17 @@ QString Settings::shortcutToggleFocusMode() const {
     return m_shortcutToggleFocusMode;
 }
 
+int Settings::flyoutMonitor() const {
+    return resolvedMonitor(m_flyoutMonitor, m_flyoutMonitorId);
+}
+
+int Settings::taskbarWidgetMonitor() const {
+    return resolvedMonitor(m_taskbarWidgetMonitor, m_taskbarWidgetMonitorId);
+}
+
 int Settings::volumeFlyoutMonitor() const {
-    return m_flyoutMonitorOverrideEnabled ? m_flyoutMonitor : m_volumeFlyoutMonitor;
+    return m_flyoutMonitorOverrideEnabled ? flyoutMonitor()
+                                          : resolvedMonitor(m_volumeFlyoutMonitor, m_volumeFlyoutMonitorId);
 }
 
 int Settings::effectiveFlyoutPosition(int position) const {
@@ -499,11 +619,13 @@ void Settings::setPeripheralDisplayName(const QString& name, const QString& cust
 }
 
 int Settings::peripheralFlyoutMonitor() const {
-    return m_flyoutMonitorOverrideEnabled ? m_flyoutMonitor : m_peripheralFlyoutMonitor;
+    return m_flyoutMonitorOverrideEnabled ? flyoutMonitor()
+                                          : resolvedMonitor(m_peripheralFlyoutMonitor, m_peripheralFlyoutMonitorId);
 }
 
 int Settings::chargerFlyoutMonitor() const {
-    return m_flyoutMonitorOverrideEnabled ? m_flyoutMonitor : m_chargerFlyoutMonitor;
+    return m_flyoutMonitorOverrideEnabled ? flyoutMonitor()
+                                          : resolvedMonitor(m_chargerFlyoutMonitor, m_chargerFlyoutMonitorId);
 }
 
 QString Settings::customAccent() const {
@@ -536,7 +658,15 @@ void Settings::setShortcutToggleFocusMode(const QString& v) {
 }
 
 void Settings::setVolumeFlyoutMonitor(int v) {
-    assign("volumeFlyoutMonitor", m_volumeFlyoutMonitor, v);
+    assignMonitor("volumeFlyoutMonitor", m_volumeFlyoutMonitor, m_volumeFlyoutMonitorId, v);
+}
+
+void Settings::setFlyoutMonitor(int v) {
+    assignMonitor("flyoutMonitor", m_flyoutMonitor, m_flyoutMonitorId, v);
+}
+
+void Settings::setTaskbarWidgetMonitor(int v) {
+    assignMonitor("taskbarWidgetMonitor", m_taskbarWidgetMonitor, m_taskbarWidgetMonitorId, v);
 }
 
 void Settings::setSkippedUpdateVersion(const QString& v) {
@@ -578,11 +708,11 @@ void Settings::setTaskbarWidgetSide(int v) {
 }
 
 void Settings::setPeripheralFlyoutMonitor(int v) {
-    assign("peripheralFlyoutMonitor", m_peripheralFlyoutMonitor, v);
+    assignMonitor("peripheralFlyoutMonitor", m_peripheralFlyoutMonitor, m_peripheralFlyoutMonitorId, v);
 }
 
 void Settings::setChargerFlyoutMonitor(int v) {
-    assign("chargerFlyoutMonitor", m_chargerFlyoutMonitor, v);
+    assignMonitor("chargerFlyoutMonitor", m_chargerFlyoutMonitor, m_chargerFlyoutMonitorId, v);
 }
 
 void Settings::setCustomAccent(const QString& v) {

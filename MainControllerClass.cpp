@@ -170,6 +170,7 @@ void MainControllerClass::buildCoreSubsystems() {
                      [this] { m_translator->apply(m_settings->language()); });
     m_monitors = std::make_unique<MonitorMapper>();
     m_monitors->count();
+    m_settings->setMonitorMapper(m_monitors.get());
     m_placement = std::make_unique<FlyoutPlacement>(m_settings.get(), m_monitors.get());
     // First listener on monitors.changed. Sizes are right before QML re-places windows.
     m_scaleRefresher = std::make_unique<WindowScaleRefresher>(m_monitors.get());

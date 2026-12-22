@@ -12,6 +12,8 @@
 
 #include "SettingsSchema.h"
 
+class MonitorMapper;
+
 class Settings : public QObject {
         Q_OBJECT
         Q_PROPERTY(bool hasPendingChanges READ hasPendingChanges NOTIFY changed)
@@ -153,6 +155,7 @@ class Settings : public QObject {
 
     public:
         explicit Settings(QObject* parent = nullptr);
+        void setMonitorMapper(MonitorMapper* monitors);
 
         Q_INVOKABLE bool exportTo(const QUrl& file) const;
         Q_INVOKABLE bool importFrom(const QUrl& file);
@@ -235,13 +238,22 @@ class Settings : public QObject {
         void assignString(const char* key, QString& field, const QString& v);
         void assignStringList(const char* key, QStringList& field, const QStringList& value);
         void assignSerializedMap(const char* key, QVariantMap& field, const QVariantMap& value);
+        int resolvedMonitor(int index, const QString& id) const;
+        void assignMonitor(const char* key, int& index, QString& id, int value);
+        void bindMissingMonitorIdentities();
         void reload();
 
         std::unique_ptr<QTemporaryDir> m_draftDir;
         QPointer<Settings> m_liveSettings;
+        QPointer<MonitorMapper> m_monitors;
         QVariantMap m_draftBaseline;
         QVariantMap m_draftImplicitValues;
         QSettings m_store;
+        QString m_flyoutMonitorId;
+        QString m_taskbarWidgetMonitorId;
+        QString m_volumeFlyoutMonitorId;
+        QString m_peripheralFlyoutMonitorId;
+        QString m_chargerFlyoutMonitorId;
 #define MF_DECLARE_BOOL_MEMBER(name, setter, defaultValue) bool m_##name;
         MF_BOOL_SETTINGS(MF_DECLARE_BOOL_MEMBER)
 #undef MF_DECLARE_BOOL_MEMBER

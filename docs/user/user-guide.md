@@ -33,6 +33,10 @@ individual positions are kept when the common position is enabled.
 **Use common monitor** applies the shared monitor to flyouts that are not
 docked above the taskbar widget. A flyout above the widget uses the widget's
 monitor, including for fullscreen detection, so its monitor control is hidden.
+When Windows supplies a unique display identity, monitor choices follow that
+display as the list changes. If it disconnects, its choice is kept and the first
+available display is used until it reconnects. Displays without a unique
+identity use their position in the list.
 Search results and Home shortcuts expand
 the relevant card. Each flyout and widget card has its master switch in the
 header. The switch works while the card is collapsed; click the title or
