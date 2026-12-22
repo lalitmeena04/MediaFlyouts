@@ -39,6 +39,7 @@ class BatteryStatusController : public QObject {
         void refreshed();
 
     private:
+        void startFullRefresh();
         void applyPolled();
 
         std::vector<std::unique_ptr<IBatteryProvider>> m_providers;

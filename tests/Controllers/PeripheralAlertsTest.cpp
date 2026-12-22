@@ -1,8 +1,10 @@
 #include <gtest/gtest.h>
 
+#include <atomic>
 #include <functional>
 #include <memory>
 
+#include <QSemaphore>
 #include <QSignalSpy>
 #include <QTest>
 
@@ -213,6 +215,65 @@ TEST(PeripheralAlertsTest, ChecksProviderAgainBeforeReportingDisconnect) {
     EXPECT_TRUE(raised.isEmpty());
     EXPECT_TRUE(visibleChanged.isEmpty());
     EXPECT_EQ(alerts.visibleDevices().size(), 1);
+}
+
+TEST(PeripheralAlertsTest, OverlappingRefreshesCompleteDisconnectVerification) {
+    std::atomic<int> polls{0};
+    std::atomic<bool> timedOut{false};
+    QSemaphore started;
+    QSemaphore release;
+    BatteryStatusController status(providersOf([&] {
+        const int poll = ++polls;
+        if(poll == 3 || poll == 4) {
+            started.release();
+            if(!release.tryAcquire(1, 10000))
+                timedOut = true;
+        }
+        return poll == 1 ? QVector<BatteryDeviceInfo>{{"Mouse", 53, "bluetooth", "mouse"}}
+                         : QVector<BatteryDeviceInfo>{};
+    }), nullptr, true);
+    PeripheralAlerts alerts(&status);
+    QSignalSpy raised(&alerts, &PeripheralAlerts::alertsRaised);
+    ASSERT_TRUE(QTest::qWaitFor([&] { return status.hasRefreshed(); }, 6000));
+
+    status.refresh();
+    ASSERT_TRUE(QTest::qWaitFor([&] { return status.fullRefreshGeneration() == 2; }, 6000));
+    ASSERT_EQ(alerts.visibleDevices().size(), 1);
+    status.refresh();
+    const quint64 staleGeneration = status.fullRefreshRequestGeneration();
+    const bool staleStarted = QTest::qWaitFor([&] { return started.tryAcquire(); }, 6000);
+    if(staleStarted) {
+        status.refresh();
+        status.refresh();
+    }
+    const quint64 beforeVerification = status.fullRefreshRequestGeneration();
+    const bool requested = staleStarted && QTest::qWaitFor([&] {
+        return status.fullRefreshRequestGeneration() > beforeVerification;
+    }, 6000);
+    const quint64 verificationGeneration = status.fullRefreshRequestGeneration();
+    release.release();
+    const bool verificationStarted = requested && QTest::qWaitFor([&] { return started.tryAcquire(); }, 6000);
+    if(verificationStarted) {
+        EXPECT_EQ(status.fullRefreshGeneration(), staleGeneration);
+        EXPECT_TRUE(raised.isEmpty());
+        EXPECT_EQ(alerts.visibleDevices().size(), 1);
+        QTest::qWait(100);
+        EXPECT_EQ(status.fullRefreshRequestGeneration(), verificationGeneration);
+    }
+    release.release(2);
+    const bool completed = QTest::qWaitFor([&] {
+        return status.fullRefreshGeneration() >= verificationGeneration;
+    }, 6000);
+
+    EXPECT_TRUE(staleStarted);
+    EXPECT_TRUE(requested);
+    EXPECT_TRUE(verificationStarted);
+    EXPECT_TRUE(completed);
+    EXPECT_FALSE(timedOut.load());
+    EXPECT_EQ(status.fullRefreshGeneration(), verificationGeneration);
+    ASSERT_EQ(alerts.pending().size(), 1);
+    EXPECT_EQ(eventOf(alerts.pending(), 0), QStringLiteral("disconnected"));
+    EXPECT_TRUE(alerts.visibleDevices().isEmpty());
 }
 
 TEST(PeripheralAlertsTest, ReportsSeveralDevicesFromOneSnapshot) {

@@ -2655,9 +2655,16 @@ TEST(QmlContractTest, AllFlyoutFullscreenChecksUseEffectiveMonitor) {
 
 TEST(QmlContractTest, NativeOsdUsesEffectiveVolumeFlyoutPosition) {
     const QString source = loadSource("MainControllerClass.cpp");
-    expectContains(source, QStringLiteral("m_settings->effectiveFlyoutPosition("));
-    expectContains(source, QStringLiteral("m_settings->volumeFlyoutPosition())"));
-    expectContains(source, QStringLiteral("m_settings->volumeFlyoutMonitor())"));
+    const int start = source.indexOf(QStringLiteral("&VolumeController::volumeChangedExternally"));
+    ASSERT_GE(start, 0);
+    const int end = source.indexOf(QStringLiteral("});"), start);
+    ASSERT_GT(end, start);
+    QString callback = source.mid(start, end - start);
+    callback.remove(QRegularExpression(QStringLiteral("\\s+")));
+    expectContains(callback, QStringLiteral(
+        "m_fullscreen->shouldBlock(m_settings->disableOnFullscreen(),"
+        "m_settings->effectiveFlyoutMonitor(m_settings->effectiveFlyoutPosition("
+        "m_settings->volumeFlyoutPosition()),m_settings->volumeFlyoutMonitor()))"));
 }
 
 TEST(QmlContractTest, AllFlyoutsRestackOnSizeChange) {

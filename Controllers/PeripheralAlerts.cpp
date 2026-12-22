@@ -35,13 +35,12 @@ PeripheralAlerts::PeripheralAlerts(BatteryStatusController* status, QObject* par
             QSet<QString> quick = due;
             quick.intersect(m_status->quickNames());
             const bool needsFullRefresh = due.size() != quick.size();
-            if(!needsFullRefresh)
+            if(!needsFullRefresh) {
                 m_status->refreshQuick();
-            else
+            } else if(m_verificationGeneration == 0) {
+                m_verificationGeneration = m_status->fullRefreshRequestGeneration() + 1;
                 m_status->refresh();
-            m_verificationGeneration = needsFullRefresh
-                ? m_status->fullRefreshRequestGeneration()
-                : 0;
+            }
         });
         connect(m_status, &BatteryStatusController::refreshed, this, &PeripheralAlerts::onDevicesRefreshed);
         if(m_status->hasRefreshed())
@@ -91,9 +90,11 @@ void PeripheralAlerts::onDevicesRefreshed() {
     static const QSet<QString> noDevices;
     if(m_status->quickRefreshOnly()) {
         confirmable = &m_status->quickNames();
-    } else if(m_verificationGeneration != 0
-              && m_status->fullRefreshGeneration() < m_verificationGeneration) {
-        confirmable = &noDevices;
+    } else if(m_verificationGeneration != 0) {
+        if(m_status->fullRefreshGeneration() < m_verificationGeneration)
+            confirmable = &noDevices;
+        else
+            m_verificationGeneration = 0;
     }
     const QVector<mf::PeripheralAlert> alerts = m_policy.update(snapshot, now, confirmable);
     QVariantList visibleDevices = devices;
@@ -121,7 +122,7 @@ void PeripheralAlerts::onDevicesRefreshed() {
         emit visibleDevicesChanged();
     }
     const qint64 nextDisconnect = m_policy.nextPendingDisconnectMs();
-    if(nextDisconnect >= 0) {
+    if(nextDisconnect >= 0 && (m_verificationGeneration == 0 || nextDisconnect > now)) {
         const qint64 delay = qBound(qint64{1}, nextDisconnect - now, qint64{std::numeric_limits<int>::max()});
         m_disconnectTimer.start(static_cast<int>(delay));
     } else {

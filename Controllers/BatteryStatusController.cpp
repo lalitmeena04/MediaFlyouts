@@ -1,4 +1,5 @@
 #include "BatteryStatusController.h"
+#include "Logging.h"
 
 #include <QThread>
 #include <QSet>
@@ -117,17 +118,23 @@ void BatteryStatusController::refreshQuick() {
 
 void BatteryStatusController::refresh() {
     ++m_fullRefreshRequestGeneration;
+    if(m_refreshing) {
+        m_refreshPending = true;
+        LOG_DEBUG("battery: queued full refresh generation {}", m_fullRefreshRequestGeneration);
+        return;
+    }
+    startFullRefresh();
+}
+
+void BatteryStatusController::startFullRefresh() {
+    const quint64 requestGeneration = m_fullRefreshRequestGeneration;
     // Real providers use blocking WinRT APIs. Qt main thread is STA.
     if(m_pollOnWorkerThread) {
-        if(m_refreshing) {
-            m_refreshPending = true;
-            return;
-        }
         m_refreshing = true;
 
         auto* providers = &m_providers;
         const quint64 quickGeneration = m_quickGeneration;
-        QThread* thread = QThread::create([this, providers, quickGeneration] {
+        QThread* thread = QThread::create([this, providers, quickGeneration, requestGeneration] {
             winrt::init_apartment(winrt::apartment_type::multi_threaded);
             QVector<QVector<BatteryDeviceInfo>> polled;
             for(auto& provider : *providers)
@@ -136,9 +143,8 @@ void BatteryStatusController::refresh() {
 
             QMetaObject::invokeMethod(
                 this,
-                [this, polled, quickGeneration] {
-                    m_refreshing = false;
-                    ++m_fullRefreshGeneration;
+                [this, polled, quickGeneration, requestGeneration] {
+                    m_fullRefreshGeneration = requestGeneration;
                     const bool quickChanged = m_quickGeneration != quickGeneration;
                     QVector<BatteryDeviceInfo> quickSnapshot;
                     if(m_quickProviderIndex >= 0 && quickChanged)
@@ -158,9 +164,10 @@ void BatteryStatusController::refresh() {
                             for(const auto& device : m_snapshots[index])
                                 m_quickNames.insert(device.name);
                     applyPolled();
+                    m_refreshing = false;
                     if(m_refreshPending) {
                         m_refreshPending = false;
-                        refresh();
+                        startFullRefresh();
                     }
                 },
                 Qt::QueuedConnection);
@@ -174,7 +181,7 @@ void BatteryStatusController::refresh() {
     for(auto& provider : m_providers)
         polled.append(provider->poll());
     m_snapshots = polled;
-    ++m_fullRefreshGeneration;
+    m_fullRefreshGeneration = requestGeneration;
     applyPolled();
 }
 

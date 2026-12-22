@@ -513,6 +513,24 @@ TEST_F(SettingsTest, WidgetDockedFlyoutsUseWidgetMonitorRegardlessOfOverride) {
     EXPECT_EQ(s.effectiveFlyoutMonitor(6, s.flyoutMonitor()), 7);
 }
 
+TEST_F(SettingsTest, VolumeMonitorFollowsEffectiveCommonPosition) {
+    Settings s;
+    s.setVolumeFlyoutMonitor(1);
+    s.setTaskbarWidgetMonitor(5);
+    s.setFlyoutPositionOverrideEnabled(true);
+    auto volumeMonitor = [&s] {
+        return s.effectiveFlyoutMonitor(s.effectiveFlyoutPosition(s.volumeFlyoutPosition()),
+                                        s.volumeFlyoutMonitor());
+    };
+
+    s.setVolumeFlyoutPosition(1);
+    s.setFlyoutPosition(6);
+    EXPECT_EQ(volumeMonitor(), 5);
+    s.setVolumeFlyoutPosition(6);
+    s.setFlyoutPosition(1);
+    EXPECT_EQ(volumeMonitor(), 1);
+}
+
 TEST_F(SettingsTest, ValuesPersistAcrossInstances) {
     {
         Settings first;
