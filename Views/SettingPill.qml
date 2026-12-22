@@ -94,7 +94,7 @@ Item {
             width: Math.abs(rightEdge - leftEdge)
             height: target ? target.height : 0
             radius: height / 2
-            color: theme.accent
+            color: theme.accentControl
             border.color: theme.textSecondary
             border.width: 1
             Behavior on leftEdge {
@@ -148,11 +148,11 @@ Item {
                     background: Rectangle {
                         radius: height / 2
                         color: !pill.selected && (pill.down || pill.hovered) ? theme.cardHover : "transparent"
-                        border.color: pill.visualFocus ? theme.accent : "transparent"
+                        border.color: pill.visualFocus ? theme.accentControl : "transparent"
                     }
                     contentItem: Text {
                         text: pill.text
-                        color: pill.selected ? theme.accentText : theme.textSecondary
+                        color: pill.selected ? theme.accentControlText : theme.textSecondary
                         font: pill.font
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter

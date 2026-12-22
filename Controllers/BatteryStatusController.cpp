@@ -91,6 +91,10 @@ quint64 BatteryStatusController::fullRefreshGeneration() const {
     return m_fullRefreshGeneration;
 }
 
+quint64 BatteryStatusController::fullRefreshRequestGeneration() const {
+    return m_fullRefreshRequestGeneration;
+}
+
 void BatteryStatusController::refreshQuick() {
     if(m_quickProviderIndex < 0) {
         refresh();
@@ -112,7 +116,7 @@ void BatteryStatusController::refreshQuick() {
 }
 
 void BatteryStatusController::refresh() {
-    ++m_fullRefreshGeneration;
+    ++m_fullRefreshRequestGeneration;
     // Real providers use blocking WinRT APIs. Qt main thread is STA.
     if(m_pollOnWorkerThread) {
         if(m_refreshing) {
@@ -134,6 +138,7 @@ void BatteryStatusController::refresh() {
                 this,
                 [this, polled, quickGeneration] {
                     m_refreshing = false;
+                    ++m_fullRefreshGeneration;
                     const bool quickChanged = m_quickGeneration != quickGeneration;
                     QVector<BatteryDeviceInfo> quickSnapshot;
                     if(m_quickProviderIndex >= 0 && quickChanged)
@@ -169,6 +174,7 @@ void BatteryStatusController::refresh() {
     for(auto& provider : m_providers)
         polled.append(provider->poll());
     m_snapshots = polled;
+    ++m_fullRefreshGeneration;
     applyPolled();
 }
 

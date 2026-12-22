@@ -112,8 +112,10 @@ TEST(QmlContractTest, DashboardShowsPageContentAndActionsWithinTheWindow) {
     Settings settings;
     settings.setReduceMotion(true);
     settings.setAppTheme(2);
+    settings.setAccentMode(1);
     NowPlaying nowPlaying;
     ThemeController theme(&settings, &nowPlaying);
+    theme.setSystemAccent(QColor("#1C262B"));
     SourceUrls sourceUrls;
     QQmlEngine engine;
     engine.addUrlInterceptor(&sourceUrls);
@@ -278,6 +280,28 @@ TEST(QmlContractTest, DashboardShowsPageContentAndActionsWithinTheWindow) {
     EXPECT_TRUE(actions->isVisible());
     EXPECT_TRUE(discard->isVisible());
     EXPECT_TRUE(save->isVisible());
+    auto* progressFill = findVisualItem(discard, QStringLiteral("discardSettingsProgress"));
+    auto* progressTextClip = findVisualItem(discard, QStringLiteral("discardSettingsProgressTextClip"));
+    auto* progressText = findVisualItem(discard, QStringLiteral("discardSettingsProgressText"));
+    auto* saveBackground = findVisualItem(save, QStringLiteral("saveSettingsBackground"));
+    auto* saveText = save->property("contentItem").value<QObject*>();
+    ASSERT_NE(progressFill, nullptr);
+    ASSERT_NE(progressTextClip, nullptr);
+    ASSERT_NE(progressText, nullptr);
+    ASSERT_NE(saveBackground, nullptr);
+    ASSERT_NE(saveText, nullptr);
+    for(const QColor& accent : {QColor("#1C262B"), QColor("#C00000"), QColor("#F0E040")}) {
+        theme.setSystemAccent(accent);
+        EXPECT_EQ(progressFill->property("color").value<QColor>(), theme.accentControl());
+        EXPECT_EQ(saveBackground->property("color").value<QColor>(), theme.accentControl());
+        EXPECT_EQ(progressText->property("color").value<QColor>(), theme.accentControlText());
+        EXPECT_EQ(saveText->property("color").value<QColor>(), theme.accentControlText());
+    }
+    discard->setProperty("progress", 0.5);
+    EXPECT_NEAR(progressFill->width(), discard->width() * 0.5, 0.1);
+    EXPECT_GT(progressTextClip->width(), 0);
+    EXPECT_LT(progressTextClip->width(), progressText->width());
+    discard->setProperty("progress", 0.0);
     EXPECT_TRUE(QTest::qWaitFor([save, discard] { return save->x() >= discard->x() + discard->width(); }));
     EXPECT_GT(actionSpacer->height(), actions->height());
     const QPointF actionBottom = actions->mapToItem(window->contentItem(), QPointF(0, actions->height()));
@@ -2629,6 +2653,13 @@ TEST(QmlContractTest, AllFlyoutFullscreenChecksUseEffectiveMonitor) {
                    QStringLiteral("settings.effectiveFlyoutMonitor(posIndex, monitorFor(f))"));
 }
 
+TEST(QmlContractTest, NativeOsdUsesEffectiveVolumeFlyoutPosition) {
+    const QString source = loadSource("MainControllerClass.cpp");
+    expectContains(source, QStringLiteral("m_settings->effectiveFlyoutPosition("));
+    expectContains(source, QStringLiteral("m_settings->volumeFlyoutPosition())"));
+    expectContains(source, QStringLiteral("m_settings->volumeFlyoutMonitor())"));
+}
+
 TEST(QmlContractTest, AllFlyoutsRestackOnSizeChange) {
     const QString app = loadSource("Views/App.qml");
     for(const char* name : {"MediaFlyout flyout", "VolumeFlyout volumeFlyout", "LockKeysFlyout lockKeysFlyout",
@@ -2715,7 +2746,7 @@ TEST(QmlContractTest, SettingDropDownRetainsSelectionWhenModelChanges) {
 TEST(QmlContractTest, SettingPillsShowInitialSelectionAndTrackRecreatedDelegates) {
     QQmlPropertyMap theme;
     for(const char* name : {"textPrimary", "textSecondary", "textTertiary", "accentBadge", "accentSoft", "accentText",
-                            "cardHover", "accent", "track", "sidebar"})
+                            "accentControl", "accentControlText", "cardHover", "accent", "track", "sidebar"})
         theme.insert(QString::fromLatin1(name), QColor(Qt::black));
     theme.insert(QStringLiteral("dark"), true);
     QQmlPropertyMap motion;
@@ -2781,10 +2812,10 @@ TEST(QmlContractTest, SettingPillsShowInitialSelectionAndTrackRecreatedDelegates
 TEST(QmlContractTest, SettingPillsFollowModelChangesAndEmitSelection) {
     QQmlPropertyMap theme;
     for(const char* name : {"textPrimary", "textSecondary", "textTertiary", "accentBadge", "accentText", "cardHover",
-                            "card", "accent", "border", "track", "sidebar"})
+                            "accentControl", "accentControlText", "card", "accent", "border", "track", "sidebar"})
         theme.insert(QString::fromLatin1(name), QColor(Qt::black));
     theme.insert(QStringLiteral("dark"), true);
-    theme.insert(QStringLiteral("accent"), QColor("#A060E0"));
+    theme.insert(QStringLiteral("accentControl"), QColor("#A060E0"));
     SourceUrls sourceUrls;
     QQmlEngine engine;
     engine.addUrlInterceptor(&sourceUrls);
@@ -2820,7 +2851,7 @@ TEST(QmlContractTest, SettingPillsFollowModelChangesAndEmitSelection) {
     EXPECT_LE(labels->x() + labels->width(), capsule->x());
     EXPECT_LT(capsule->y(), labels->y() + labels->height());
     EXPECT_EQ(selection->property("color").value<QColor>(), QColor("#A060E0"));
-    theme.insert(QStringLiteral("accent"), QColor("#10A060"));
+    theme.insert(QStringLiteral("accentControl"), QColor("#10A060"));
     EXPECT_EQ(selection->property("color").value<QColor>(), QColor("#10A060"));
     EXPECT_TRUE(selection->isVisible());
     EXPECT_EQ(selection->x(), second->x() + second->parentItem()->x());

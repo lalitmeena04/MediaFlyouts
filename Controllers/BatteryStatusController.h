@@ -28,6 +28,7 @@ class BatteryStatusController : public QObject {
         bool quickRefreshOnly() const;
         const QSet<QString>& quickNames() const;
         quint64 fullRefreshGeneration() const;
+        quint64 fullRefreshRequestGeneration() const;
 
     public slots:
         void refresh();
@@ -56,4 +57,5 @@ class BatteryStatusController : public QObject {
         bool m_refreshPending = false;
         quint64 m_quickGeneration = 0;
         quint64 m_fullRefreshGeneration = 0;
+        quint64 m_fullRefreshRequestGeneration = 0;
 };

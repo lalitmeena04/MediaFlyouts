@@ -21,6 +21,12 @@ QColor mix(const QColor& from, const QColor& to, double amount) {
                             from.greenF() + (to.greenF() - from.greenF()) * amount,
                             from.blueF() + (to.blueF() - from.blueF()) * amount);
 }
+
+double contrast(const QColor& first, const QColor& second) {
+    const double a = luminance(first);
+    const double b = luminance(second);
+    return (qMax(a, b) + 0.05) / (qMin(a, b) + 0.05);
+}
 } // namespace
 
 ThemeController::ThemeController(Settings* settings, NowPlaying* nowPlaying, QObject* parent)
@@ -111,6 +117,19 @@ QColor ThemeController::accent() const {
 }
 QColor ThemeController::accentText() const {
     return luminance(accent()) > 0.179 ? QColor(Qt::black) : QColor(Qt::white);
+}
+QColor ThemeController::accentControl() const {
+    const QColor color = accent();
+    const QColor capsule = m_dark ? track() : sidebar();
+    for(int step = 0; step <= 100; ++step) {
+        const QColor candidate = mix(color, textPrimary(), step / 100.0);
+        if(contrast(candidate, card()) >= 3.0 && contrast(candidate, capsule) >= 3.0)
+            return candidate;
+    }
+    return textPrimary();
+}
+QColor ThemeController::accentControlText() const {
+    return luminance(accentControl()) > 0.179 ? QColor(Qt::black) : QColor(Qt::white);
 }
 QColor ThemeController::accentSoft() const {
     const QColor color = accent();

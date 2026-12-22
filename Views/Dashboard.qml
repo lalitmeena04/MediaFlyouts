@@ -483,7 +483,7 @@ Window {
                                 size: 18
                                 width: 18
                                 height: 18
-                                color: dash.currentIndex === index ? theme.accent : theme.textSecondary
+                                color: dash.currentIndex === index ? theme.accentControl : theme.textSecondary
                             }
                             Text {
                                 visible: !sidebar.collapsed
@@ -751,7 +751,7 @@ Window {
                 anchors.verticalCenter: pageTitle.verticalCenter
                 glyph: dash.pages[dash.currentIndex].icon
                 size: 26
-                color: theme.accent
+                color: theme.accentControl
             }
 
             Text {
@@ -2911,7 +2911,6 @@ Window {
                         property real progress: 0
                         enabled: dash.draftSettings !== null && dash.draftSettings.hasPendingChanges
                         text: qsTr("Cancel")
-                        onClicked: dash.discardSettings()
                         onPressedChanged: {
                             if(pressed)
                                 discardProgress.restart()
@@ -2923,21 +2922,45 @@ Window {
                         background: Rectangle {
                             radius: 6
                             color: theme.card
-                            border.color: discardButton.visualFocus ? theme.accent : theme.border
+                            border.color: discardButton.visualFocus ? theme.accentControl : theme.border
                             clip: true
                             Rectangle {
+                                objectName: "discardSettingsProgress"
                                 width: parent.width * discardButton.progress
                                 height: parent.height
                                 radius: parent.radius
-                                color: theme.accentBadge
+                                color: theme.accentControl
                             }
                         }
-                        contentItem: Text {
-                            text: discardButton.text
-                            color: discardButton.enabled ? theme.textPrimary : theme.textMuted
-                            font: discardButton.font
-                            horizontalAlignment: Text.AlignHCenter
-                            verticalAlignment: Text.AlignVCenter
+                        contentItem: Item {
+                            implicitWidth: discardLabel.implicitWidth
+                            implicitHeight: discardLabel.implicitHeight
+                            Text {
+                                id: discardLabel
+                                anchors.fill: parent
+                                text: discardButton.text
+                                color: discardButton.enabled ? theme.textPrimary : theme.textMuted
+                                font: discardButton.font
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                            }
+                            Item {
+                                objectName: "discardSettingsProgressTextClip"
+                                width: Math.max(0, Math.min(parent.width,
+                                    discardButton.width * discardButton.progress - discardButton.leftPadding))
+                                height: parent.height
+                                clip: true
+                                Text {
+                                    objectName: "discardSettingsProgressText"
+                                    width: discardLabel.width
+                                    height: discardLabel.height
+                                    text: discardLabel.text
+                                    color: theme.accentControlText
+                                    font: discardLabel.font
+                                    horizontalAlignment: Text.AlignHCenter
+                                    verticalAlignment: Text.AlignVCenter
+                                }
+                            }
                         }
                         Behavior on progress {
                             enabled: !discardProgress.running && !liveSettings.reduceMotion
@@ -2973,13 +2996,14 @@ Window {
                             Behavior on y { NumberAnimation { duration: Anim.hoverMs } }
                         }
                         background: Rectangle {
+                            objectName: "saveSettingsBackground"
                             radius: 6
-                            color: saveButton.enabled ? theme.accentBadge : theme.card
-                            border.color: saveButton.visualFocus ? theme.accent : theme.border
+                            color: saveButton.enabled ? theme.accentControl : theme.card
+                            border.color: saveButton.visualFocus ? theme.accentControl : theme.border
                         }
                         contentItem: Text {
                             text: saveButton.text
-                            color: saveButton.enabled ? theme.textPrimary : theme.textMuted
+                            color: saveButton.enabled ? theme.accentControlText : theme.textMuted
                             font: saveButton.font
                             horizontalAlignment: Text.AlignHCenter
                             verticalAlignment: Text.AlignVCenter

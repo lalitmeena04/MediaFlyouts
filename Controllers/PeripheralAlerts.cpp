@@ -34,11 +34,14 @@ PeripheralAlerts::PeripheralAlerts(BatteryStatusController* status, QObject* par
             const QSet<QString> due = m_policy.dueDisconnectNames(QDateTime::currentMSecsSinceEpoch());
             QSet<QString> quick = due;
             quick.intersect(m_status->quickNames());
-            m_verificationGeneration = m_status->fullRefreshGeneration();
-            if(!quick.isEmpty())
+            const bool needsFullRefresh = due.size() != quick.size();
+            if(!needsFullRefresh)
                 m_status->refreshQuick();
             else
                 m_status->refresh();
+            m_verificationGeneration = needsFullRefresh
+                ? m_status->fullRefreshRequestGeneration()
+                : 0;
         });
         connect(m_status, &BatteryStatusController::refreshed, this, &PeripheralAlerts::onDevicesRefreshed);
         if(m_status->hasRefreshed())
@@ -84,9 +87,14 @@ void PeripheralAlerts::onDevicesRefreshed() {
     }
 
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
-    const bool freshFullRefresh = m_status->fullRefreshGeneration() > m_verificationGeneration;
-    const QSet<QString>* confirmable =
-        m_status->quickRefreshOnly() && !freshFullRefresh ? &m_status->quickNames() : nullptr;
+    const QSet<QString>* confirmable = nullptr;
+    static const QSet<QString> noDevices;
+    if(m_status->quickRefreshOnly()) {
+        confirmable = &m_status->quickNames();
+    } else if(m_verificationGeneration != 0
+              && m_status->fullRefreshGeneration() < m_verificationGeneration) {
+        confirmable = &noDevices;
+    }
     const QVector<mf::PeripheralAlert> alerts = m_policy.update(snapshot, now, confirmable);
     QVariantList visibleDevices = devices;
     const QSet<QString> pendingDisconnects = m_policy.pendingDisconnectNames();
