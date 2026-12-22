@@ -170,7 +170,7 @@ TEST(BatteryStatusControllerTest, QuickProviderUpdatesWhileAnotherProviderIsBloc
                                   QVector<BatteryDeviceInfo>{};
     }));
     BatteryStatusController controller(std::move(providers), nullptr, true, 1, {QStringLiteral("Keyboard")});
-    QTRY_VERIFY_WITH_TIMEOUT(controller.hasRefreshed(), 6000);
+    ASSERT_TRUE(QTest::qWaitFor([&] { return controller.hasRefreshed(); }, 6000));
     controller.refresh();
     const bool blocked = started.tryAcquire(1, 6000);
     connected = false;
@@ -180,7 +180,7 @@ TEST(BatteryStatusControllerTest, QuickProviderUpdatesWhileAnotherProviderIsBloc
     const bool quickReported = refreshed.size() == 1;
     release.release();
     if(blocked)
-        QTRY_VERIFY_WITH_TIMEOUT(refreshed.size() >= 2, 6000);
+        ASSERT_TRUE(QTest::qWaitFor([&] { return refreshed.size() >= 2; }, 6000));
     ASSERT_TRUE(blocked);
     EXPECT_TRUE(quickReported);
     ASSERT_EQ(devices.size(), 1);
@@ -197,13 +197,14 @@ TEST(BatteryStatusControllerTest, WorkerRefreshDoesNotPollQuickProvidersAgain) {
     }));
 
     BatteryStatusController controller(std::move(providers), nullptr, true, 0, {QStringLiteral("Keyboard")});
-    QTRY_VERIFY_WITH_TIMEOUT(controller.hasRefreshed(), 6000);
+    ASSERT_TRUE(QTest::qWaitFor([&] { return controller.hasRefreshed(); }, 6000));
     EXPECT_EQ(quickPolls.load(), 1);
 
     controller.refreshQuick();
     EXPECT_EQ(quickPolls.load(), 2);
 
+    QSignalSpy refreshed(&controller, &BatteryStatusController::refreshed);
     controller.refresh();
-    QTRY_VERIFY_WITH_TIMEOUT(quickPolls.load() >= 3, 6000);
+    ASSERT_TRUE(QTest::qWaitFor([&] { return refreshed.size() >= 1; }, 6000));
     EXPECT_EQ(quickPolls.load(), 3);
 }

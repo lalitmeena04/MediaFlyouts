@@ -2911,6 +2911,7 @@ Window {
                         property real progress: 0
                         enabled: dash.draftSettings !== null && dash.draftSettings.hasPendingChanges
                         text: qsTr("Cancel")
+                        onClicked: dash.discardSettings()
                         onPressedChanged: {
                             if(pressed)
                                 discardProgress.restart()

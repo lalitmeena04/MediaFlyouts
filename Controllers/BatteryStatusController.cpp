@@ -87,6 +87,10 @@ const QSet<QString>& BatteryStatusController::quickNames() const {
     return m_quickNames;
 }
 
+quint64 BatteryStatusController::fullRefreshGeneration() const {
+    return m_fullRefreshGeneration;
+}
+
 void BatteryStatusController::refreshQuick() {
     if(m_quickProviderIndex < 0) {
         refresh();
@@ -108,6 +112,7 @@ void BatteryStatusController::refreshQuick() {
 }
 
 void BatteryStatusController::refresh() {
+    ++m_fullRefreshGeneration;
     // Real providers use blocking WinRT APIs. Qt main thread is STA.
     if(m_pollOnWorkerThread) {
         if(m_refreshing) {

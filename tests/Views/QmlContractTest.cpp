@@ -1081,7 +1081,7 @@ TEST(QmlContractTest, CanceledMediaSeekResumesAutoHideUnlessPinned) {
     EXPECT_EQ(seekTrack->property("dragFraction").toDouble(), 0.5);
     QTest::qWait(300);
     EXPECT_TRUE(flyout->property("visible").toBool());
-    ASSERT_TRUE(QMetaObject::invokeMethod(seek, "canceled"));
+    ASSERT_TRUE(QMetaObject::invokeMethod(seek, "scrubCanceled"));
     EXPECT_EQ(seekTrack->property("dragFraction").toDouble(), -1);
     ASSERT_TRUE(QTest::qWaitFor([&flyout] { return !flyout->property("visible").toBool(); }, 2000));
     expectContains(platformObject->property("events").toString(), QStringLiteral("reason=seek-canceled"));
@@ -1090,10 +1090,13 @@ TEST(QmlContractTest, CanceledMediaSeekResumesAutoHideUnlessPinned) {
     ASSERT_TRUE(QMetaObject::invokeMethod(flyout.get(), "showFlyout", Q_ARG(QVariant, false),
                                           Q_ARG(QVariant, false), Q_ARG(QVariant, QStringLiteral("test"))));
     ASSERT_TRUE(QMetaObject::invokeMethod(seek, "scrubStarted", Q_ARG(double, 0.5)));
-    ASSERT_TRUE(QMetaObject::invokeMethod(seek, "canceled"));
+    ASSERT_TRUE(QMetaObject::invokeMethod(seek, "scrubCanceled"));
     EXPECT_EQ(seekTrack->property("dragFraction").toDouble(), -1);
     QTest::qWait(300);
     EXPECT_TRUE(flyout->property("visible").toBool());
+    ASSERT_TRUE(QMetaObject::invokeMethod(flyout.get(), "stopAutoHide",
+                                          Q_ARG(QVariant, QStringLiteral("test-end"))));
+    flyout->setProperty("visible", false);
 }
 
 TEST(QmlContractTest, ResizingFlyoutKeepsItsScreenEdge) {

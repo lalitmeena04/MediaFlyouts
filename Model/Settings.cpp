@@ -185,6 +185,7 @@ int Settings::saveDraft() {
     m_store.sync();
     if(m_store.status() != QSettings::NoError) {
         LOG_ERROR("settings: cannot refresh draft after save (status={})", static_cast<int>(m_store.status()));
+        emit live->changed();
         return 2;
     }
     reload();
@@ -330,6 +331,26 @@ void Settings::assignString(const char* key, QString& field, const QString& v) {
     assign(key, field, v);
 }
 
+void Settings::assignStringList(const char* key, QStringList& field, const QStringList& value) {
+    assign(key, field, value);
+}
+
+void Settings::assignSerializedMap(const char* key, QVariantMap& field, const QVariantMap& value) {
+    if(field == value)
+        return;
+    const QString name = QString::fromLatin1(key);
+    if(m_liveSettings && !m_draftBaseline.contains(name) && !m_store.contains(name)
+       && !m_draftImplicitValues.contains(name))
+        m_draftImplicitValues.insert(name, serializeNameMap(field));
+    field = value;
+    if(m_draftImplicitValues.contains(name)
+       && m_draftImplicitValues.value(name).toString() == serializeNameMap(value))
+        m_store.remove(name);
+    else
+        m_store.setValue(name, serializeNameMap(value));
+    emit changed();
+}
+
 int Settings::taskbarWidgetSize() const {
     return m_taskbarWidgetSize;
 }
@@ -428,15 +449,15 @@ void Settings::setPeripheralSelected(const QString& name, bool selected) {
     if(selected == alreadySelected)
         return;
 
+    QStringList value = m_peripheralsWidgetExcluded;
     if(selected) {
-        for(int i = m_peripheralsWidgetExcluded.size() - 1; i >= 0; --i)
-            if(m_peripheralsWidgetExcluded.at(i).compare(name, Qt::CaseInsensitive) == 0)
-                m_peripheralsWidgetExcluded.removeAt(i);
+        for(int i = value.size() - 1; i >= 0; --i)
+            if(value.at(i).compare(name, Qt::CaseInsensitive) == 0)
+                value.removeAt(i);
     } else {
-        m_peripheralsWidgetExcluded.append(name);
+        value.append(name);
     }
-    m_store.setValue(QStringLiteral("peripheralsWidgetExcluded"), m_peripheralsWidgetExcluded);
-    emit changed();
+    assignStringList("peripheralsWidgetExcluded", m_peripheralsWidgetExcluded, value);
 }
 QVariantMap Settings::peripheralNames() const {
     return m_peripheralNames;
@@ -469,12 +490,12 @@ void Settings::setPeripheralDisplayName(const QString& name, const QString& cust
     if(next == previous)
         return;
 
+    QVariantMap value = m_peripheralNames;
     if(next.isEmpty())
-        m_peripheralNames.remove(name);
+        value.remove(name);
     else
-        m_peripheralNames.insert(name, next);
-    m_store.setValue(QStringLiteral("peripheralNames"), serializeNameMap(m_peripheralNames));
-    emit changed();
+        value.insert(name, next);
+    assignSerializedMap("peripheralNames", m_peripheralNames, value);
 }
 
 int Settings::peripheralFlyoutMonitor() const {
@@ -519,27 +540,15 @@ void Settings::setVolumeFlyoutMonitor(int v) {
 }
 
 void Settings::setSkippedUpdateVersion(const QString& v) {
-    if(m_skippedUpdateVersion == v)
-        return;
-    m_skippedUpdateVersion = v;
-    m_store.setValue(QStringLiteral("skippedUpdateVersion"), v);
-    emit changed();
+    assignString("skippedUpdateVersion", m_skippedUpdateVersion, v);
 }
 void Settings::setLastSeenVersion(const QString& v) {
-    if(m_lastSeenVersion == v)
-        return;
     LOG_INFO("settings: lastSeenVersion {} -> {}", m_lastSeenVersion.toStdString(), v.toStdString());
-    m_lastSeenVersion = v;
-    m_store.setValue(QStringLiteral("lastSeenVersion"), v);
-    emit changed();
+    assignString("lastSeenVersion", m_lastSeenVersion, v);
 }
 void Settings::setLanguage(const QString& v) {
-    if(m_language == v)
-        return;
     LOG_INFO("settings: language {} -> {}", m_language.toStdString(), v.toStdString());
-    m_language = v;
-    m_store.setValue(QStringLiteral("language"), v);
-    emit changed();
+    assignString("language", m_language, v);
 }
 void Settings::addFilterEntry(const QString& name) {
     const QString trimmed = name.trimmed();
@@ -548,21 +557,21 @@ void Settings::addFilterEntry(const QString& name) {
     for(const QString& e : m_filterList)
         if(e.compare(trimmed, Qt::CaseInsensitive) == 0)
             return;
-    m_filterList.append(trimmed);
-    m_store.setValue(QStringLiteral("filterList"), m_filterList);
-    emit changed();
+    QStringList value = m_filterList;
+    value.append(trimmed);
+    assignStringList("filterList", m_filterList, value);
 }
 void Settings::removeFilterEntry(const QString& name) {
+    QStringList value = m_filterList;
     bool removed = false;
-    for(int i = m_filterList.size() - 1; i >= 0; --i)
-        if(m_filterList.at(i).compare(name, Qt::CaseInsensitive) == 0) {
-            m_filterList.removeAt(i);
+    for(int i = value.size() - 1; i >= 0; --i)
+        if(value.at(i).compare(name, Qt::CaseInsensitive) == 0) {
+            value.removeAt(i);
             removed = true;
         }
     if(!removed)
         return;
-    m_store.setValue(QStringLiteral("filterList"), m_filterList);
-    emit changed();
+    assignStringList("filterList", m_filterList, value);
 }
 void Settings::setTaskbarWidgetSide(int v) {
     assign("taskbarWidgetSide", m_taskbarWidgetSide, v);
@@ -577,11 +586,7 @@ void Settings::setChargerFlyoutMonitor(int v) {
 }
 
 void Settings::setCustomAccent(const QString& v) {
-    if(m_customAccent == v)
-        return;
-    m_customAccent = v;
-    m_store.setValue(QStringLiteral("customAccent"), v);
-    emit changed();
+    assignString("customAccent", m_customAccent, v);
 }
 
 #define MF_DEFINE_BOOL_SETTER(name, setter, defaultValue) \

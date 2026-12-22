@@ -253,7 +253,8 @@ void MainControllerClass::buildPlatformSubsystems() {
                             && !m_settings->focusMode()
                             && !m_fullscreen->shouldBlock(m_settings->disableOnFullscreen(),
                                                           m_settings->effectiveFlyoutMonitor(
-                                                              m_settings->volumeFlyoutPosition(),
+                                                              m_settings->effectiveFlyoutPosition(
+                                                                  m_settings->volumeFlyoutPosition()),
                                                               m_settings->volumeFlyoutMonitor())))
                              m_nativeSuppressor->arm();
                      });

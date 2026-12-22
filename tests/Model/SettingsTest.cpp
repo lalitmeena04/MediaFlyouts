@@ -107,6 +107,28 @@ TEST_F(SettingsTest, ImportedValueIsNotTreatedAsAnImplicitDefault) {
     EXPECT_EQ(live.flyoutDuration(), 7000);
 }
 
+TEST_F(SettingsTest, HandwrittenStringAndListSettersRestoreImplicitDefaults) {
+    Settings live;
+    auto* draft = qobject_cast<Settings*>(live.createDraft());
+    ASSERT_NE(draft, nullptr);
+
+    draft->setLanguage(QStringLiteral("de"));
+    draft->setLanguage(QString());
+    draft->setCustomAccent(QStringLiteral("#FF0000"));
+    draft->setCustomAccent(QStringLiteral("#4CC2FF"));
+    draft->addFilterEntry(QStringLiteral("Spotify"));
+    draft->removeFilterEntry(QStringLiteral("Spotify"));
+    draft->setPeripheralSelected(QStringLiteral("Mouse"), false);
+    draft->setPeripheralSelected(QStringLiteral("Mouse"), true);
+
+    EXPECT_FALSE(draft->hasPendingChanges());
+    EXPECT_EQ(draft->saveDraft(), 0);
+    EXPECT_EQ(live.language(), QString());
+    EXPECT_EQ(live.customAccent(), QStringLiteral("#4CC2FF"));
+    EXPECT_TRUE(live.filterList().isEmpty());
+    EXPECT_TRUE(live.peripheralSelected(QStringLiteral("Mouse")));
+}
+
 TEST_F(SettingsTest, DiscardingDraftDoesNotChangeLiveSettings) {
     Settings live;
     auto* draft = qobject_cast<Settings*>(live.createDraft());

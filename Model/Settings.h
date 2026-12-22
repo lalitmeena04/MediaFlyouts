@@ -233,6 +233,8 @@ class Settings : public QObject {
         template <typename T>
         void assign(const char* key, T& field, const T& value);
         void assignString(const char* key, QString& field, const QString& v);
+        void assignStringList(const char* key, QStringList& field, const QStringList& value);
+        void assignSerializedMap(const char* key, QVariantMap& field, const QVariantMap& value);
         void reload();
 
         std::unique_ptr<QTemporaryDir> m_draftDir;

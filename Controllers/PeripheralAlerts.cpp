@@ -34,6 +34,7 @@ PeripheralAlerts::PeripheralAlerts(BatteryStatusController* status, QObject* par
             const QSet<QString> due = m_policy.dueDisconnectNames(QDateTime::currentMSecsSinceEpoch());
             QSet<QString> quick = due;
             quick.intersect(m_status->quickNames());
+            m_verificationGeneration = m_status->fullRefreshGeneration();
             if(!quick.isEmpty())
                 m_status->refreshQuick();
             else
@@ -83,7 +84,9 @@ void PeripheralAlerts::onDevicesRefreshed() {
     }
 
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
-    const QSet<QString>* confirmable = m_status->quickRefreshOnly() ? &m_status->quickNames() : nullptr;
+    const bool freshFullRefresh = m_status->fullRefreshGeneration() > m_verificationGeneration;
+    const QSet<QString>* confirmable =
+        m_status->quickRefreshOnly() && !freshFullRefresh ? &m_status->quickNames() : nullptr;
     const QVector<mf::PeripheralAlert> alerts = m_policy.update(snapshot, now, confirmable);
     QVariantList visibleDevices = devices;
     const QSet<QString> pendingDisconnects = m_policy.pendingDisconnectNames();
