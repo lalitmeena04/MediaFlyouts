@@ -214,6 +214,10 @@ Unavailable: %1</source>
         <translation>شريط التقدم</translation>
     </message>
     <message>
+        <source>Could not open settings for editing. Close and reopen the dashboard to try again.</source>
+        <translation>تعذر فتح الإعدادات للتعديل. أغلق لوحة التحكم وأعد فتحها للمحاولة مرة أخرى.</translation>
+    </message>
+    <message>
         <source>Interactive seekbar</source>
         <translation>شريط تقدم تفاعلي</translation>
     </message>
@@ -264,6 +268,14 @@ Unavailable: %1</source>
     <message>
         <source>Flyout position</source>
         <translation>موضع النافذة</translation>
+    </message>
+    <message>
+        <source>Use common position</source>
+        <translation>استخدام موضع مشترك</translation>
+    </message>
+    <message>
+        <source>Use one position for all flyouts. Turn this off to set positions on each flyout card.</source>
+        <translation>استخدم موضعًا واحدًا لجميع النوافذ المنبثقة. أوقف هذا الخيار لتعيين موضع كل نافذة على حدة.</translation>
     </message>
     <message>
         <source>Monitor</source>
@@ -526,6 +538,18 @@ Unavailable: %1</source>
         <translation>تقرير الأخطاء</translation>
     </message>
     <message>
+        <source>Settings changed elsewhere. Discard your changes and try again.</source>
+        <translation>تغيرت الإعدادات في مكان آخر. تجاهل تغييراتك وحاول مرة أخرى.</translation>
+    </message>
+    <message>
+        <source>Could not save settings. Your changes are still open.</source>
+        <translation>تعذر حفظ الإعدادات. لا تزال تغييراتك مفتوحة.</translation>
+    </message>
+    <message>
+        <source>Could not reload settings. Your changes are still open.</source>
+        <translation>تعذر إعادة تحميل الإعدادات. لا تزال تغييراتك مفتوحة.</translation>
+    </message>
+    <message>
         <source>Search settings…</source>
         <translation>البحث في الإعدادات…</translation>
     </message>
@@ -540,6 +564,30 @@ Unavailable: %1</source>
     <message>
         <source>Expand</source>
         <translation>توسيع</translation>
+    </message>
+    <message>
+        <source>Save your changes?</source>
+        <translation>هل تريد حفظ تغييراتك؟</translation>
+    </message>
+    <message>
+        <source>Your settings have unsaved changes.</source>
+        <translation>تحتوي إعداداتك على تغييرات غير محفوظة.</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>حفظ</translation>
+    </message>
+    <message>
+        <source>Discard</source>
+        <translation>تجاهل</translation>
+    </message>
+    <message>
+        <source>Keep editing</source>
+        <translation>متابعة التعديل</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>موافق</translation>
     </message>
     <message>
         <source>Some features are unavailable because Windows did not provide: %1. Related settings are disabled.</source>
@@ -716,6 +764,14 @@ Unavailable: %1</source>
     <message>
         <source>Click the channel or an avatar for voice controls. Muting others affects only what you hear, not the server.</source>
         <translation>انقر على القناة أو الصورة الرمزية لفتح عناصر التحكم بالصوت. يؤثر كتم الآخرين على ما تسمعه أنت فقط، وليس على الخادم.</translation>
+    </message>
+    <message>
+        <source>Defaults ready to save.</source>
+        <translation>الإعدادات الافتراضية جاهزة للحفظ.</translation>
+    </message>
+    <message>
+        <source>All settings will return to their factory values when you save.</source>
+        <translation>ستعود جميع الإعدادات إلى قيم المصنع عند الحفظ.</translation>
     </message>
     <message>
         <source>Forget Discord authorization</source>
@@ -1398,6 +1454,14 @@ Firefox: اختر Firefox واضغط تثبيت إضافة المتصفح، ثم
         <translation>الحصول على %1</translation>
     </message>
     <message>
+        <source>Could not export settings.</source>
+        <translation>تعذر تصدير الإعدادات.</translation>
+    </message>
+    <message>
+        <source>Could not import settings.</source>
+        <translation>تعذر استيراد الإعدادات.</translation>
+    </message>
+    <message>
         <source>Browser extension guide</source>
         <translation>دليل إضافة المتصفح</translation>
     </message>
@@ -1458,16 +1522,8 @@ Firefox: اختر Firefox واضغط تثبيت إضافة المتصفح، ثم
         <translation>اختيار لون التمييز</translation>
     </message>
     <message>
-        <source>Defaults restored.</source>
-        <translation>تمت استعادة الافتراضيات.</translation>
-    </message>
-    <message>
         <source>Restore default settings?</source>
         <translation>هل تريد استعادة الإعدادات الافتراضية؟</translation>
-    </message>
-    <message>
-        <source>All settings go back to their factory values. This cannot be undone.</source>
-        <translation>ستعود كل الإعدادات إلى قيمها الأصلية. لا يمكن التراجع عن هذا.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -2022,6 +2078,13 @@ Firefox: اختر Firefox واضغط تثبيت إضافة المتصفح، ثم
 </context>
 <context>
     <name>SettingCombo</name>
+    <message>
+        <source>Pro feature. Get Pro on the Home page to use it.</source>
+        <translation>ميزة برو. احصل على برو من الصفحة الرئيسية لاستخدامها.</translation>
+    </message>
+</context>
+<context>
+    <name>SettingPill</name>
     <message>
         <source>Pro feature. Get Pro on the Home page to use it.</source>
         <translation>ميزة برو. احصل على برو من الصفحة الرئيسية لاستخدامها.</translation>

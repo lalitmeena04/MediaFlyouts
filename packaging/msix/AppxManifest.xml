@@ -16,9 +16,11 @@
     xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
     xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
     xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+    xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+    xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
     xmlns:desktop6="http://schemas.microsoft.com/appx/manifest/desktop/windows10/6"
     xmlns:virtualization="http://schemas.microsoft.com/appx/manifest/virtualization/windows10"
-    IgnorableNamespaces="desktop6 virtualization">
+    IgnorableNamespaces="desktop com desktop6 virtualization">
 
   <Identity
       Name="MediaFlyouts"
@@ -61,6 +63,16 @@
         <uap:DefaultTile Wide310x150Logo="Images\Wide310x150Logo.png" Square71x71Logo="Images\Square71x71Logo.png" />
       </uap:VisualElements>
       <Extensions>
+        <com:Extension Category="windows.comServer">
+          <com:ComServer>
+            <com:ExeServer Executable="MediaFlyouts.exe" Arguments="-ToastActivated" DisplayName="Media Flyouts">
+              <com:Class Id="139E8C18-C470-410E-B798-33870A0EC66F" DisplayName="Media Flyouts" />
+            </com:ExeServer>
+          </com:ComServer>
+        </com:Extension>
+        <desktop:Extension Category="windows.toastNotificationActivation">
+          <desktop:ToastNotificationActivation ToastActivatorCLSID="139E8C18-C470-410E-B798-33870A0EC66F" />
+        </desktop:Extension>
         <uap5:Extension Category="windows.startupTask">
           <uap5:StartupTask TaskId="MediaFlyoutsStartupTask" Enabled="true" DisplayName="Media Flyouts" />
         </uap5:Extension>

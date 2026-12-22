@@ -214,6 +214,10 @@ No disponible: %1</translation>
         <translation>Barra de progreso</translation>
     </message>
     <message>
+        <source>Could not open settings for editing. Close and reopen the dashboard to try again.</source>
+        <translation>No se pudieron abrir los ajustes para editarlos. Cierra y vuelve a abrir el panel para intentarlo de nuevo.</translation>
+    </message>
+    <message>
         <source>Interactive seekbar</source>
         <translation>Barra de progreso interactiva</translation>
     </message>
@@ -264,6 +268,14 @@ No disponible: %1</translation>
     <message>
         <source>Flyout position</source>
         <translation>Posición del panel</translation>
+    </message>
+    <message>
+        <source>Use common position</source>
+        <translation>Usar posición común</translation>
+    </message>
+    <message>
+        <source>Use one position for all flyouts. Turn this off to set positions on each flyout card.</source>
+        <translation>Usa una posición para todos los paneles. Desactiva esta opción para establecer la posición en cada tarjeta.</translation>
     </message>
     <message>
         <source>Monitor</source>
@@ -526,6 +538,18 @@ No disponible: %1</translation>
         <translation>Informe de errores</translation>
     </message>
     <message>
+        <source>Settings changed elsewhere. Discard your changes and try again.</source>
+        <translation>Los ajustes cambiaron en otro lugar. Descarta los cambios y vuelve a intentarlo.</translation>
+    </message>
+    <message>
+        <source>Could not save settings. Your changes are still open.</source>
+        <translation>No se pudieron guardar los ajustes. Tus cambios siguen abiertos.</translation>
+    </message>
+    <message>
+        <source>Could not reload settings. Your changes are still open.</source>
+        <translation>No se pudieron volver a cargar los ajustes. Tus cambios siguen abiertos.</translation>
+    </message>
+    <message>
         <source>Search settings…</source>
         <translation>Buscar ajustes…</translation>
     </message>
@@ -540,6 +564,30 @@ No disponible: %1</translation>
     <message>
         <source>Expand</source>
         <translation>Expandir</translation>
+    </message>
+    <message>
+        <source>Save your changes?</source>
+        <translation>¿Guardar los cambios?</translation>
+    </message>
+    <message>
+        <source>Your settings have unsaved changes.</source>
+        <translation>Hay cambios sin guardar en los ajustes.</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Guardar</translation>
+    </message>
+    <message>
+        <source>Discard</source>
+        <translation>Descartar</translation>
+    </message>
+    <message>
+        <source>Keep editing</source>
+        <translation>Seguir editando</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>Aceptar</translation>
     </message>
     <message>
         <source>Some features are unavailable because Windows did not provide: %1. Related settings are disabled.</source>
@@ -716,6 +764,14 @@ No disponible: %1</translation>
     <message>
         <source>Click the channel or an avatar for voice controls. Muting others affects only what you hear, not the server.</source>
         <translation>Haz clic en el canal o en un avatar para abrir los controles de voz. Silenciar a otros solo afecta a lo que oyes, no al servidor.</translation>
+    </message>
+    <message>
+        <source>Defaults ready to save.</source>
+        <translation>Valores predeterminados listos para guardar.</translation>
+    </message>
+    <message>
+        <source>All settings will return to their factory values when you save.</source>
+        <translation>Todos los ajustes volverán a sus valores de fábrica al guardar.</translation>
     </message>
     <message>
         <source>Forget Discord authorization</source>
@@ -1398,6 +1454,14 @@ La extensión muestra el icono del sitio cuando falta la carátula y permite que
         <translation>Obtener %1</translation>
     </message>
     <message>
+        <source>Could not export settings.</source>
+        <translation>No se pudieron exportar los ajustes.</translation>
+    </message>
+    <message>
+        <source>Could not import settings.</source>
+        <translation>No se pudieron importar los ajustes.</translation>
+    </message>
+    <message>
         <source>Browser extension guide</source>
         <translation>Guía de la extensión del navegador</translation>
     </message>
@@ -1458,16 +1522,8 @@ La extensión muestra el icono del sitio cuando falta la carátula y permite que
         <translation>Elegir color de énfasis</translation>
     </message>
     <message>
-        <source>Defaults restored.</source>
-        <translation>Valores predeterminados restaurados.</translation>
-    </message>
-    <message>
         <source>Restore default settings?</source>
         <translation>¿Restaurar los ajustes predeterminados?</translation>
-    </message>
-    <message>
-        <source>All settings go back to their factory values. This cannot be undone.</source>
-        <translation>Todos los ajustes vuelven a sus valores de fábrica. Esto no se puede deshacer.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -2022,6 +2078,13 @@ La extensión muestra el icono del sitio cuando falta la carátula y permite que
 </context>
 <context>
     <name>SettingCombo</name>
+    <message>
+        <source>Pro feature. Get Pro on the Home page to use it.</source>
+        <translation>Función Pro. Obtén Pro en la página de inicio para usarla.</translation>
+    </message>
+</context>
+<context>
+    <name>SettingPill</name>
     <message>
         <source>Pro feature. Get Pro on the Home page to use it.</source>
         <translation>Función Pro. Obtén Pro en la página de inicio para usarla.</translation>

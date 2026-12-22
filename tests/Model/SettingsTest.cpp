@@ -26,6 +26,141 @@ TEST_F(SettingsTest, StoreLivesInTheIsolatedScratchDirNotTheUserProfile) {
     EXPECT_FALSE(dir.contains(QStringLiteral("/AppData/Roaming/"), Qt::CaseInsensitive)) << dir.toStdString();
 }
 
+TEST_F(SettingsTest, SortsPeripheralsByDisplayNameWithStableDetectedNameTies) {
+    Settings settings;
+    settings.setPeripheralDisplayName(QStringLiteral("Mouse"), QStringLiteral("Alpha"));
+    settings.setPeripheralDisplayName(QStringLiteral("Keyboard"), QStringLiteral("Alpha"));
+    const QVariantList devices{QVariantMap{{QStringLiteral("name"), QStringLiteral("Mouse")}},
+                               QVariantMap{{QStringLiteral("name"), QStringLiteral("Headset")}},
+                               QVariantMap{{QStringLiteral("name"), QStringLiteral("Keyboard")}}};
+
+    const QVariantList sorted = settings.sortedPeripherals(devices);
+    ASSERT_EQ(sorted.size(), 3);
+    EXPECT_EQ(sorted[0].toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Keyboard"));
+    EXPECT_EQ(sorted[1].toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Mouse"));
+    EXPECT_EQ(sorted[2].toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Headset"));
+}
+
+TEST_F(SettingsTest, DraftChangesAreIsolatedUntilSaved) {
+    Settings live;
+    auto* draft = qobject_cast<Settings*>(live.createDraft());
+    ASSERT_NE(draft, nullptr);
+    EXPECT_FALSE(draft->hasPendingChanges());
+    draft->setMediaFlyoutEnabled(false);
+    EXPECT_TRUE(draft->hasPendingChanges());
+    EXPECT_TRUE(live.mediaFlyoutEnabled());
+    EXPECT_TRUE(Settings().mediaFlyoutEnabled());
+    EXPECT_EQ(draft->saveDraft(), 0);
+    EXPECT_FALSE(draft->hasPendingChanges());
+    EXPECT_FALSE(live.mediaFlyoutEnabled());
+    EXPECT_FALSE(Settings().mediaFlyoutEnabled());
+}
+
+TEST_F(SettingsTest, ReturningAnImplicitDefaultClearsTheDraftChange) {
+    Settings live;
+    auto* draft = qobject_cast<Settings*>(live.createDraft());
+    ASSERT_NE(draft, nullptr);
+    draft->setMediaFlyoutEnabled(false);
+    EXPECT_TRUE(draft->hasPendingChanges());
+    draft->setMediaFlyoutEnabled(true);
+    EXPECT_FALSE(draft->hasPendingChanges());
+}
+
+TEST_F(SettingsTest, DraftPreservesOtherLiveChangesAndDetectsConflicts) {
+    Settings live;
+    live.setFlyoutDuration(4500);
+    auto* draft = qobject_cast<Settings*>(live.createDraft());
+    ASSERT_NE(draft, nullptr);
+    draft->setFlyoutDuration(5000);
+    live.setFlyoutDuration(6000);
+    live.setMediaFlyoutEnabled(false);
+    EXPECT_EQ(draft->saveDraft(), 1);
+    EXPECT_TRUE(draft->hasPendingChanges());
+    EXPECT_EQ(live.flyoutDuration(), 6000);
+    draft->setFlyoutDuration(6000);
+    EXPECT_EQ(draft->saveDraft(), 0);
+    EXPECT_EQ(live.flyoutDuration(), 6000);
+    EXPECT_FALSE(live.mediaFlyoutEnabled());
+    EXPECT_FALSE(draft->mediaFlyoutEnabled());
+    EXPECT_FALSE(draft->hasPendingChanges());
+}
+
+TEST_F(SettingsTest, ImportedValueIsNotTreatedAsAnImplicitDefault) {
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QUrl path = QUrl::fromLocalFile(dir.filePath(QStringLiteral("import.ini")));
+    {
+        QSettings imported(path.toLocalFile(), QSettings::IniFormat);
+        imported.setValue(QStringLiteral("flyoutDuration"), 7000);
+        imported.sync();
+        ASSERT_EQ(imported.status(), QSettings::NoError);
+    }
+
+    Settings live;
+    auto* draft = qobject_cast<Settings*>(live.createDraft());
+    ASSERT_NE(draft, nullptr);
+    ASSERT_TRUE(draft->importFrom(path));
+    draft->setFlyoutDuration(5000);
+    draft->setFlyoutDuration(7000);
+    EXPECT_TRUE(draft->hasPendingChanges());
+    EXPECT_EQ(draft->saveDraft(), 0);
+    EXPECT_EQ(live.flyoutDuration(), 7000);
+}
+
+TEST_F(SettingsTest, HandwrittenStringAndListSettersRestoreImplicitDefaults) {
+    Settings live;
+    auto* draft = qobject_cast<Settings*>(live.createDraft());
+    ASSERT_NE(draft, nullptr);
+
+    draft->setLanguage(QStringLiteral("de"));
+    draft->setLanguage(QString());
+    draft->setCustomAccent(QStringLiteral("#FF0000"));
+    draft->setCustomAccent(QStringLiteral("#4CC2FF"));
+    draft->addFilterEntry(QStringLiteral("Spotify"));
+    draft->removeFilterEntry(QStringLiteral("Spotify"));
+    draft->setPeripheralSelected(QStringLiteral("Mouse"), false);
+    draft->setPeripheralSelected(QStringLiteral("Mouse"), true);
+
+    EXPECT_FALSE(draft->hasPendingChanges());
+    EXPECT_EQ(draft->saveDraft(), 0);
+    EXPECT_EQ(live.language(), QString());
+    EXPECT_EQ(live.customAccent(), QStringLiteral("#4CC2FF"));
+    EXPECT_TRUE(live.filterList().isEmpty());
+    EXPECT_TRUE(live.peripheralSelected(QStringLiteral("Mouse")));
+}
+
+TEST_F(SettingsTest, DiscardingDraftDoesNotChangeLiveSettings) {
+    Settings live;
+    auto* draft = qobject_cast<Settings*>(live.createDraft());
+    ASSERT_NE(draft, nullptr);
+    draft->setMediaFlyoutEnabled(false);
+    draft->resetToDefaults();
+    draft->setFlyoutDuration(7000);
+    draft->discardDraft();
+    EXPECT_EQ(live.flyoutDuration(), 4500);
+    EXPECT_TRUE(Settings().mediaFlyoutEnabled());
+}
+
+TEST_F(SettingsTest, DraftImportAndResetApplyOnlyAfterSave) {
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QUrl path = QUrl::fromLocalFile(dir.filePath(QStringLiteral("backup.ini")));
+    Settings live;
+    live.setFlyoutDuration(7000);
+    ASSERT_TRUE(live.exportTo(path));
+    auto* draft = qobject_cast<Settings*>(live.createDraft());
+    ASSERT_NE(draft, nullptr);
+    draft->resetToDefaults();
+    EXPECT_EQ(draft->flyoutDuration(), 4500);
+    EXPECT_EQ(live.flyoutDuration(), 7000);
+    ASSERT_TRUE(draft->importFrom(path));
+    EXPECT_EQ(draft->flyoutDuration(), 7000);
+    draft->resetToDefaults();
+    ASSERT_EQ(draft->saveDraft(), 0);
+    EXPECT_EQ(live.flyoutDuration(), 4500);
+    EXPECT_EQ(Settings().flyoutDuration(), 4500);
+}
+
 TEST_F(SettingsTest, Defaults) {
     Settings s;
     EXPECT_TRUE(s.mediaFlyoutEnabled());
@@ -311,6 +446,47 @@ TEST_F(SettingsTest, FlyoutMonitorOverrideUsesCommonMonitor) {
     EXPECT_EQ(s.chargerFlyoutMonitor(), 3);
 }
 
+TEST_F(SettingsTest, CommonPositionPreservesIndependentPositionsAndLegacyDefaults) {
+    Settings live;
+    live.setFlyoutPosition(2);
+    EXPECT_FALSE(live.flyoutPositionOverrideEnabled());
+    EXPECT_EQ(live.effectiveFlyoutPosition(live.mediaFlyoutPosition()), 2);
+    EXPECT_EQ(live.effectiveFlyoutPosition(live.lockKeysFlyoutPosition()), 2);
+    live.setMediaFlyoutPosition(1);
+    live.setLockKeysFlyoutPosition(3);
+    live.setVolumeFlyoutPosition(4);
+    auto* draft = qobject_cast<Settings*>(live.createDraft());
+    ASSERT_NE(draft, nullptr);
+    draft->setFlyoutPositionOverrideEnabled(true);
+    draft->setFlyoutPosition(6);
+    EXPECT_EQ(live.effectiveFlyoutPosition(live.mediaFlyoutPosition()), 1);
+    for(int position : {draft->mediaFlyoutPosition(), draft->lockKeysFlyoutPosition(),
+                        draft->volumeFlyoutPosition(), draft->peripheralFlyoutPosition(),
+                        draft->chargerFlyoutPosition()})
+        EXPECT_EQ(draft->effectiveFlyoutPosition(position), 6);
+    ASSERT_EQ(draft->saveDraft(), 0);
+    Settings restored;
+    EXPECT_TRUE(restored.flyoutPositionOverrideEnabled());
+    EXPECT_EQ(restored.effectiveFlyoutPosition(restored.lockKeysFlyoutPosition()), 6);
+    restored.setFlyoutPositionOverrideEnabled(false);
+    EXPECT_EQ(restored.effectiveFlyoutPosition(restored.mediaFlyoutPosition()), 1);
+    EXPECT_EQ(restored.effectiveFlyoutPosition(restored.lockKeysFlyoutPosition()), 3);
+    EXPECT_EQ(restored.effectiveFlyoutPosition(restored.volumeFlyoutPosition()), 4);
+}
+
+TEST_F(SettingsTest, ChangingCommonPositionPreservesInheritedLegacyPositions) {
+    Settings s;
+    s.setFlyoutPosition(1);
+    s.setFlyoutPositionOverrideEnabled(true);
+    s.setFlyoutPosition(6);
+    s.setFlyoutPositionOverrideEnabled(false);
+    EXPECT_EQ(s.effectiveFlyoutPosition(s.mediaFlyoutPosition()), 1);
+    EXPECT_EQ(s.effectiveFlyoutPosition(s.lockKeysFlyoutPosition()), 1);
+    Settings restored;
+    EXPECT_EQ(restored.effectiveFlyoutPosition(restored.mediaFlyoutPosition()), 1);
+    EXPECT_EQ(restored.effectiveFlyoutPosition(restored.lockKeysFlyoutPosition()), 1);
+}
+
 TEST_F(SettingsTest, WidgetDockedFlyoutsUseWidgetMonitorRegardlessOfOverride) {
     Settings s;
     s.setFlyoutMonitor(4);
@@ -335,6 +511,24 @@ TEST_F(SettingsTest, WidgetDockedFlyoutsUseWidgetMonitorRegardlessOfOverride) {
 
     s.setTaskbarWidgetMonitor(7);
     EXPECT_EQ(s.effectiveFlyoutMonitor(6, s.flyoutMonitor()), 7);
+}
+
+TEST_F(SettingsTest, VolumeMonitorFollowsEffectiveCommonPosition) {
+    Settings s;
+    s.setVolumeFlyoutMonitor(1);
+    s.setTaskbarWidgetMonitor(5);
+    s.setFlyoutPositionOverrideEnabled(true);
+    auto volumeMonitor = [&s] {
+        return s.effectiveFlyoutMonitor(s.effectiveFlyoutPosition(s.volumeFlyoutPosition()),
+                                        s.volumeFlyoutMonitor());
+    };
+
+    s.setVolumeFlyoutPosition(1);
+    s.setFlyoutPosition(6);
+    EXPECT_EQ(volumeMonitor(), 5);
+    s.setVolumeFlyoutPosition(6);
+    s.setFlyoutPosition(1);
+    EXPECT_EQ(volumeMonitor(), 1);
 }
 
 TEST_F(SettingsTest, ValuesPersistAcrossInstances) {

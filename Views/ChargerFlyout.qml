@@ -28,7 +28,7 @@ FlyoutBase {
         if(!eventEnabled(pluggedIn))
             return logBlocked("disabled")
         if(fullscreen.shouldBlock(settings.disableOnFullscreen,
-                                  settings.effectiveFlyoutMonitor(settings.chargerFlyoutPosition, settings.chargerFlyoutMonitor)))
+                                  settings.effectiveFlyoutMonitor(settings.effectiveFlyoutPosition(settings.chargerFlyoutPosition), settings.chargerFlyoutMonitor)))
             return logBlocked("fullscreen")
         root.plugged = pluggedIn
         present(pluggedIn ? "charger-connected" : "charger-disconnected")

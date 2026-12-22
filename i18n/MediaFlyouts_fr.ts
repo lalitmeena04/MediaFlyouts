@@ -214,6 +214,10 @@ Indisponible : %1</translation>
         <translation>Barre de progression</translation>
     </message>
     <message>
+        <source>Could not open settings for editing. Close and reopen the dashboard to try again.</source>
+        <translation>Impossible d’ouvrir les paramètres pour les modifier. Fermez et rouvrez le tableau de bord, puis réessayez.</translation>
+    </message>
+    <message>
         <source>Interactive seekbar</source>
         <translation>Barre de progression interactive</translation>
     </message>
@@ -264,6 +268,14 @@ Indisponible : %1</translation>
     <message>
         <source>Flyout position</source>
         <translation>Position du volet</translation>
+    </message>
+    <message>
+        <source>Use common position</source>
+        <translation>Utiliser une position commune</translation>
+    </message>
+    <message>
+        <source>Use one position for all flyouts. Turn this off to set positions on each flyout card.</source>
+        <translation>Utilisez une position pour tous les panneaux. Désactivez cette option pour définir la position dans chaque carte.</translation>
     </message>
     <message>
         <source>Monitor</source>
@@ -526,6 +538,18 @@ Indisponible : %1</translation>
         <translation>Rapport d&apos;erreur</translation>
     </message>
     <message>
+        <source>Settings changed elsewhere. Discard your changes and try again.</source>
+        <translation>Les paramètres ont été modifiés ailleurs. Ignorez vos modifications et réessayez.</translation>
+    </message>
+    <message>
+        <source>Could not save settings. Your changes are still open.</source>
+        <translation>Impossible d’enregistrer les paramètres. Vos modifications sont conservées.</translation>
+    </message>
+    <message>
+        <source>Could not reload settings. Your changes are still open.</source>
+        <translation>Impossible de recharger les paramètres. Vos modifications sont conservées.</translation>
+    </message>
+    <message>
         <source>Search settings…</source>
         <translation>Rechercher des paramètres…</translation>
     </message>
@@ -540,6 +564,30 @@ Indisponible : %1</translation>
     <message>
         <source>Expand</source>
         <translation>Développer</translation>
+    </message>
+    <message>
+        <source>Save your changes?</source>
+        <translation>Enregistrer vos modifications ?</translation>
+    </message>
+    <message>
+        <source>Your settings have unsaved changes.</source>
+        <translation>Vos paramètres contiennent des modifications non enregistrées.</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Enregistrer</translation>
+    </message>
+    <message>
+        <source>Discard</source>
+        <translation>Ignorer</translation>
+    </message>
+    <message>
+        <source>Keep editing</source>
+        <translation>Continuer la modification</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>OK</translation>
     </message>
     <message>
         <source>Some features are unavailable because Windows did not provide: %1. Related settings are disabled.</source>
@@ -716,6 +764,14 @@ Indisponible : %1</translation>
     <message>
         <source>Click the channel or an avatar for voice controls. Muting others affects only what you hear, not the server.</source>
         <translation>Cliquez sur le salon ou un avatar pour ouvrir les commandes vocales. Rendre un participant muet ne change que ce que vous entendez, pas le serveur.</translation>
+    </message>
+    <message>
+        <source>Defaults ready to save.</source>
+        <translation>Les valeurs par défaut sont prêtes à être enregistrées.</translation>
+    </message>
+    <message>
+        <source>All settings will return to their factory values when you save.</source>
+        <translation>Tous les paramètres retrouveront leurs valeurs d’usine lors de l’enregistrement.</translation>
     </message>
     <message>
         <source>Forget Discord authorization</source>
@@ -1398,6 +1454,14 @@ L’extension affiche l’icône du site quand la pochette est absente et permet
         <translation>Obtenir %1</translation>
     </message>
     <message>
+        <source>Could not export settings.</source>
+        <translation>Impossible d’exporter les paramètres.</translation>
+    </message>
+    <message>
+        <source>Could not import settings.</source>
+        <translation>Impossible d’importer les paramètres.</translation>
+    </message>
+    <message>
         <source>Browser extension guide</source>
         <translation>Guide de l’extension de navigateur</translation>
     </message>
@@ -1458,16 +1522,8 @@ L’extension affiche l’icône du site quand la pochette est absente et permet
         <translation>Choisir la couleur d&apos;accentuation</translation>
     </message>
     <message>
-        <source>Defaults restored.</source>
-        <translation>Valeurs par défaut restaurées.</translation>
-    </message>
-    <message>
         <source>Restore default settings?</source>
         <translation>Restaurer les paramètres par défaut ?</translation>
-    </message>
-    <message>
-        <source>All settings go back to their factory values. This cannot be undone.</source>
-        <translation>Tous les paramètres reviennent à leurs valeurs d&apos;usine. Cette action est irréversible.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -2022,6 +2078,13 @@ L’extension affiche l’icône du site quand la pochette est absente et permet
 </context>
 <context>
     <name>SettingCombo</name>
+    <message>
+        <source>Pro feature. Get Pro on the Home page to use it.</source>
+        <translation>Fonction Pro. Obtenez Pro depuis la page d’accueil pour l’utiliser.</translation>
+    </message>
+</context>
+<context>
+    <name>SettingPill</name>
     <message>
         <source>Pro feature. Get Pro on the Home page to use it.</source>
         <translation>Fonction Pro. Obtenez Pro depuis la page d’accueil pour l’utiliser.</translation>

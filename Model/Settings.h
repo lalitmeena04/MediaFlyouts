@@ -1,15 +1,22 @@
 #pragma once
 
 #include <QObject>
+#include <QPointer>
 #include <QSettings>
 #include <QStringList>
+#include <QTemporaryDir>
 #include <QUrl>
 #include <QVariantMap>
 
+#include <memory>
+
 #include "SettingsSchema.h"
+
+class MonitorMapper;
 
 class Settings : public QObject {
         Q_OBJECT
+        Q_PROPERTY(bool hasPendingChanges READ hasPendingChanges NOTIFY changed)
         Q_PROPERTY(bool mediaFlyoutEnabled READ mediaFlyoutEnabled WRITE setMediaFlyoutEnabled NOTIFY changed)
         Q_PROPERTY(bool mediaFlyoutOnPlayback READ mediaFlyoutOnPlayback WRITE setMediaFlyoutOnPlayback NOTIFY changed)
         Q_PROPERTY(bool mediaFlyoutOnSeek READ mediaFlyoutOnSeek WRITE setMediaFlyoutOnSeek NOTIFY changed)
@@ -59,6 +66,10 @@ class Settings : public QObject {
         Q_PROPERTY(QString shortcutToggleFocusMode READ shortcutToggleFocusMode WRITE setShortcutToggleFocusMode NOTIFY
                        changed)
         Q_PROPERTY(int flyoutPosition READ flyoutPosition WRITE setFlyoutPosition NOTIFY changed)
+        Q_PROPERTY(bool flyoutPositionOverrideEnabled READ flyoutPositionOverrideEnabled WRITE
+                       setFlyoutPositionOverrideEnabled NOTIFY changed)
+        Q_PROPERTY(int mediaFlyoutPosition READ mediaFlyoutPosition WRITE setMediaFlyoutPosition NOTIFY changed)
+        Q_PROPERTY(int lockKeysFlyoutPosition READ lockKeysFlyoutPosition WRITE setLockKeysFlyoutPosition NOTIFY changed)
         Q_PROPERTY(int flyoutMonitor READ flyoutMonitor WRITE setFlyoutMonitor NOTIFY changed)
         Q_PROPERTY(bool flyoutMonitorOverrideEnabled READ flyoutMonitorOverrideEnabled WRITE
                        setFlyoutMonitorOverrideEnabled NOTIFY changed)
@@ -144,10 +155,16 @@ class Settings : public QObject {
 
     public:
         explicit Settings(QObject* parent = nullptr);
+        void setMonitorMapper(MonitorMapper* monitors);
 
         Q_INVOKABLE bool exportTo(const QUrl& file) const;
         Q_INVOKABLE bool importFrom(const QUrl& file);
         Q_INVOKABLE int effectiveFlyoutMonitor(int position, int monitor) const;
+        Q_INVOKABLE int effectiveFlyoutPosition(int position) const;
+        Q_INVOKABLE QObject* createDraft();
+        Q_INVOKABLE int saveDraft();
+        Q_INVOKABLE void discardDraft();
+        bool hasPendingChanges() const;
         // Drops every stored value and reloads the defaults. Onboarding stays completed.
         Q_INVOKABLE void resetToDefaults();
         Q_INVOKABLE QString configDir() const;
@@ -183,6 +200,7 @@ class Settings : public QObject {
         Q_INVOKABLE void setPeripheralSelected(const QString& name, bool selected);
         QVariantMap peripheralNames() const;
         Q_INVOKABLE QString peripheralDisplayName(const QString& name) const;
+        Q_INVOKABLE QVariantList sortedPeripherals(const QVariantList& devices) const;
         Q_INVOKABLE void setPeripheralDisplayName(const QString& name, const QString& custom);
         QString customAccent() const;
         QStringList filterList() const;
@@ -214,12 +232,28 @@ class Settings : public QObject {
         void changed();
 
     private:
+        Settings(const QString& fileName, QObject* parent);
         template <typename T>
         void assign(const char* key, T& field, const T& value);
         void assignString(const char* key, QString& field, const QString& v);
+        void assignStringList(const char* key, QStringList& field, const QStringList& value);
+        void assignSerializedMap(const char* key, QVariantMap& field, const QVariantMap& value);
+        int resolvedMonitor(int index, const QString& id) const;
+        void assignMonitor(const char* key, int& index, QString& id, int value);
+        void bindMissingMonitorIdentities();
         void reload();
 
+        std::unique_ptr<QTemporaryDir> m_draftDir;
+        QPointer<Settings> m_liveSettings;
+        QPointer<MonitorMapper> m_monitors;
+        QVariantMap m_draftBaseline;
+        QVariantMap m_draftImplicitValues;
         QSettings m_store;
+        QString m_flyoutMonitorId;
+        QString m_taskbarWidgetMonitorId;
+        QString m_volumeFlyoutMonitorId;
+        QString m_peripheralFlyoutMonitorId;
+        QString m_chargerFlyoutMonitorId;
 #define MF_DECLARE_BOOL_MEMBER(name, setter, defaultValue) bool m_##name;
         MF_BOOL_SETTINGS(MF_DECLARE_BOOL_MEMBER)
 #undef MF_DECLARE_BOOL_MEMBER

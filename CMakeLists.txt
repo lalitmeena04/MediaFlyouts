@@ -364,6 +364,7 @@ qt_add_qml_module(MediaFlyouts
         Views/RoundedArt.qml
         Views/ScrubArea.qml
         Views/SettingCombo.qml
+        Views/SettingPill.qml
         Views/SettingRow.qml
         Views/SettingSection.qml
         Views/SettingSlider.qml
@@ -494,6 +495,8 @@ if (WIN32)
         Controllers/VolumeMixer.h
         Controllers/WindowEffects.cpp
         Controllers/WindowEffects.h
+        Controllers/WindowsNotifications.cpp
+        Controllers/WindowsNotifications.h
         Model/WinMediaProvider.cpp
         Model/WinMediaProvider.h
         packaging/MediaFlyouts.rc

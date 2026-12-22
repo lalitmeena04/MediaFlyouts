@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QHash>
+#include <QSet>
 #include <QString>
 #include <QVector>
 
@@ -27,6 +28,7 @@ struct PeripheralSnapshot {
         bool charging = false;
         QString category;
         QString connectionKind;
+        bool connectionStateKnown = true;
 };
 
 BatteryBucket bucketOf(int percent);
@@ -38,7 +40,11 @@ class BatteryAlertPolicy {
         static constexpr int kLowThreshold = 20;
         static constexpr int kVeryLowThreshold = 10;
 
-        QVector<PeripheralAlert> update(const QVector<PeripheralSnapshot>& snapshot, qint64 timestampMs);
+        QVector<PeripheralAlert> update(const QVector<PeripheralSnapshot>& snapshot, qint64 timestampMs,
+                                        const QSet<QString>* confirmableNames = nullptr);
+        qint64 nextPendingDisconnectMs() const;
+        QSet<QString> pendingDisconnectNames() const;
+        QSet<QString> dueDisconnectNames(qint64 timestampMs) const;
 
         // Prevent alert spam from unstable Bluetooth links.
         void setDebounceMs(qint64 ms) { m_debounceMs = ms; }
@@ -54,6 +60,7 @@ class BatteryAlertPolicy {
                 // Keep briefly after missing snapshot. Ignore transient provider gaps.
                 bool present = true;
                 bool disconnectReported = false;
+                bool connectionStateKnown = true;
                 qint64 absentSinceMs = 0;
                 qint64 lastConnectionEventMs = 0;
                 QString category;

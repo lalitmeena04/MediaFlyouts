@@ -4,12 +4,17 @@
 #include <QObject>
 #include <QString>
 
+#include <memory>
+
 class QAction;
 class QSystemTrayIcon;
 class QMenu;
 class QTimer;
 class Settings;
 class Capabilities;
+#ifdef Q_OS_WIN
+class WindowsNotifications;
+#endif
 
 class TrayController : public QObject {
         Q_OBJECT
@@ -20,7 +25,11 @@ class TrayController : public QObject {
 
         void show();
         void notify(const QString& title, const QString& message);
+#ifdef Q_OS_WIN
+        void initializeNotifications();
+#endif
         void trackCapabilities(Capabilities* capabilities);
+        Q_INVOKABLE void quitApplication();
 
     public slots:
         void refreshIcon();
@@ -35,6 +44,7 @@ class TrayController : public QObject {
         void openMixerRequested();
         void reportBugRequested();
         void restartRequested();
+        void quitRequested();
 
     private:
         void applyVisibility();
@@ -48,4 +58,7 @@ class TrayController : public QObject {
         QTimer* m_singleClickTimer = nullptr;
         QList<QAction*> m_actions;
         QString m_iconResource;
+#ifdef Q_OS_WIN
+        std::unique_ptr<WindowsNotifications> m_notifications;
+#endif
 };

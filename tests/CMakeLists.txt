@@ -2,6 +2,8 @@
 qt_add_library(mediaflyout_testlib STATIC
     ${CMAKE_SOURCE_DIR}/Controllers/NowPlaying.cpp
     ${CMAKE_SOURCE_DIR}/Controllers/NowPlaying.h
+    ${CMAKE_SOURCE_DIR}/Controllers/MonitorMapper.cpp
+    ${CMAKE_SOURCE_DIR}/Controllers/MonitorMapper.h
     ${CMAKE_SOURCE_DIR}/Controllers/QmlLogger.cpp
     ${CMAKE_SOURCE_DIR}/Controllers/QmlLogger.h
     ${CMAKE_SOURCE_DIR}/Controllers/BrowserArtworkBridge.cpp
@@ -51,6 +53,10 @@ target_link_libraries(mediaflyout_testlib PUBLIC
     Qt6::Widgets
 )
 if(WIN32)
+    target_sources(mediaflyout_testlib PRIVATE
+        ${CMAKE_SOURCE_DIR}/Controllers/WindowsNotifications.cpp
+        ${CMAKE_SOURCE_DIR}/Controllers/WindowsNotifications.h
+    )
     # UpdateChecker uses Win32 shell and Store APIs.
     target_link_libraries(mediaflyout_testlib PUBLIC shell32 advapi32 WindowsApp.lib)
 endif()
@@ -172,7 +178,6 @@ if(WIN32)
         ${CMAKE_SOURCE_DIR}/Controllers/BatteryStatusController.cpp
         ${CMAKE_SOURCE_DIR}/Controllers/BluetoothConnectionWatcher.cpp
         ${CMAKE_SOURCE_DIR}/Controllers/HidChangeWatcher.cpp
-        ${CMAKE_SOURCE_DIR}/Controllers/MonitorMapper.cpp
         ${CMAKE_SOURCE_DIR}/Controllers/PeripheralAlerts.cpp
         ${CMAKE_SOURCE_DIR}/Controllers/PowerStatusController.cpp
         ${CMAKE_SOURCE_DIR}/Controllers/StoreLicensing.cpp

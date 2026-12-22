@@ -1,6 +1,9 @@
 #include "BatteryAlertPolicy.h"
+#include "Logging.h"
 
 #include <QSet>
+
+#include <algorithm>
 
 namespace mf {
 
@@ -30,8 +33,37 @@ QString bucketLabel(BatteryBucket bucket) {
     return QStringLiteral("Unknown");
 }
 
+qint64 BatteryAlertPolicy::nextPendingDisconnectMs() const {
+    qint64 next = -1;
+    for(auto it = m_devices.cbegin(); it != m_devices.cend(); ++it) {
+        if(it.value().present || it.value().disconnectReported)
+            continue;
+        const qint64 deadline = it.value().absentSinceMs + m_debounceMs;
+        if(next < 0 || deadline < next)
+            next = deadline;
+    }
+    return next;
+}
+
+QSet<QString> BatteryAlertPolicy::pendingDisconnectNames() const {
+    QSet<QString> names;
+    for(auto it = m_devices.cbegin(); it != m_devices.cend(); ++it)
+        if(!it.value().present && !it.value().disconnectReported)
+            names.insert(it.key());
+    return names;
+}
+
+QSet<QString> BatteryAlertPolicy::dueDisconnectNames(qint64 timestampMs) const {
+    QSet<QString> names;
+    for(auto it = m_devices.cbegin(); it != m_devices.cend(); ++it)
+        if(!it.value().present && !it.value().disconnectReported &&
+           timestampMs - it.value().absentSinceMs >= m_debounceMs)
+            names.insert(it.key());
+    return names;
+}
+
 QVector<PeripheralAlert> BatteryAlertPolicy::update(const QVector<PeripheralSnapshot>& snapshot,
-                                                     qint64 timestampMs) {
+                                                     qint64 timestampMs, const QSet<QString>* confirmableNames) {
     QVector<PeripheralAlert> alerts;
     QSet<QString> present;
 
@@ -40,9 +72,22 @@ QVector<PeripheralAlert> BatteryAlertPolicy::update(const QVector<PeripheralSnap
         const bool known = m_devices.contains(device.name);
         DeviceState state = m_devices.value(device.name);
         const bool reappeared = known && !state.present;
+        const bool wasUncertain = known && !state.connectionStateKnown;
 
-        if((!known || (reappeared && state.disconnectReported)) && m_seeded) {
-            if(timestampMs - state.lastConnectionEventMs >= m_debounceMs) {
+        if(!device.connectionStateKnown) {
+            if(!wasUncertain)
+                LOG_INFO("peripheral alert: device={} connection state unknown", device.name.toStdString());
+            state.present = true;
+            state.disconnectReported = false;
+            state.connectionStateKnown = false;
+            state.absentSinceMs = 0;
+            m_devices.insert(device.name, state);
+            continue;
+        }
+
+        if(!wasUncertain && (!known || (reappeared && state.disconnectReported)) && m_seeded) {
+            if((reappeared && state.disconnectReported) ||
+               timestampMs - state.lastConnectionEventMs >= m_debounceMs) {
                 alerts.append({PeripheralEvent::Connected, device.name, device.percent, bucketOf(device.percent),
                                device.category, device.connectionKind, device.charging});
                 state.lastConnectionEventMs = timestampMs;
@@ -50,9 +95,10 @@ QVector<PeripheralAlert> BatteryAlertPolicy::update(const QVector<PeripheralSnap
         }
         state.present = true;
         state.disconnectReported = false;
+        state.connectionStateKnown = true;
         state.absentSinceMs = 0;
 
-        if(known && !reappeared && device.charging != state.charging) {
+        if(known && !reappeared && !wasUncertain && device.charging != state.charging) {
             alerts.append({device.charging ? PeripheralEvent::ChargingStarted : PeripheralEvent::ChargingStopped,
                            device.name, device.percent, bucketOf(device.percent), device.category,
                            device.connectionKind, device.charging});
@@ -89,9 +135,14 @@ QVector<PeripheralAlert> BatteryAlertPolicy::update(const QVector<PeripheralSnap
             ++it;
             continue;
         }
+        if(!it.value().connectionStateKnown) {
+            it = m_devices.erase(it);
+            continue;
+        }
         if(!it.value().present) {
             if(!it.value().disconnectReported &&
-               timestampMs - it.value().absentSinceMs >= m_debounceMs) {
+               timestampMs - it.value().absentSinceMs >= m_debounceMs &&
+               (!confirmableNames || confirmableNames->contains(it.key()))) {
                 alerts.append({PeripheralEvent::Disconnected, it.key(), it.value().percent,
                                bucketOf(it.value().percent), it.value().category, it.value().connectionKind,
                                it.value().charging});
@@ -110,6 +161,10 @@ QVector<PeripheralAlert> BatteryAlertPolicy::update(const QVector<PeripheralSnap
         ++it;
     }
 
+    std::stable_sort(alerts.begin(), alerts.end(), [](const PeripheralAlert& left, const PeripheralAlert& right) {
+        const int folded = QString::compare(left.deviceName, right.deviceName, Qt::CaseInsensitive);
+        return folded == 0 ? left.deviceName < right.deviceName : folded < 0;
+    });
     m_seeded = true;
     return alerts;
 }

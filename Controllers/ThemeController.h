@@ -25,6 +25,8 @@ class ThemeController : public QObject {
         Q_PROPERTY(QColor textMuted READ textMuted NOTIFY changed)
         Q_PROPERTY(QColor accent READ accent NOTIFY changed)
         Q_PROPERTY(QColor accentText READ accentText NOTIFY changed)
+        Q_PROPERTY(QColor accentControl READ accentControl NOTIFY changed)
+        Q_PROPERTY(QColor accentControlText READ accentControlText NOTIFY changed)
         Q_PROPERTY(QColor accentSoft READ accentSoft NOTIFY changed)
         Q_PROPERTY(QColor accentBadge READ accentBadge NOTIFY changed)
         Q_PROPERTY(QColor artPlaceholder READ artPlaceholder NOTIFY changed)
@@ -47,6 +49,8 @@ class ThemeController : public QObject {
         QColor textMuted() const;
         QColor accent() const;
         QColor accentText() const;
+        QColor accentControl() const;
+        QColor accentControlText() const;
         QColor accentSoft() const;
         QColor accentBadge() const;
         QColor artPlaceholder() const;

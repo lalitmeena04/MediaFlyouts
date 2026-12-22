@@ -17,6 +17,9 @@
 #include "InstallSource.h"
 #include "Logging.h"
 #include "Settings.h"
+#ifdef Q_OS_WIN
+#include "WindowsNotifications.h"
+#endif
 
 namespace {
 
@@ -84,7 +87,7 @@ TrayController::TrayController(const QString& iconFamily, Settings* settings, QO
         QDesktopServices::openUrl(QUrl::fromLocalFile(dir));
     });
     connect(restartAction, &QAction::triggered, this, &TrayController::restartRequested);
-    connect(quitAction, &QAction::triggered, qApp, &QApplication::quit);
+    connect(quitAction, &QAction::triggered, this, &TrayController::quitRequested);
 
     // Tray shows the app icon. The .ico holds every shell size.
     m_tray = new QSystemTrayIcon(mf::loadAppIcon(m_iconResource), this);
@@ -158,6 +161,11 @@ void TrayController::show() {
     applyVisibility();
 }
 
+void TrayController::quitApplication() {
+    LOG_INFO("tray: quit requested");
+    QApplication::quit();
+}
+
 void TrayController::refreshIcon() {
     if(!m_tray)
         return;
@@ -175,6 +183,22 @@ void TrayController::setIconResource(const QString& resource) {
 }
 
 void TrayController::notify(const QString& title, const QString& message) {
+#ifdef Q_OS_WIN
+    if(!m_notifications)
+        m_notifications = std::make_unique<WindowsNotifications>();
+    if(m_notifications->notify(title, message))
+        return;
+    LOG_WARN("tray: native notification failed; trying the tray notification");
+#endif
     if(m_tray)
         m_tray->showMessage(title, message);
 }
+
+#ifdef Q_OS_WIN
+void TrayController::initializeNotifications() {
+    if(!m_notifications)
+        m_notifications = std::make_unique<WindowsNotifications>();
+    if(!m_notifications->initialize())
+        LOG_WARN("tray: notification initialization failed; will retry on the next alert");
+}
+#endif

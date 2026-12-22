@@ -14,6 +14,8 @@ qt_add_executable(MediaFlyoutsShowcase
     ${CMAKE_SOURCE_DIR}/Controllers/BrowserArtworkImage.h
     ${CMAKE_SOURCE_DIR}/Controllers/NowPlaying.cpp
     ${CMAKE_SOURCE_DIR}/Controllers/NowPlaying.h
+    ${CMAKE_SOURCE_DIR}/Controllers/MonitorMapper.cpp
+    ${CMAKE_SOURCE_DIR}/Controllers/MonitorMapper.h
     ${CMAKE_SOURCE_DIR}/Controllers/ThemeController.cpp
     ${CMAKE_SOURCE_DIR}/Controllers/ThemeController.h
     ${CMAKE_SOURCE_DIR}/Model/AlbumArtProvider.cpp

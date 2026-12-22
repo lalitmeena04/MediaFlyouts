@@ -245,7 +245,9 @@ not match `VERSION.txt`.
   stays visible. Smoothing and hysteresis live in `mf::BackdropTone`.
 - **BatteryStatusController** — aggregates peripheral battery from all providers
   into one list for QML. Real providers poll on a worker thread; connect and
-  disconnect events arriving mid-poll are coalesced rather than dropped.
+  disconnect events arriving mid-poll are coalesced rather than dropped. The
+  quick refresh for receivers and wired devices also polls on a worker, so
+  device enumeration never blocks the GUI thread.
 - **BatteryProviders/** — one per transport: Bluetooth Classic (Hands-Free
   battery property), Bluetooth LE (GATT), Fast Pair (RFCOMM message stream),
   DualSense (raw HID), Razer (90-byte feature reports), Logitech (HID++,
@@ -259,4 +261,6 @@ not match `VERSION.txt`.
 - **PeripheralAlerts** — turns battery snapshots into connect / disconnect /
   low-battery events using `mf::BatteryAlertPolicy`; it also handles charging
   events, per-event settings, debounce and flyout/tray notification channels.
+  Its `visibleDevices` list retains missing devices until the disconnect is
+  confirmed, so the widget and flyout update together.
 - **QmlLogger** — exposes debug, info, warning and error logging methods to QML.

@@ -26,11 +26,17 @@ Left-click behavior (open Settings vs. show the flyout) is configurable; with th
 
 Open **Flyouts** in Settings for expandable Media, Volume, Lock Keys, Peripheral
 and Charger cards. Each card contains its own controls. Shared fullscreen,
-swipe and animation settings stay at the top. The shared position and monitor
-apply to Media, Now Playing and Lock Keys; Volume, Peripheral and Charger
-retain their own placement controls. **Use common monitor** applies the shared
-monitor to flyouts that are not docked above the taskbar widget. A flyout above
-the widget uses the widget's monitor, including for fullscreen detection.
+swipe and animation settings stay at the top. Turn on the switch beside
+**Flyout position** to apply one position to every flyout. Turn it off to set
+positions in the individual cards; Now Playing follows Media. Existing
+individual positions are kept when the common position is enabled.
+**Use common monitor** applies the shared monitor to flyouts that are not
+docked above the taskbar widget. A flyout above the widget uses the widget's
+monitor, including for fullscreen detection, so its monitor control is hidden.
+When Windows supplies a unique display identity, monitor choices follow that
+display as the list changes. If it disconnects, its choice is kept and the first
+available display is used until it reconnects. Displays without a unique
+identity use their position in the list.
 Search results and Home shortcuts expand
 the relevant card. Each flyout and widget card has its master switch in the
 header. The switch works while the card is collapsed; click the title or
@@ -221,14 +227,21 @@ or supported USB interfaces.
   on the Flyouts page.
 - Rename a device from the peripheral settings list. The custom name is shown
   in the widget, dashboard and flyouts; hidden devices are left out of lists and
-  alerts.
-- A **low battery** also raises a tray notification, so it isn't missed.
+  alerts. Devices appear alphabetically by their displayed name within each
+  connection section.
+- A **low battery** also raises a Windows notification, even if the tray icon is hidden.
+  Windows notification settings and Do not disturb can affect its display.
 
 Charging events can use the dedicated charger flyout when enabled.
 
 Battery alerts use a 20% low-battery threshold and a 10% very-low threshold,
 with hysteresis so the same warning is not repeated on every poll. Connect,
 disconnect, charging and low-battery events can be enabled independently.
+Some generic 2.4 GHz receivers reveal only that the receiver is plugged in, not
+whether its device is connected. These entries do not generate connection alerts.
+The AULA F75 receiver can report wireless activity. Sleep is treated as a
+disconnect, and waking is treated as a connection. After startup, its state
+is unknown until the receiver sends a status report.
 
 Not every device can report a battery: it needs one of the supported
 transports. A Bluetooth speaker with no microphone, for example, has no
@@ -242,6 +255,14 @@ captures.
 Open it from the tray menu. The sidebar groups settings into pages (Flyouts,
 Taskbar Widget, App Filtering, About, …). Use the **search
 box** to jump to any setting. Highlights:
+
+Changes on all pages stay in a draft until you select **Save**. Save and cancel
+appear when the draft has changes. Hold **Cancel** to discard them.
+When you close the dashboard, choose Save, Discard,
+or Keep editing. The same choice appears before quitting or restarting from
+the tray. Import and reset also change the draft; export includes the current
+draft. If another action changes the same setting, discard the draft and try
+again instead of overwriting it.
 
 - **Theme & accent** — light/dark/system, and a default / match-system / custom
   accent (or tint it from album art).

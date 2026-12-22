@@ -17,6 +17,7 @@
 #include <QNetworkReply>
 #include <QUrlQuery>
 #include <QWindow>
+#include <QXmlStreamReader>
 #include <cstring>
 #include <algorithm>
 
@@ -36,6 +37,7 @@
 #include "TaskbarInfo.h"
 #include "VolumeMixer.h"
 #include "WindowEffects.h"
+#include "WindowsNotifications.h"
 #include "WiredPeripheralRules.h"
 #include "Win32Util.h"
 
@@ -112,6 +114,22 @@ class FakeDiscordNetwork : public QNetworkAccessManager {
 };
 
 } // namespace
+
+TEST(Win32ControllersTest, NotificationPayloadPreservesTextAndEscapesXml) {
+    const QString title = QStringLiteral("Mouse & keyboard <low>");
+    const QString message = QString::fromUtf8("Battery: 9% \xE2\x80\x94 \"charge\"");
+    QXmlStreamReader xml(WindowsNotifications::toastXml(title, message));
+    QStringList text;
+    while(!xml.atEnd()) {
+        xml.readNext();
+        if(xml.isStartElement() && xml.name() == QLatin1String("text"))
+            text.append(xml.readElementText());
+    }
+    ASSERT_FALSE(xml.hasError()) << xml.errorString().toStdString();
+    ASSERT_EQ(text.size(), 2);
+    EXPECT_EQ(text.at(0), title);
+    EXPECT_EQ(text.at(1), message);
+}
 
 TEST(Win32ControllersTest, WindowRectToleratesNullWindow) {
     EXPECT_TRUE(mf::windowRect(nullptr).isNull());

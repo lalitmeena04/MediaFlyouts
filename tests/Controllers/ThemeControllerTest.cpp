@@ -79,6 +79,36 @@ TEST_F(ThemeControllerTest, AccentTextContrastsWithLightAndDarkAccents) {
     EXPECT_EQ(t.accentText(), QColor(Qt::white));
 }
 
+TEST_F(ThemeControllerTest, ControlAccentStaysVisibleAndTextRemainsReadable) {
+    Settings s;
+    s.setAccentMode(2);
+    ThemeController t(&s);
+    const auto luminance = [](const QColor& color) {
+        const auto linear = [](double value) {
+            return value <= 0.04045 ? value / 12.92 : std::pow((value + 0.055) / 1.055, 2.4);
+        };
+        return 0.2126 * linear(color.redF()) + 0.7152 * linear(color.greenF()) + 0.0722 * linear(color.blueF());
+    };
+    const auto contrast = [&](const QColor& a, const QColor& b) {
+        const double first = luminance(a);
+        const double second = luminance(b);
+        return (qMax(first, second) + 0.05) / (qMin(first, second) + 0.05);
+    };
+    for(int mode : {1, 2}) {
+        s.setAppTheme(mode);
+        for(const char* value : {"#000000", "#FFFFFF", "#1C262B", "#FF0000", "#1450DD", "#F0E040"}) {
+            s.setCustomAccent(QString::fromLatin1(value));
+            const QColor control = t.accentControl();
+            EXPECT_GE(contrast(control, t.card()), 3.0) << value;
+            EXPECT_GE(contrast(control, t.dark() ? t.track() : t.sidebar()), 3.0) << value;
+            EXPECT_GE(contrast(control, t.accentControlText()), 4.5) << value;
+        }
+    }
+    s.setAppTheme(2);
+    s.setCustomAccent(QStringLiteral("#F0E040"));
+    EXPECT_EQ(t.accentControl(), QColor("#F0E040"));
+}
+
 TEST_F(ThemeControllerTest, AccentBadgeFollowsAccentAndHasReadableText) {
     Settings s;
     s.setAccentMode(2);

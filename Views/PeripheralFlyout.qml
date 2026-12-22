@@ -41,7 +41,7 @@ FlyoutBase {
         if(!pro.peripheralFlyoutEnabled)
             return logBlocked("disabled")
         if(fullscreen.shouldBlock(settings.disableOnFullscreen,
-                                  settings.effectiveFlyoutMonitor(settings.peripheralFlyoutPosition, settings.peripheralFlyoutMonitor)))
+                                  settings.effectiveFlyoutMonitor(settings.effectiveFlyoutPosition(settings.peripheralFlyoutPosition), settings.peripheralFlyoutMonitor)))
             return logBlocked("fullscreen")
 
         var shown = []
@@ -51,7 +51,7 @@ FlyoutBase {
         if(shown.length === 0)
             return logBlocked("alerts-filtered")
 
-        root.alerts = shown
+        root.alerts = settings.sortedPeripherals(shown)
         present("peripheral-alert")
     }
 

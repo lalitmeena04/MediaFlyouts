@@ -28,6 +28,7 @@
 #include <QUrl>
 
 #include "AppIcon.h"
+#include "MonitorMapper.h"
 #include "NowPlaying.h"
 #include "Settings.h"
 #include "TestSupport/IsolatedSettings.h"
@@ -72,6 +73,135 @@ QQuickItem* findVisualItem(QQuickItem* parent, const QString& name) {
     return nullptr;
 }
 
+// Stands in for every context object the dashboard reads.
+const char kDashboardMockQml[] = R"(import QtQuick
+        QtObject {
+            property var devices: []
+            property var names: ["Display 1"]
+            property var languages: [{code: "", name: "System"}]
+            property var locked: ({nowPlayingStyles: false, perAppMixer: false,
+                peripheralBattery: false, taskbarWidgetOptions: false, visualizer: false})
+            property var unavailableNames: []
+            property bool degraded: false
+            property bool audioAvailable: true
+            property bool chargerAvailable: true
+            property bool lockKeysAvailable: true
+            property bool mediaSessionAvailable: true
+            property bool discordVoiceChannelEnabled: false
+            property bool configured: false
+            property bool connected: false
+            property bool connectionBusy: false
+            property bool voiceControlsAuthorized: false
+            property bool developmentAvailable: false
+            property bool available: false
+            property bool licensed: false
+            property bool gatingEnabled: false
+            property bool isPro: false
+            property bool isTrial: false
+            property bool canPurchase: false
+            property bool purchasing: false
+            property bool storeAvailable: false
+            property bool refreshing: false
+            property bool checking: false
+            property bool updateAvailable: false
+            property string status: ""
+            property string controlError: ""
+            property string price: ""
+            property string currentVersion: ""
+            property string latestVersion: ""
+            property string installKind: ""
+            property string installKindLabel: ""
+            property string lastReportPath: ""
+            property string proAddOnStoreId: ""
+            property int trialDaysLeft: 0
+            property int quitCount: 0
+            property int restartCount: 0
+            signal changed()
+            signal purchaseFinished(bool ok, string statusId, string storeId)
+            function setDarkFrame(window, dark) {}
+            function event(category, message) {}
+            function info(message) {}
+            function debug(message) {}
+            function widgetFits(monitor) { return true }
+            function canInstall(browser) { return false }
+            function manualSetupAvailable(browser) { return false }
+            function quitApplication() { quitCount++ }
+            function restart() { restartCount++ }
+        })";
+
+struct DashboardHarness {
+        Settings settings;
+        NowPlaying nowPlaying;
+        ThemeController theme{&settings, &nowPlaying};
+        SourceUrls sourceUrls;
+        QQmlEngine engine;
+        std::unique_ptr<QObject> mock;
+        std::unique_ptr<QObject> root;
+        QObject* dashboard = nullptr;
+        QQuickWindow* window = nullptr;
+
+        // Returns the QML error text. Empty means the dashboard exists.
+        QString create() {
+            engine.addUrlInterceptor(&sourceUrls);
+            engine.addImportPath(QStringLiteral(MEDIAFLYOUTS_QML_IMPORT_DIR));
+            QQmlComponent mockComponent(&engine);
+            mockComponent.setData(kDashboardMockQml, QUrl());
+            mock.reset(mockComponent.create());
+            if(!mock)
+                return mockComponent.errorString();
+            for(const char* name : {"batteryStatus", "monitors", "i18n", "entitlement", "capabilities", "pro",
+                                    "discordVoice", "browserIntegration", "donate", "updateChecker", "errorReporter",
+                                    "restarter", "tray", "whatsNew", "globalShortcuts", "taskbar", "log",
+                                    "windowEffects"})
+                engine.rootContext()->setContextProperty(QString::fromLatin1(name), mock.get());
+            engine.rootContext()->setContextProperty(QStringLiteral("settings"), &settings);
+            engine.rootContext()->setContextProperty(QStringLiteral("nowPlaying"), &nowPlaying);
+            engine.rootContext()->setContextProperty(QStringLiteral("theme"), &theme);
+            engine.rootContext()->setContextProperty(QStringLiteral("userGuideText"), QString());
+            QQmlComponent component(&engine);
+            component.setData(R"(import QtQuick
+        QtObject {
+            id: app
+            property var liveSettings: settings
+            property Dashboard dashboard: Dashboard { liveSettings: app.liveSettings }
+        })", QUrl::fromLocalFile(QStringLiteral(MEDIAFLYOUTS_SOURCE_DIR "/Views/DashboardTest.qml")));
+            root.reset(component.create());
+            if(!root)
+                return component.errorString();
+            dashboard = root->property("dashboard").value<QObject*>();
+            window = qobject_cast<QQuickWindow*>(dashboard);
+            return window ? QString() : QStringLiteral("The dashboard is not a window.");
+        }
+
+        Settings* draft() const {
+            return qobject_cast<Settings*>(dashboard->property("draftSettings").value<QObject*>());
+        }
+
+        int count(const char* name) const {
+            return mock->property(name).toInt();
+        }
+
+        bool popupOpen(const char* name) const {
+            const QObject* popup = dashboard->findChild<QObject*>(QString::fromLatin1(name));
+            return popup && popup->property("opened").toBool();
+        }
+
+        bool requestShutdown(const char* action) {
+            return QMetaObject::invokeMethod(dashboard, "requestShutdown",
+                                             Q_ARG(QVariant, QString::fromLatin1(action)))
+                && QTest::qWaitFor([this] { return popupOpen("closeSettingsDialog"); });
+        }
+
+        bool click(const char* name) {
+            auto* button = dashboard->findChild<QQuickItem*>(QString::fromLatin1(name));
+            if(!button || !button->isVisible())
+                return false;
+            QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
+                              button->mapToItem(window->contentItem(), button->boundingRect().center()).toPoint());
+            return true;
+        }
+};
+
 } // namespace
 
 TEST(QmlContractTest, DashboardCompilesWithoutQmlErrors) {
@@ -83,6 +213,380 @@ TEST(QmlContractTest, DashboardCompilesWithoutQmlErrors) {
                             QUrl::fromLocalFile(QStringLiteral(MEDIAFLYOUTS_SOURCE_DIR "/Views/Dashboard.qml")),
                             QQmlComponent::PreferSynchronous);
     ASSERT_TRUE(component.isReady()) << component.errorString().toStdString();
+}
+
+TEST(QmlContractTest, PeripheralSortingAcceptsJavascriptAlertArrays) {
+    mftest::clearUserSettings();
+    Settings settings;
+    settings.setPeripheralDisplayName(QStringLiteral("Mouse"), QStringLiteral("A mouse"));
+    QQmlEngine engine;
+    engine.rootContext()->setContextProperty(QStringLiteral("settings"), &settings);
+    QQmlComponent component(&engine);
+    component.setData(R"(import QtQuick
+        QtObject {
+            property var sorted: settings.sortedPeripherals([
+                {name: "Keyboard", event: "connected"},
+                {name: "Mouse", event: "disconnected"}
+            ])
+        })", QUrl());
+    std::unique_ptr<QObject> object(component.create());
+    ASSERT_TRUE(object) << component.errorString().toStdString();
+    const QVariantList sorted = object->property("sorted").toList();
+    ASSERT_EQ(sorted.size(), 2);
+    EXPECT_EQ(sorted[0].toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Mouse"));
+    EXPECT_EQ(sorted[1].toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Keyboard"));
+}
+
+TEST(QmlContractTest, DashboardShowsPageContentAndActionsWithinTheWindow) {
+    mftest::clearUserSettings();
+    DashboardHarness harness;
+    Settings& settings = harness.settings;
+    ThemeController& theme = harness.theme;
+    settings.setReduceMotion(true);
+    settings.setAppTheme(2);
+    settings.setAccentMode(1);
+    theme.setSystemAccent(QColor("#1C262B"));
+    const QString error = harness.create();
+    ASSERT_TRUE(error.isEmpty()) << error.toStdString();
+    QObject* const mock = harness.mock.get();
+    QObject* dashboard = harness.dashboard;
+    EXPECT_EQ(dashboard->property("liveSettings").value<QObject*>(), &settings);
+    mock->setProperty("devices", QVariantList{
+        QVariantMap{{QStringLiteral("name"), QStringLiteral("Mouse")},
+                    {QStringLiteral("connectionKind"), QStringLiteral("wireless")}},
+        QVariantMap{{QStringLiteral("name"), QStringLiteral("Keyboard")},
+                    {QStringLiteral("connectionKind"), QStringLiteral("wireless")}}});
+    auto alphabeticalDevices = [&dashboard] { return dashboard->property("alphabeticalDevices").toList(); };
+    ASSERT_EQ(alphabeticalDevices().size(), 2);
+    EXPECT_EQ(alphabeticalDevices()[0].toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Keyboard"));
+    settings.setPeripheralDisplayName(QStringLiteral("Mouse"), QStringLiteral("A mouse"));
+    ASSERT_EQ(alphabeticalDevices().size(), 2);
+    EXPECT_EQ(alphabeticalDevices()[0].toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Mouse"));
+    settings.setPeripheralDisplayName(QStringLiteral("Mouse"), QString());
+    mock->setProperty("devices", QVariantList{});
+    auto* window = qobject_cast<QQuickWindow*>(dashboard);
+    ASSERT_NE(window, nullptr);
+    window->show();
+    ASSERT_TRUE(QTest::qWaitForWindowExposed(window));
+    QCoreApplication::processEvents();
+    auto* scroll = findVisualItem(window->contentItem(), QStringLiteral("dashboardPageScroll"));
+    auto* content = findVisualItem(window->contentItem(), QStringLiteral("dashboardPageContent"));
+    auto* home = findVisualItem(window->contentItem(), QStringLiteral("dashboardHomePage"));
+    auto* actions = findVisualItem(window->contentItem(), QStringLiteral("dashboardSettingsActions"));
+    auto* actionSpacer = findVisualItem(window->contentItem(), QStringLiteral("dashboardActionSpacer"));
+    auto* discard = findVisualItem(window->contentItem(), QStringLiteral("discardSettingsButton"));
+    auto* save = findVisualItem(window->contentItem(), QStringLiteral("saveSettingsButton"));
+    ASSERT_NE(scroll, nullptr);
+    ASSERT_NE(content, nullptr);
+    ASSERT_NE(home, nullptr);
+    ASSERT_NE(actions, nullptr);
+    ASSERT_NE(actionSpacer, nullptr);
+    ASSERT_NE(discard, nullptr);
+    ASSERT_NE(save, nullptr);
+    EXPECT_EQ(discard->property("text").toString(), QStringLiteral("Cancel"));
+    EXPECT_EQ(scroll->parentItem(), actions->parentItem());
+    EXPECT_EQ(discard->parentItem(), save->parentItem());
+    EXPECT_EQ(discard->parentItem()->parentItem(), actions);
+    EXPECT_GT(scroll->height(), 200);
+    EXPECT_GT(content->height(), 0);
+    EXPECT_TRUE(home->isVisible());
+    EXPECT_GT(actions->height(), 0);
+    EXPECT_TRUE(scroll->isEnabled());
+    EXPECT_FALSE(actions->isVisible());
+    EXPECT_FALSE(discard->isVisible());
+    EXPECT_FALSE(save->isVisible());
+    EXPECT_EQ(actionSpacer->height(), 0);
+    auto* mediaIcon = findVisualItem(window->contentItem(), QStringLiteral("homeFeatureIcon-media"));
+    auto* mediaCard = findVisualItem(window->contentItem(), QStringLiteral("homeFeatureCard-media"));
+    ASSERT_NE(mediaIcon, nullptr);
+    ASSERT_NE(mediaCard, nullptr);
+    EXPECT_EQ(mediaIcon->property("color").value<QColor>(), theme.accent());
+
+    auto* flickable = scroll->property("contentItem").value<QObject*>();
+    ASSERT_NE(flickable, nullptr);
+    const QPoint wheelPoint = scroll->mapToItem(window->contentItem(),
+                                                QPointF(scroll->width() / 2, scroll->height() / 2)).toPoint();
+    QWheelEvent wheel(wheelPoint, window->mapToGlobal(wheelPoint), {}, QPoint(0, -120),
+                      Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+    QCoreApplication::sendEvent(window, &wheel);
+    EXPECT_TRUE(QTest::qWaitFor([flickable] { return flickable->property("contentY").toReal() > 0; }));
+    flickable->setProperty("contentY", 0);
+    QCoreApplication::processEvents();
+    QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
+                      mediaCard->mapToItem(window->contentItem(), mediaCard->boundingRect().center()).toPoint());
+    EXPECT_EQ(dashboard->property("currentIndex").toInt(), 1);
+    QCoreApplication::processEvents();
+    EXPECT_FALSE(home->isVisible());
+    EXPECT_GT(scroll->height(), 200);
+
+    auto* draft = qobject_cast<Settings*>(dashboard->property("draftSettings").value<QObject*>());
+    ASSERT_NE(draft, nullptr);
+    QTest::qWait(30);
+    flickable->setProperty("contentY", 0);
+    QCoreApplication::processEvents();
+    const qreal viewportHeight = scroll->height();
+    auto* fullscreenRow = findVisualItem(window->contentItem(), QStringLiteral("fullscreenSetting"));
+    ASSERT_NE(fullscreenRow, nullptr);
+    auto* fullscreenToggle = findVisualItem(fullscreenRow, QStringLiteral("settingToggle"));
+    ASSERT_NE(fullscreenToggle, nullptr);
+    EXPECT_TRUE(draft->disableOnFullscreen());
+    QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
+                      fullscreenToggle->mapToItem(window->contentItem(),
+                                                  fullscreenToggle->boundingRect().center()).toPoint());
+    EXPECT_FALSE(draft->disableOnFullscreen());
+    EXPECT_TRUE(settings.disableOnFullscreen());
+    EXPECT_TRUE(actions->isVisible());
+    EXPECT_TRUE(discard->isVisible());
+    EXPECT_TRUE(save->isVisible());
+    auto* progressFill = findVisualItem(discard, QStringLiteral("discardSettingsProgress"));
+    auto* progressTextClip = findVisualItem(discard, QStringLiteral("discardSettingsProgressTextClip"));
+    auto* progressText = findVisualItem(discard, QStringLiteral("discardSettingsProgressText"));
+    auto* saveBackground = findVisualItem(save, QStringLiteral("saveSettingsBackground"));
+    auto* saveText = save->property("contentItem").value<QObject*>();
+    ASSERT_NE(progressFill, nullptr);
+    ASSERT_NE(progressTextClip, nullptr);
+    ASSERT_NE(progressText, nullptr);
+    ASSERT_NE(saveBackground, nullptr);
+    ASSERT_NE(saveText, nullptr);
+    for(const QColor& accent : {QColor("#1C262B"), QColor("#C00000"), QColor("#F0E040")}) {
+        theme.setSystemAccent(accent);
+        EXPECT_EQ(progressFill->property("color").value<QColor>(), theme.accentControl());
+        EXPECT_EQ(saveBackground->property("color").value<QColor>(), theme.accentControl());
+        EXPECT_EQ(progressText->property("color").value<QColor>(), theme.accentControlText());
+        EXPECT_EQ(saveText->property("color").value<QColor>(), theme.accentControlText());
+    }
+    discard->setProperty("progress", 0.5);
+    EXPECT_NEAR(progressFill->width(), discard->width() * 0.5, 0.1);
+    EXPECT_GT(progressTextClip->width(), 0);
+    EXPECT_LT(progressTextClip->width(), progressText->width());
+    discard->setProperty("progress", 0.0);
+    EXPECT_TRUE(QTest::qWaitFor([save, discard] { return save->x() >= discard->x() + discard->width(); }));
+    EXPECT_GT(actionSpacer->height(), actions->height());
+    const QPointF actionBottom = actions->mapToItem(window->contentItem(), QPointF(0, actions->height()));
+    EXPECT_LE(actionBottom.y(), window->height());
+    EXPECT_EQ(scroll->height(), viewportHeight);
+    QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
+                      save->mapToItem(window->contentItem(), save->boundingRect().center()).toPoint());
+    EXPECT_FALSE(settings.disableOnFullscreen());
+    EXPECT_FALSE(draft->hasPendingChanges());
+    EXPECT_FALSE(actions->isVisible());
+    EXPECT_EQ(actionSpacer->height(), 0);
+
+    dashboard->setProperty("currentIndex", 4);
+    draft->setAccentMode(2);
+    draft->setCustomAccent(QStringLiteral("#D14981"));
+    QCoreApplication::processEvents();
+    auto* swatch = findVisualItem(window->contentItem(), QStringLiteral("customAccentSwatch"));
+    auto* chooseAccent = findVisualItem(window->contentItem(), QStringLiteral("chooseCustomAccent"));
+    auto* accentDialog = dashboard->findChild<QObject*>(QStringLiteral("customAccentDialog"));
+    ASSERT_NE(swatch, nullptr);
+    ASSERT_NE(chooseAccent, nullptr);
+    ASSERT_NE(accentDialog, nullptr);
+    EXPECT_EQ(swatch->property("color").value<QColor>(), QColor("#D14981"));
+    EXPECT_NE(theme.accent(), QColor("#D14981"));
+    ASSERT_TRUE(QMetaObject::invokeMethod(chooseAccent, "click"));
+    EXPECT_EQ(accentDialog->property("selectedColor").value<QColor>().rgb(), QColor("#D14981").rgb());
+    ASSERT_TRUE(QMetaObject::invokeMethod(accentDialog, "close"));
+    ASSERT_TRUE(QMetaObject::invokeMethod(save, "click"));
+    EXPECT_EQ(theme.accent(), QColor("#D14981"));
+    EXPECT_FALSE(actions->isVisible());
+    dashboard->setProperty("currentIndex", 1);
+    QCoreApplication::processEvents();
+
+    settings.setReduceMotion(false);
+    draft->setFlyoutDuration(5000);
+    EXPECT_TRUE(actions->isVisible());
+    EXPECT_LT(actions->property("reveal").toReal(), 1);
+    EXPECT_TRUE(QTest::qWaitFor([actions] { return actions->property("reveal").toReal() > 0.99; }));
+    const QPoint discardPoint = discard->mapToItem(window->contentItem(), discard->boundingRect().center()).toPoint();
+    QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, discardPoint);
+    EXPECT_TRUE(draft->hasPendingChanges());
+    QTest::mousePress(window, Qt::LeftButton, Qt::NoModifier, discardPoint);
+    QTest::qWait(900);
+    QTest::mouseRelease(window, Qt::LeftButton, Qt::NoModifier, discardPoint);
+    EXPECT_TRUE(QTest::qWaitFor([actions] { return !actions->isVisible(); }));
+    draft = qobject_cast<Settings*>(dashboard->property("draftSettings").value<QObject*>());
+    ASSERT_NE(draft, nullptr);
+    EXPECT_FALSE(draft->hasPendingChanges());
+    EXPECT_EQ(draft->flyoutDuration(), 4500);
+    settings.setReduceMotion(true);
+
+    draft->setPeripheralFlyoutEnabled(true);
+    draft->setChargerFlyoutEnabled(true);
+    for(const char* section : {"media", "volume", "lockKeys", "peripheral", "charger"})
+        ASSERT_TRUE(QMetaObject::invokeMethod(dashboard, "openSettings", Q_ARG(QVariant, 1),
+                                              Q_ARG(QVariant, QString::fromLatin1(section))));
+    QCoreApplication::processEvents();
+    auto* commonPosition = findVisualItem(window->contentItem(), QStringLiteral("commonFlyoutPosition"));
+    auto* commonMonitor = findVisualItem(window->contentItem(), QStringLiteral("commonFlyoutMonitor"));
+    auto* monitorToggle = findVisualItem(window->contentItem(), QStringLiteral("commonFlyoutMonitorToggle"));
+    ASSERT_NE(commonPosition, nullptr);
+    ASSERT_NE(commonMonitor, nullptr);
+    ASSERT_NE(monitorToggle, nullptr);
+    auto* combo = findVisualItem(commonPosition, QStringLiteral("settingDropDown"));
+    auto* toggle = findVisualItem(commonPosition, QStringLiteral("settingComboToggle"));
+    ASSERT_NE(combo, nullptr);
+    ASSERT_NE(toggle, nullptr);
+    EXPECT_TRUE(toggle->isVisible());
+    EXPECT_FALSE(combo->isEnabled());
+    for(const char* name : {"mediaFlyoutPosition", "volumeFlyoutPosition", "lockKeysFlyoutPosition",
+                            "peripheralFlyoutPosition", "chargerFlyoutPosition"}) {
+        auto* item = findVisualItem(window->contentItem(), QString::fromLatin1(name));
+        ASSERT_NE(item, nullptr) << name;
+        EXPECT_TRUE(item->isVisible()) << name;
+    }
+
+    draft->setFlyoutPosition(6);
+    ASSERT_TRUE(QMetaObject::invokeMethod(toggle, "click"));
+    QCoreApplication::processEvents();
+    EXPECT_TRUE(draft->flyoutPositionOverrideEnabled());
+    EXPECT_FALSE(settings.flyoutPositionOverrideEnabled());
+    EXPECT_TRUE(combo->isEnabled());
+    EXPECT_FALSE(commonMonitor->isVisible());
+    EXPECT_FALSE(monitorToggle->isVisible());
+    for(const char* name : {"mediaFlyoutPosition", "volumeFlyoutPosition", "lockKeysFlyoutPosition",
+                            "peripheralFlyoutPosition", "chargerFlyoutPosition", "volumeFlyoutMonitor",
+                            "peripheralFlyoutMonitor", "chargerFlyoutMonitor"}) {
+        auto* item = findVisualItem(window->contentItem(), QString::fromLatin1(name));
+        ASSERT_NE(item, nullptr) << name;
+        EXPECT_FALSE(item->isVisible()) << name;
+    }
+    ASSERT_TRUE(QMetaObject::invokeMethod(toggle, "click"));
+    EXPECT_FALSE(draft->flyoutPositionOverrideEnabled());
+    draft->setFlyoutMonitorOverrideEnabled(true);
+    QCoreApplication::processEvents();
+    EXPECT_TRUE(commonMonitor->isVisible());
+    EXPECT_TRUE(monitorToggle->isVisible());
+    draft->setVolumeFlyoutPosition(6);
+    draft->setPeripheralFlyoutPosition(6);
+    draft->setChargerFlyoutPosition(6);
+    QCoreApplication::processEvents();
+    EXPECT_FALSE(commonMonitor->isVisible());
+    EXPECT_FALSE(monitorToggle->isVisible());
+    draft->setMediaFlyoutPosition(4);
+    QCoreApplication::processEvents();
+    EXPECT_TRUE(commonMonitor->isVisible());
+    EXPECT_FALSE(monitorToggle->isVisible());
+    draft->setMediaFlyoutPosition(6);
+    draft->setLockKeysFlyoutPosition(4);
+    QCoreApplication::processEvents();
+    EXPECT_TRUE(commonMonitor->isVisible());
+    draft->setLockKeysFlyoutPosition(6);
+    draft->setFlyoutMonitorOverrideEnabled(false);
+    draft->setVolumeFlyoutPosition(4);
+    QCoreApplication::processEvents();
+    EXPECT_FALSE(commonMonitor->isVisible());
+    EXPECT_TRUE(monitorToggle->isVisible());
+    auto* volumeMonitor = findVisualItem(window->contentItem(), QStringLiteral("volumeFlyoutMonitor"));
+    ASSERT_NE(volumeMonitor, nullptr);
+    EXPECT_TRUE(volumeMonitor->isVisible());
+}
+
+TEST(QmlContractTest, DashboardShutdownSavesPendingEditsOnlyWhenTheSaveSucceeds) {
+    mftest::clearUserSettings();
+    DashboardHarness harness;
+    harness.settings.setReduceMotion(true);
+    const QString error = harness.create();
+    ASSERT_TRUE(error.isEmpty()) << error.toStdString();
+    harness.window->show();
+    ASSERT_TRUE(QTest::qWaitForWindowExposed(harness.window));
+    Settings* draft = harness.draft();
+    ASSERT_NE(draft, nullptr);
+    const int duration = harness.settings.flyoutDuration();
+    draft->setDisableOnFullscreen(false);
+    draft->setFlyoutDuration(duration + 500);
+    // A different live value for the same key makes the save fail.
+    harness.settings.setFlyoutDuration(duration + 1000);
+
+    ASSERT_TRUE(harness.requestShutdown("quit"));
+    ASSERT_TRUE(harness.click("closeSettingsSave"));
+    EXPECT_TRUE(QTest::qWaitFor([&] { return harness.popupOpen("settingsErrorDialog"); }));
+    EXPECT_TRUE(harness.popupOpen("closeSettingsDialog"));
+    EXPECT_EQ(harness.count("quitCount"), 0);
+    EXPECT_TRUE(harness.window->isVisible());
+    EXPECT_EQ(harness.draft(), draft);
+    EXPECT_TRUE(draft->hasPendingChanges());
+    EXPECT_TRUE(harness.settings.disableOnFullscreen());
+    EXPECT_EQ(harness.settings.flyoutDuration(), duration + 1000);
+
+    auto* errorDialog = harness.dashboard->findChild<QObject*>(QStringLiteral("settingsErrorDialog"));
+    ASSERT_NE(errorDialog, nullptr);
+    ASSERT_TRUE(QMetaObject::invokeMethod(errorDialog, "close"));
+    ASSERT_TRUE(QTest::qWaitFor([&] { return !harness.popupOpen("settingsErrorDialog"); }));
+    harness.settings.setFlyoutDuration(duration + 500);
+    ASSERT_TRUE(harness.click("closeSettingsSave"));
+    EXPECT_TRUE(QTest::qWaitFor([&] { return !harness.window->isVisible(); }));
+    EXPECT_FALSE(harness.popupOpen("closeSettingsDialog"));
+    EXPECT_EQ(harness.count("quitCount"), 1);
+    EXPECT_EQ(harness.count("restartCount"), 0);
+    EXPECT_EQ(harness.draft(), nullptr);
+    EXPECT_FALSE(harness.settings.disableOnFullscreen());
+    EXPECT_EQ(harness.settings.flyoutDuration(), duration + 500);
+}
+
+TEST(QmlContractTest, DashboardShutdownDiscardLeavesLiveSettingsUnchanged) {
+    mftest::clearUserSettings();
+    DashboardHarness harness;
+    harness.settings.setReduceMotion(true);
+    const QString error = harness.create();
+    ASSERT_TRUE(error.isEmpty()) << error.toStdString();
+    harness.window->show();
+    ASSERT_TRUE(QTest::qWaitForWindowExposed(harness.window));
+    Settings* draft = harness.draft();
+    ASSERT_NE(draft, nullptr);
+    draft->setDisableOnFullscreen(false);
+
+    ASSERT_TRUE(harness.requestShutdown("restart"));
+    ASSERT_TRUE(harness.click("closeSettingsDiscard"));
+    EXPECT_TRUE(QTest::qWaitFor([&] { return !harness.window->isVisible(); }));
+    EXPECT_FALSE(harness.popupOpen("closeSettingsDialog"));
+    EXPECT_EQ(harness.count("restartCount"), 1);
+    EXPECT_EQ(harness.count("quitCount"), 0);
+    EXPECT_EQ(harness.draft(), nullptr);
+    EXPECT_TRUE(harness.settings.disableOnFullscreen());
+    Settings stored;
+    EXPECT_TRUE(stored.disableOnFullscreen());
+}
+
+TEST(QmlContractTest, DashboardShutdownStaysOpenOnKeepEditingOrEscape) {
+    mftest::clearUserSettings();
+    DashboardHarness harness;
+    harness.settings.setReduceMotion(true);
+    const QString error = harness.create();
+    ASSERT_TRUE(error.isEmpty()) << error.toStdString();
+    harness.window->show();
+    ASSERT_TRUE(QTest::qWaitForWindowExposed(harness.window));
+    Settings* draft = harness.draft();
+    ASSERT_NE(draft, nullptr);
+    draft->setDisableOnFullscreen(false);
+    auto expectStillEditing = [&] {
+        EXPECT_FALSE(harness.popupOpen("closeSettingsDialog"));
+        EXPECT_TRUE(harness.window->isVisible());
+        EXPECT_EQ(harness.count("quitCount"), 0);
+        EXPECT_EQ(harness.count("restartCount"), 0);
+        EXPECT_EQ(harness.draft(), draft);
+        EXPECT_TRUE(draft->hasPendingChanges());
+        EXPECT_TRUE(harness.settings.disableOnFullscreen());
+    };
+
+    harness.window->close();
+    ASSERT_TRUE(QTest::qWaitFor([&] { return harness.popupOpen("closeSettingsDialog"); }));
+    ASSERT_TRUE(harness.click("closeSettingsKeepEditing"));
+    EXPECT_TRUE(QTest::qWaitFor([&] { return !harness.popupOpen("closeSettingsDialog"); }));
+    expectStillEditing();
+
+    ASSERT_TRUE(harness.requestShutdown("quit"));
+    QTest::keyClick(harness.window, Qt::Key_Escape);
+    EXPECT_TRUE(QTest::qWaitFor([&] { return !harness.popupOpen("closeSettingsDialog"); }));
+    expectStillEditing();
+
+    // The declined quit must not run on a later plain close.
+    draft->setDisableOnFullscreen(true);
+    ASSERT_FALSE(draft->hasPendingChanges());
+    harness.window->close();
+    EXPECT_TRUE(QTest::qWaitFor([&] { return !harness.window->isVisible(); }));
+    EXPECT_EQ(harness.count("quitCount"), 0);
+    EXPECT_EQ(harness.count("restartCount"), 0);
 }
 
 TEST(QmlContractTest, DashboardSeekbarRespectsInteractiveSettingAndSeeks) {
@@ -766,7 +1270,7 @@ TEST(QmlContractTest, CanceledMediaSeekResumesAutoHideUnlessPinned) {
     EXPECT_EQ(seekTrack->property("dragFraction").toDouble(), 0.5);
     QTest::qWait(300);
     EXPECT_TRUE(flyout->property("visible").toBool());
-    ASSERT_TRUE(QMetaObject::invokeMethod(seek, "canceled"));
+    ASSERT_TRUE(QMetaObject::invokeMethod(seek, "scrubCanceled"));
     EXPECT_EQ(seekTrack->property("dragFraction").toDouble(), -1);
     ASSERT_TRUE(QTest::qWaitFor([&flyout] { return !flyout->property("visible").toBool(); }, 2000));
     expectContains(platformObject->property("events").toString(), QStringLiteral("reason=seek-canceled"));
@@ -775,10 +1279,13 @@ TEST(QmlContractTest, CanceledMediaSeekResumesAutoHideUnlessPinned) {
     ASSERT_TRUE(QMetaObject::invokeMethod(flyout.get(), "showFlyout", Q_ARG(QVariant, false),
                                           Q_ARG(QVariant, false), Q_ARG(QVariant, QStringLiteral("test"))));
     ASSERT_TRUE(QMetaObject::invokeMethod(seek, "scrubStarted", Q_ARG(double, 0.5)));
-    ASSERT_TRUE(QMetaObject::invokeMethod(seek, "canceled"));
+    ASSERT_TRUE(QMetaObject::invokeMethod(seek, "scrubCanceled"));
     EXPECT_EQ(seekTrack->property("dragFraction").toDouble(), -1);
     QTest::qWait(300);
     EXPECT_TRUE(flyout->property("visible").toBool());
+    ASSERT_TRUE(QMetaObject::invokeMethod(flyout.get(), "stopAutoHide",
+                                          Q_ARG(QVariant, QStringLiteral("test-end"))));
+    flyout->setProperty("visible", false);
 }
 
 TEST(QmlContractTest, ResizingFlyoutKeepsItsScreenEdge) {
@@ -846,9 +1353,14 @@ TEST(QmlContractTest, FlyoutsAboveWidgetShareStackDespiteDifferentMonitorSetting
     QJSEngine js;
     const QJSValue setup = js.evaluate(R"(
         var Qt = { point: function(x, y) { return {x: x, y: y}; } };
-        var settings = { flyoutPosition: 6, flyoutMonitor: 0,
+        var settings = { flyoutPosition: 6, flyoutPositionOverrideEnabled: false,
+                         mediaFlyoutPosition: 6, lockKeysFlyoutPosition: 1,
+                         volumeFlyoutPosition: 2, chargerFlyoutPosition: 3, flyoutMonitor: 0,
                          peripheralFlyoutPosition: 6, peripheralFlyoutMonitor: 2,
                          taskbarWidgetMonitor: 2, taskbarWidgetSide: 0, taskbarWidgetOffset: 0,
+                         effectiveFlyoutPosition: function(position) {
+                             return this.flyoutPositionOverrideEnabled || position < 0 ? this.flyoutPosition : position;
+                         },
                          effectiveFlyoutMonitor: function(position, monitor) {
                              return position === 6 ? this.taskbarWidgetMonitor : monitor;
                          } };
@@ -858,7 +1370,7 @@ TEST(QmlContractTest, FlyoutsAboveWidgetShareStackDespiteDifferentMonitorSetting
         }
         var flyout = makeFlyout(380, 160);
         var peripheralFlyout = makeFlyout(192, 90);
-        var volumeFlyout = {}, chargerFlyout = {};
+        var volumeFlyout = {}, chargerFlyout = {}, lockKeysFlyout = {};
         var flyoutStack = [flyout, peripheralFlyout];
         var taskbarWidget = {width: 220, height: 40};
         var taskbar = {widgetPosition: function() { return Qt.point(100, 1000); }};
@@ -872,10 +1384,22 @@ TEST(QmlContractTest, FlyoutsAboveWidgetShareStackDespiteDifferentMonitorSetting
     EXPECT_EQ(above.toString(), QStringLiteral("20,828,114,728"));
 
     const QJSValue separate = js.evaluate(
-        QStringLiteral("settings.flyoutPosition = 4; settings.peripheralFlyoutPosition = 4;"
+        QStringLiteral("settings.mediaFlyoutPosition = 4; settings.peripheralFlyoutPosition = 4;"
                        "restack(); [flyout.x, flyout.y, peripheralFlyout.x, peripheralFlyout.y].join()"));
     ASSERT_FALSE(separate.isError()) << separate.toString().toStdString();
     EXPECT_EQ(separate.toString(), QStringLiteral("0,1000,2000,1000"));
+    const QJSValue positions = js.evaluate(QStringLiteral(
+        "settings.flyoutPositionOverrideEnabled = true;"
+        "[positionIndexFor(flyout), positionIndexFor(lockKeysFlyout), positionIndexFor(volumeFlyout),"
+        " positionIndexFor(peripheralFlyout), positionIndexFor(chargerFlyout)].join()"));
+    ASSERT_FALSE(positions.isError()) << positions.toString().toStdString();
+    EXPECT_EQ(positions.toString(), QStringLiteral("6,6,6,6,6"));
+    const QJSValue individual = js.evaluate(QStringLiteral(
+        "settings.flyoutPositionOverrideEnabled = false;"
+        "[positionIndexFor(flyout), positionIndexFor(lockKeysFlyout), positionIndexFor(volumeFlyout),"
+        " positionIndexFor(peripheralFlyout), positionIndexFor(chargerFlyout)].join()"));
+    ASSERT_FALSE(individual.isError()) << individual.toString().toStdString();
+    EXPECT_EQ(individual.toString(), QStringLiteral("4,1,2,4,3"));
 }
 
 TEST(QmlContractTest, SharedClickAndTransportComponentsReplaceInlineControls) {
@@ -1184,6 +1708,12 @@ TEST(QmlContractTest, WidgetHidesWiredDevicesUntilEnabled) {
     expectContains(dashboard, QStringLiteral("settings.setPeripheralSelected(modelData.name, value)"));
 }
 
+TEST(QmlContractTest, WidgetMarksUnknownReceiverConnections) {
+    const QString widget = loadSource("Views/PeripheralsWidget.qml");
+    expectContains(widget, QStringLiteral("modelData.connectionStateKnown === false"));
+    expectContains(widget, QStringLiteral("qsTranslate(\"Dashboard\", \"Unknown\")"));
+}
+
 TEST(QmlContractTest, CardUsesAlertCategoryAndTransport) {
     const QString source = loadSource("Views/PeripheralCard.qml");
 
@@ -1254,7 +1784,7 @@ TEST(QmlContractTest, FlyoutsPageKeepsSharedControlsAboveIndependentSections) {
 TEST(QmlContractTest, FlyoutNavigationExpandsItsSectionAndBoundsTheScrollPosition) {
     const QString source = loadSource("Views/Dashboard.qml");
     const int start = source.indexOf(QStringLiteral("function openSettings(page, section)"));
-    const int end = source.indexOf(QStringLiteral("readonly property var wirelessDevices"), start);
+    const int end = source.indexOf(QStringLiteral("function showUserGuide()"), start);
     ASSERT_GE(start, 0);
     ASSERT_GT(end, start);
     QJSEngine engine;
@@ -1365,7 +1895,7 @@ TEST(QmlContractTest, AboutPageOffersTheDownloadWhenAnUpdateExists) {
 
     expectContains(source, QStringLiteral("visible: updateChecker.updateAvailable"));
     expectContains(source, QStringLiteral("updateChecker.notifyUpdate()"));
-    expectContains(source, QStringLiteral("settings.skippedUpdateVersion = \"\""));
+    expectContains(source, QStringLiteral("liveSettings.skippedUpdateVersion = \"\""));
     EXPECT_FALSE(source.contains(QStringLiteral("openReleasePage")));
 }
 
@@ -1486,13 +2016,14 @@ TEST(QmlContractTest, AboutPageAndTrayCanRestartTheAppWithAReport) {
     expectContains(dashboard, QStringLiteral("restarter.restart()"));
     expectContains(dashboard, QStringLiteral("Save report and restart"));
     expectContains(dashboard, QStringLiteral("text: restarter.status"));
-    // The report comes first, so the session log survives the restart.
-    EXPECT_LT(dashboard.indexOf(QStringLiteral("errorReporter.createReport()")),
-              dashboard.indexOf(QStringLiteral("restarter.restart()")));
+    expectContains(dashboard, QStringLiteral("dash.requestShutdown(\"restart\")"));
 
     const QString app = loadSource("Views/App.qml");
     expectContains(app, QStringLiteral("function onRestartRequested()"));
-    expectContains(app, QStringLiteral("restarter.restart()"));
+    expectContains(app, QStringLiteral("dashboard.requestShutdown(\"restart\")"));
+    const QString restarter = loadSource("Controllers/AppRestarter.cpp");
+    EXPECT_LT(restarter.indexOf(QStringLiteral("m_reporter->createReport()")),
+              restarter.indexOf(QStringLiteral("QProcess::startDetached")));
 }
 
 TEST(QmlContractTest, DeviceIconsUseFluentWithFontAwesomeFallbackForMouse) {
@@ -1873,6 +2404,7 @@ TEST(QmlContractTest, PeripheralStackCanGroupConnectionTypesWithoutClippingOrCha
     platform.setData(R"(import QtQuick
         QtObject {
             property var devices: []
+            property var visibleDevices: devices
             signal changed()
             function widgetPosition(monitor, side, offset, width, height) { return Qt.point(offset, 100) }
             function geometry(monitor) { return Qt.rect(0, 0, 1920, 1080) }
@@ -1885,7 +2417,7 @@ TEST(QmlContractTest, PeripheralStackCanGroupConnectionTypesWithoutClippingOrCha
         })", QUrl());
     std::unique_ptr<QObject> mock(platform.create());
     ASSERT_TRUE(mock) << platform.errorString().toStdString();
-    for(const char* name : {"batteryStatus", "taskbar", "log", "fullscreen", "monitors", "taskbarBackdrop"})
+    for(const char* name : {"batteryStatus", "peripheralAlerts", "taskbar", "log", "fullscreen", "monitors", "taskbarBackdrop"})
         engine.rootContext()->setContextProperty(QString::fromLatin1(name), mock.get());
     engine.rootContext()->setContextProperty(QStringLiteral("settings"), &settings);
     engine.rootContext()->setContextProperty(QStringLiteral("pro"), &pro);
@@ -2238,6 +2770,8 @@ TEST(QmlContractTest, FlyoutBaseFlingsTheWindowOnSwipe) {
 
 TEST(QmlContractTest, AppStacksFlyoutsByHomePosition) {
     const QString app = loadSource("Views/App.qml");
+    expectContains(app, QStringLiteral("property var liveSettings: settings"));
+    expectContains(app, QStringLiteral("liveSettings: app.liveSettings"));
     EXPECT_EQ(app.count(QStringLiteral("f.placeAt(")), 2);
     EXPECT_FALSE(app.contains(QStringLiteral("f.x = ")));
     EXPECT_FALSE(app.contains(QStringLiteral("f.y = ")));
@@ -2264,11 +2798,6 @@ TEST(QmlContractTest, FlyoutsUsePeekAreaInsteadOfInlineHoverHandling) {
 TEST(QmlContractTest, RedundantFlyoutSettingsFollowDependencies) {
     const QString dashboard = loadSource("Views/Dashboard.qml");
 
-    expectContains(dashboard, QStringLiteral("visible: !settings.flyoutMonitorOverrideEnabled\n                                    && settings.volumeFlyoutPosition !== 6"));
-    expectContains(dashboard, QStringLiteral("visible: !settings.flyoutMonitorOverrideEnabled\n                                    && settings.peripheralFlyoutPosition !== 6"));
-    expectContains(dashboard, QStringLiteral("visible: !settings.flyoutMonitorOverrideEnabled\n                                    && settings.chargerFlyoutPosition !== 6"));
-    expectContains(dashboard, QStringLiteral("visible: settings.flyoutPosition !== 6\n                            || (settings.flyoutMonitorOverrideEnabled\n                                && (settings.volumeFlyoutPosition !== 6\n                                    || settings.peripheralFlyoutPosition !== 6\n                                    || settings.chargerFlyoutPosition !== 6))"));
-    expectContains(dashboard, QStringLiteral("visible: settings.volumeFlyoutPosition !== 6\n                            || settings.peripheralFlyoutPosition !== 6\n                            || settings.chargerFlyoutPosition !== 6"));
     expectContains(dashboard, QStringLiteral("visible: !settings.mediaFlyoutAlwaysDisplay"));
     expectContains(dashboard, QStringLiteral("visible: settings.nextUpEnabled"));
     expectContains(dashboard, QStringLiteral("visible: settings.flyoutAnimationSpeed !== 0"));
@@ -2276,17 +2805,31 @@ TEST(QmlContractTest, RedundantFlyoutSettingsFollowDependencies) {
 
 TEST(QmlContractTest, AllFlyoutFullscreenChecksUseEffectiveMonitor) {
     for(const auto& entry : {
-            std::pair{"Views/MediaFlyout.qml", "settings.flyoutPosition, settings.flyoutMonitor"},
-            std::pair{"Views/LockKeysFlyout.qml", "settings.flyoutPosition, settings.flyoutMonitor"},
-            std::pair{"Views/VolumeFlyout.qml", "settings.volumeFlyoutPosition, settings.volumeFlyoutMonitor"},
-            std::pair{"Views/PeripheralFlyout.qml", "settings.peripheralFlyoutPosition, settings.peripheralFlyoutMonitor"},
-            std::pair{"Views/ChargerFlyout.qml", "settings.chargerFlyoutPosition, settings.chargerFlyoutMonitor"}}) {
+            std::pair{"Views/MediaFlyout.qml", "settings.mediaFlyoutPosition), settings.flyoutMonitor"},
+            std::pair{"Views/LockKeysFlyout.qml", "settings.lockKeysFlyoutPosition), settings.flyoutMonitor"},
+            std::pair{"Views/VolumeFlyout.qml", "settings.volumeFlyoutPosition), settings.volumeFlyoutMonitor"},
+            std::pair{"Views/PeripheralFlyout.qml", "settings.peripheralFlyoutPosition), settings.peripheralFlyoutMonitor"},
+            std::pair{"Views/ChargerFlyout.qml", "settings.chargerFlyoutPosition), settings.chargerFlyoutMonitor"}}) {
         const QString source = loadSource(entry.first);
         expectContains(source, QStringLiteral("fullscreen.shouldBlock(settings.disableOnFullscreen,"));
-        expectContains(source, QStringLiteral("settings.effectiveFlyoutMonitor(%1)").arg(QLatin1String(entry.second)));
+        expectContains(source, QStringLiteral("settings.effectiveFlyoutMonitor(settings.effectiveFlyoutPosition(%1)").arg(QLatin1String(entry.second)));
     }
     expectContains(loadSource("Views/App.qml"),
                    QStringLiteral("settings.effectiveFlyoutMonitor(posIndex, monitorFor(f))"));
+}
+
+TEST(QmlContractTest, NativeOsdUsesEffectiveVolumeFlyoutPosition) {
+    const QString source = loadSource("MainControllerClass.cpp");
+    const int start = source.indexOf(QStringLiteral("&VolumeController::volumeChangedExternally"));
+    ASSERT_GE(start, 0);
+    const int end = source.indexOf(QStringLiteral("});"), start);
+    ASSERT_GT(end, start);
+    QString callback = source.mid(start, end - start);
+    callback.remove(QRegularExpression(QStringLiteral("\\s+")));
+    expectContains(callback, QStringLiteral(
+        "m_fullscreen->shouldBlock(m_settings->disableOnFullscreen(),"
+        "m_settings->effectiveFlyoutMonitor(m_settings->effectiveFlyoutPosition("
+        "m_settings->volumeFlyoutPosition()),m_settings->volumeFlyoutMonitor()))"));
 }
 
 TEST(QmlContractTest, AllFlyoutsRestackOnSizeChange) {
@@ -2303,11 +2846,15 @@ TEST(QmlContractTest, AllFlyoutsRestackOnSizeChange) {
     }
 }
 
-TEST(QmlContractTest, SettingComboUsesPillsBoundToTheCurrentSelection) {
+TEST(QmlContractTest, SettingPillsAreSeparateFromTheDropDown) {
     const QString combo = loadSource("Views/SettingCombo.qml");
-    expectContains(combo, QStringLiteral("model: root.dropDown ? [] : root.model"));
-    expectContains(combo, QStringLiteral("index === root.currentIndex"));
-    expectContains(combo, QStringLiteral("onClicked: root.activated(index)"));
+    const QString pill = loadSource("Views/SettingPill.qml");
+    expectContains(combo, QStringLiteral("ComboBox {"));
+    EXPECT_FALSE(combo.contains(QStringLiteral("settingPillSelection")));
+    expectContains(pill, QStringLiteral("model: root.model"));
+    expectContains(pill, QStringLiteral("index === root.currentIndex"));
+    expectContains(pill, QStringLiteral("onClicked: root.activated(index)"));
+    EXPECT_FALSE(pill.contains(QStringLiteral("ComboBox {")));
     const QString dashboard = loadSource("Views/Dashboard.qml");
     EXPECT_GE(dashboard.count(QStringLiteral("model: monitors.names")), 5);
 }
@@ -2321,8 +2868,14 @@ TEST(QmlContractTest, SelectedSettingsUseDropDowns) {
         const QString marker = QStringLiteral("label: qsTr(\"%1\")").arg(QLatin1String(label));
         const int start = dashboard.indexOf(marker);
         ASSERT_GE(start, 0) << label;
-        EXPECT_TRUE(dashboard.mid(start, marker.size() + 80).contains(QStringLiteral("dropDown: true"))) << label;
+        EXPECT_GT(dashboard.lastIndexOf(QStringLiteral("SettingCombo {"), start),
+                  dashboard.lastIndexOf(QStringLiteral("SettingPill {"), start)) << label;
     }
+    const QString onboarding = loadSource("Views/OnboardingWindow.qml");
+    const int language = onboarding.indexOf(QStringLiteral("label: qsTr(\"Language\")"));
+    ASSERT_GE(language, 0);
+    EXPECT_GT(onboarding.lastIndexOf(QStringLiteral("SettingCombo {"), language),
+              onboarding.lastIndexOf(QStringLiteral("SettingPill {"), language));
 }
 
 TEST(QmlContractTest, SettingDropDownRetainsSelectionWhenModelChanges) {
@@ -2334,6 +2887,9 @@ TEST(QmlContractTest, SettingDropDownRetainsSelectionWhenModelChanges) {
     engine.addUrlInterceptor(&sourceUrls);
     engine.addImportPath(QStringLiteral(MEDIAFLYOUTS_QML_IMPORT_DIR));
     engine.rootContext()->setContextProperty(QStringLiteral("theme"), &theme);
+    QQmlPropertyMap motion;
+    motion.insert(QStringLiteral("reduceMotion"), true);
+    engine.rootContext()->setContextProperty(QStringLiteral("settings"), &motion);
     QQmlComponent component(&engine,
                             QUrl::fromLocalFile(QStringLiteral(MEDIAFLYOUTS_SOURCE_DIR "/Views/SettingCombo.qml")));
     ASSERT_TRUE(component.isReady()) << component.errorString().toStdString();
@@ -2342,7 +2898,6 @@ TEST(QmlContractTest, SettingDropDownRetainsSelectionWhenModelChanges) {
     auto* item = qobject_cast<QQuickItem*>(control.get());
     ASSERT_NE(item, nullptr);
     item->setWidth(400);
-    control->setProperty("dropDown", true);
     control->setProperty("model", QStringList{QStringLiteral("First"), QStringLiteral("Second")});
     control->setProperty("currentIndex", 1);
     QCoreApplication::processEvents();
@@ -2360,7 +2915,23 @@ TEST(QmlContractTest, SettingDropDownRetainsSelectionWhenModelChanges) {
     EXPECT_EQ(activated.takeFirst().at(0).toInt(), 1);
 }
 
-TEST(QmlContractTest, SettingPillsFollowModelChangesAndEmitSelection) {
+TEST(QmlContractTest, MonitorDropDownTracksDisplayReorderingAndRemoval) {
+    mftest::clearUserSettings();
+    MonitorEntry first;
+    first.name = QStringLiteral("First");
+    first.stableId = QStringLiteral("first");
+    first.nativeRect = QRect(0, 0, 1920, 1080);
+    MonitorEntry second = first;
+    second.name = QStringLiteral("Second");
+    second.stableId = QStringLiteral("second");
+    QList<MonitorEntry> screens{first, second};
+    MonitorMapper monitors([&] { return screens; }, nullptr, 10);
+    QSignalSpy changed(&monitors, &MonitorMapper::changed);
+    Settings live;
+    live.setFlyoutMonitor(1);
+    live.setMonitorMapper(&monitors);
+    auto* draft = qobject_cast<Settings*>(live.createDraft());
+    ASSERT_NE(draft, nullptr);
     QObject theme;
     for(const char* name : {"textPrimary", "textTertiary", "accentBadge", "cardHover", "card", "accent", "border"})
         theme.setProperty(name, QColor(Qt::black));
@@ -2369,27 +2940,191 @@ TEST(QmlContractTest, SettingPillsFollowModelChangesAndEmitSelection) {
     engine.addUrlInterceptor(&sourceUrls);
     engine.addImportPath(QStringLiteral(MEDIAFLYOUTS_QML_IMPORT_DIR));
     engine.rootContext()->setContextProperty(QStringLiteral("theme"), &theme);
+    engine.rootContext()->setContextProperty(QStringLiteral("settings"), draft);
+    engine.rootContext()->setContextProperty(QStringLiteral("monitors"), &monitors);
+    QQmlComponent component(&engine);
+    component.setData(R"(import QtQuick
+        SettingCombo {
+            width: 400
+            model: monitors.names
+            currentIndex: settings.flyoutMonitor
+            onActivated: settings.flyoutMonitor = index
+        })", QUrl::fromLocalFile(QStringLiteral(MEDIAFLYOUTS_SOURCE_DIR "/Views/MonitorTest.qml")));
+    std::unique_ptr<QObject> control(component.create());
+    ASSERT_NE(control, nullptr) << component.errorString().toStdString();
+    auto* item = qobject_cast<QQuickItem*>(control.get());
+    ASSERT_NE(item, nullptr);
+    auto* combo = findVisualItem(item, QStringLiteral("settingDropDown"));
+    ASSERT_NE(combo, nullptr);
+    EXPECT_EQ(combo->property("currentIndex").toInt(), 1);
+
+    screens.swapItemsAt(0, 1);
+    monitors.refresh();
+    ASSERT_TRUE(changed.wait(500));
+    EXPECT_EQ(combo->property("currentIndex").toInt(), 0);
+    EXPECT_TRUE(combo->property("displayText").toString().contains(QStringLiteral("Second")));
+    EXPECT_FALSE(draft->hasPendingChanges());
+
+    screens.removeFirst();
+    monitors.refresh();
+    ASSERT_TRUE(changed.wait(500));
+    EXPECT_EQ(combo->property("count").toInt(), 1);
+    EXPECT_TRUE(combo->property("displayText").toString().contains(QStringLiteral("First")));
+    screens.append(second);
+    monitors.refresh();
+    ASSERT_TRUE(changed.wait(500));
+    EXPECT_EQ(combo->property("currentIndex").toInt(), 1);
+    EXPECT_TRUE(combo->property("displayText").toString().contains(QStringLiteral("Second")));
+    EXPECT_FALSE(draft->hasPendingChanges());
+}
+
+TEST(QmlContractTest, SettingPillsShowInitialSelectionAndTrackRecreatedDelegates) {
+    QQmlPropertyMap theme;
+    for(const char* name : {"textPrimary", "textSecondary", "textTertiary", "accentBadge", "accentSoft", "accentText",
+                            "accentControl", "accentControlText", "cardHover", "accent", "track", "sidebar"})
+        theme.insert(QString::fromLatin1(name), QColor(Qt::black));
+    theme.insert(QStringLiteral("dark"), true);
+    QQmlPropertyMap motion;
+    motion.insert(QStringLiteral("reduceMotion"), true);
+    SourceUrls sourceUrls;
+    QQmlEngine engine;
+    engine.addUrlInterceptor(&sourceUrls);
+    engine.addImportPath(QStringLiteral(MEDIAFLYOUTS_QML_IMPORT_DIR));
+    engine.rootContext()->setContextProperty(QStringLiteral("theme"), &theme);
+    engine.rootContext()->setContextProperty(QStringLiteral("settings"), &motion);
     QQmlComponent component(&engine,
-                            QUrl::fromLocalFile(QStringLiteral(MEDIAFLYOUTS_SOURCE_DIR "/Views/SettingCombo.qml")));
+                            QUrl::fromLocalFile(QStringLiteral(MEDIAFLYOUTS_SOURCE_DIR "/Views/SettingPill.qml")));
+    ASSERT_TRUE(component.isReady()) << component.errorString().toStdString();
+    const QVariantMap initialProperties{
+        {QStringLiteral("width"), 600},
+        {QStringLiteral("model"), QStringList{QStringLiteral("Left"), QStringLiteral("Center"), QStringLiteral("Right")}},
+        {QStringLiteral("currentIndex"), 2},
+    };
+    std::unique_ptr<QObject> control(component.createWithInitialProperties(initialProperties));
+    ASSERT_NE(control, nullptr) << component.errorString().toStdString();
+    auto* item = qobject_cast<QQuickItem*>(control.get());
+    ASSERT_NE(item, nullptr);
+    auto* selection = findVisualItem(item, QStringLiteral("settingPillSelection"));
+    ASSERT_NE(selection, nullptr);
+    const auto selectedHasHighlight = [&] {
+        auto* selected = findVisualItem(item, QStringLiteral("settingPill-2"));
+        return selected && selection->isVisible() && selected->width() > 0
+            && selection->width() == selected->width()
+            && selection->x() == selected->x() + selected->parentItem()->x();
+    };
+    EXPECT_TRUE(QTest::qWaitFor(selectedHasHighlight));
+    control->setProperty("model", QStringList{});
+    QCoreApplication::processEvents();
+    EXPECT_FALSE(selection->isVisible());
+    control->setProperty("model",
+                         QStringList{QStringLiteral("Small"), QStringLiteral("Standard"), QStringLiteral("Large")});
+    EXPECT_TRUE(QTest::qWaitFor(selectedHasHighlight));
+    QQmlComponent modelComponent(&engine);
+    modelComponent.setData(R"(
+        import QtQml
+        import QtQml.Models
+        QtObject {
+            property ListModel list: ListModel {
+                ListElement { text: "One" }
+                ListElement { text: "Two" }
+                ListElement { text: "Three" }
+            }
+            function insertItem() { list.insert(0, {text: "New"}) }
+            function moveItem() { list.move(0, 3, 1) }
+        }
+    )", QUrl());
+    ASSERT_TRUE(modelComponent.isReady()) << modelComponent.errorString().toStdString();
+    std::unique_ptr<QObject> model(modelComponent.create());
+    ASSERT_NE(model, nullptr) << modelComponent.errorString().toStdString();
+    control->setProperty("model", model->property("list"));
+    EXPECT_TRUE(QTest::qWaitFor(selectedHasHighlight));
+    ASSERT_TRUE(QMetaObject::invokeMethod(model.get(), "insertItem"));
+    EXPECT_TRUE(QTest::qWaitFor(selectedHasHighlight));
+    ASSERT_TRUE(QMetaObject::invokeMethod(model.get(), "moveItem"));
+    EXPECT_TRUE(QTest::qWaitFor(selectedHasHighlight));
+}
+
+TEST(QmlContractTest, SettingPillsFollowModelChangesAndEmitSelection) {
+    QQmlPropertyMap theme;
+    for(const char* name : {"textPrimary", "textSecondary", "textTertiary", "accentBadge", "accentText", "cardHover",
+                            "accentControl", "accentControlText", "card", "accent", "border", "track", "sidebar"})
+        theme.insert(QString::fromLatin1(name), QColor(Qt::black));
+    theme.insert(QStringLiteral("dark"), true);
+    theme.insert(QStringLiteral("accentControl"), QColor("#A060E0"));
+    SourceUrls sourceUrls;
+    QQmlEngine engine;
+    engine.addUrlInterceptor(&sourceUrls);
+    engine.addImportPath(QStringLiteral(MEDIAFLYOUTS_QML_IMPORT_DIR));
+    engine.rootContext()->setContextProperty(QStringLiteral("theme"), &theme);
+    QQmlPropertyMap motion;
+    motion.insert(QStringLiteral("reduceMotion"), true);
+    engine.rootContext()->setContextProperty(QStringLiteral("settings"), &motion);
+    QQmlComponent component(&engine,
+                            QUrl::fromLocalFile(QStringLiteral(MEDIAFLYOUTS_SOURCE_DIR "/Views/SettingPill.qml")));
     ASSERT_TRUE(component.isReady()) << component.errorString().toStdString();
     std::unique_ptr<QObject> control(component.create());
     ASSERT_NE(control, nullptr) << component.errorString().toStdString();
     auto* item = qobject_cast<QQuickItem*>(control.get());
     ASSERT_NE(item, nullptr);
-    item->setWidth(400);
+    item->setWidth(600);
+    control->setProperty("label", QStringLiteral("Animation speed"));
+    control->setProperty("description", QStringLiteral("Choose how fast flyouts animate."));
     control->setProperty("model", QStringList{QStringLiteral("First"), QStringLiteral("Second")});
     control->setProperty("currentIndex", 1);
     QCoreApplication::processEvents();
     auto* second = findVisualItem(item, QStringLiteral("settingPill-1"));
     ASSERT_NE(second, nullptr);
     EXPECT_TRUE(second->property("selected").toBool());
+    auto* selection = findVisualItem(item, QStringLiteral("settingPillSelection"));
+    auto* capsule = findVisualItem(item, QStringLiteral("settingPillCapsule"));
+    auto* labels = findVisualItem(item, QStringLiteral("settingPillLabels"));
+    ASSERT_NE(selection, nullptr);
+    ASSERT_NE(capsule, nullptr);
+    ASSERT_NE(labels, nullptr);
+    EXPECT_FALSE(control->property("stacked").toBool());
+    EXPECT_EQ(capsule->x() + capsule->width(), item->width());
+    EXPECT_LE(labels->x() + labels->width(), capsule->x());
+    EXPECT_LT(capsule->y(), labels->y() + labels->height());
+    EXPECT_EQ(selection->property("color").value<QColor>(), QColor("#A060E0"));
+    theme.insert(QStringLiteral("accentControl"), QColor("#10A060"));
+    EXPECT_EQ(selection->property("color").value<QColor>(), QColor("#10A060"));
+    EXPECT_TRUE(selection->isVisible());
+    EXPECT_EQ(selection->x(), second->x() + second->parentItem()->x());
+    EXPECT_EQ(selection->width(), second->width());
     QSignalSpy activated(control.get(), SIGNAL(activated(int)));
     ASSERT_TRUE(QMetaObject::invokeMethod(second, "clicked"));
     ASSERT_EQ(activated.size(), 1);
     EXPECT_EQ(activated.takeFirst().at(0).toInt(), 1);
+    item->setWidth(160);
+    control->setProperty("model", QStringList{QStringLiteral("Long first option"), QStringLiteral("Long second option")});
+    QCoreApplication::processEvents();
+    QQuickItem* first = nullptr;
+    ASSERT_TRUE(QTest::qWaitFor([&] {
+        first = findVisualItem(item, QStringLiteral("settingPill-0"));
+        second = findVisualItem(item, QStringLiteral("settingPill-1"));
+        return first && second && first->property("text").toString() == QStringLiteral("Long first option")
+            && second->property("text").toString() == QStringLiteral("Long second option");
+    }));
+    auto* flow = first->parentItem();
+    ASSERT_NE(flow, nullptr);
+    ASSERT_EQ(flow, second->parentItem());
+    EXPECT_TRUE(control->property("stacked").toBool());
+    EXPECT_EQ(capsule->x() + capsule->width(), item->width());
+    EXPECT_GE(capsule->y(), labels->y() + labels->height());
+    ASSERT_TRUE(QMetaObject::invokeMethod(flow, "forceLayout"));
+    EXPECT_TRUE(QTest::qWaitFor([&] {
+        QMetaObject::invokeMethod(flow, "forceLayout");
+        return second->y() > first->y();
+    })) << "flow width=" << flow->width() << " first=" << first->width() << "x" << first->height()
+        << " second=" << second->width() << "x" << second->height();
+    EXPECT_EQ(selection->y(), second->y() + flow->y());
+    EXPECT_EQ(selection->width(), second->width());
+    EXPECT_LE(first->x() + first->width(), flow->width());
+    EXPECT_LE(second->x() + second->width(), flow->width());
     control->setProperty("model", QStringList{QStringLiteral("Only")});
     QCoreApplication::processEvents();
     EXPECT_EQ(findVisualItem(item, QStringLiteral("settingPill-1")), nullptr);
+    EXPECT_FALSE(selection->isVisible());
 }
 
 TEST(QmlContractTest, SliderShowsAnimatedValueAboveHandleWhileDragging) {
@@ -2457,6 +3192,33 @@ TEST(QmlContractTest, SliderShowsAnimatedValueAboveHandleWhileDragging) {
     EXPECT_FALSE(popup->property("visible").toBool());
     EXPECT_TRUE(valueLabel->isVisible());
     EXPECT_EQ(control->property("valueTilt").toDouble(), 0);
+}
+
+TEST(QmlContractTest, PeripheralRenameUsesTheSuppliedDraft) {
+    mftest::clearUserSettings();
+    Settings live;
+    auto* draft = qobject_cast<Settings*>(live.createDraft());
+    ASSERT_NE(draft, nullptr);
+    QObject theme;
+    for(const char* name : {"textPrimary", "textSecondary", "textTertiary", "textMuted", "card", "cardHover",
+                            "accent", "accentBadge", "border"})
+        theme.setProperty(name, QColor(Qt::black));
+    SourceUrls sourceUrls;
+    QQmlEngine engine;
+    engine.addUrlInterceptor(&sourceUrls);
+    engine.addImportPath(QStringLiteral(MEDIAFLYOUTS_QML_IMPORT_DIR));
+    engine.rootContext()->setContextProperty(QStringLiteral("theme"), &theme);
+    engine.rootContext()->setContextProperty(QStringLiteral("settings"), &live);
+    QQmlComponent component(&engine,
+                            QUrl::fromLocalFile(QStringLiteral(MEDIAFLYOUTS_SOURCE_DIR "/Views/PeripheralRow.qml")));
+    QVariantMap initial;
+    initial.insert(QStringLiteral("deviceName"), QStringLiteral("Mouse"));
+    initial.insert(QStringLiteral("settings"), QVariant::fromValue<QObject*>(draft));
+    std::unique_ptr<QObject> row(component.createWithInitialProperties(initial));
+    ASSERT_NE(row, nullptr) << component.errorString().toStdString();
+    ASSERT_TRUE(QMetaObject::invokeMethod(row.get(), "commit", Q_ARG(QVariant, QStringLiteral("Desk mouse"))));
+    EXPECT_EQ(draft->peripheralDisplayName(QStringLiteral("Mouse")), QStringLiteral("Desk mouse"));
+    EXPECT_EQ(live.peripheralDisplayName(QStringLiteral("Mouse")), QStringLiteral("Mouse"));
 }
 
 TEST(QmlContractTest, SettingsSwitchesUseReducedMotionAwareSquash) {
@@ -2759,7 +3521,7 @@ TEST(QmlContractTest, ProIconPickerIsOnlyForLicenceHolders) {
 }
 
 TEST(QmlContractTest, SettingRowsShowAProBadgeWhenLocked) {
-    for(const char* file : {"Views/SettingRow.qml", "Views/SettingCombo.qml", "Views/SettingSection.qml"}) {
+    for(const char* file : {"Views/SettingRow.qml", "Views/SettingCombo.qml", "Views/SettingPill.qml", "Views/SettingSection.qml"}) {
         const QString source = loadSource(file);
         expectContains(source, QStringLiteral("property bool locked: false"));
         expectContains(source, QStringLiteral("ProBadge {"));
@@ -2771,7 +3533,7 @@ TEST(QmlContractTest, SettingRowsShowAProBadgeWhenLocked) {
 // without a badge of their own.
 TEST(QmlContractTest, DependentRowsFollowTheParentLock) {
     for(const char* file :
-        {"Views/SettingRow.qml", "Views/SettingCombo.qml", "Views/SettingSlider.qml", "Views/PeripheralRow.qml"}) {
+        {"Views/SettingRow.qml", "Views/SettingCombo.qml", "Views/SettingPill.qml", "Views/SettingSlider.qml", "Views/PeripheralRow.qml"}) {
         const QString source = loadSource(file);
         expectContains(source, QStringLiteral("property bool parentLocked: false"));
         expectContains(source, QStringLiteral("parentLocked"));

@@ -3,6 +3,7 @@ import MediaFlyouts
 
 QtObject {
     id: app
+    property var liveSettings: settings
 
     property MediaFlyout flyout: MediaFlyout {
         onVisibleChanged: app.restack()
@@ -30,6 +31,7 @@ QtObject {
         onWidthChanged: app.restack()
     }
     property Dashboard dashboard: Dashboard {
+        liveSettings: app.liveSettings
         discordControlsAvailable: discordWidget !== null && discordWidget.eligible
         onDiscordControlsRequested: discordWidget.openAccessibleControls(dashboard)
     }
@@ -122,12 +124,14 @@ QtObject {
 
     function positionIndexFor(f) {
         if(f === volumeFlyout)
-            return settings.volumeFlyoutPosition
+            return settings.effectiveFlyoutPosition(settings.volumeFlyoutPosition)
         if(f === peripheralFlyout)
-            return settings.peripheralFlyoutPosition
+            return settings.effectiveFlyoutPosition(settings.peripheralFlyoutPosition)
         if(f === chargerFlyout)
-            return settings.chargerFlyoutPosition
-        return settings.flyoutPosition
+            return settings.effectiveFlyoutPosition(settings.chargerFlyoutPosition)
+        if(f === lockKeysFlyout)
+            return settings.effectiveFlyoutPosition(settings.lockKeysFlyoutPosition)
+        return settings.effectiveFlyoutPosition(settings.mediaFlyoutPosition)
     }
     function monitorFor(f) {
         if(f === volumeFlyout)
@@ -252,7 +256,12 @@ QtObject {
 
         function onRestartRequested() {
             log.event("App.tray", "action=restart")
-            restarter.restart()
+            dashboard.requestShutdown("restart")
+        }
+
+        function onQuitRequested() {
+            log.event("App.tray", "action=quit")
+            dashboard.requestShutdown("quit")
         }
     }
 

@@ -18,6 +18,9 @@ struct BatteryDeviceInfo {
         bool charging = false;
         // Field percent stores the lowest component.
         QVector<BatteryComponentInfo> components;
+        // A receiver alone cannot confirm its device is connected.
+        bool connectionStateKnown = true;
+        QString physicalId;
 };
 
 class IBatteryProvider {

@@ -36,6 +36,7 @@ QtObject {
     property QtObject log: QtObject {
         function debug(message) {}
         function info(message) {}
+        function event(category, message) {}
         function warn(message) { console.warn(message) }
         function error(message) { console.error(message) }
     }
@@ -163,6 +164,7 @@ QtObject {
 
     property QtObject peripheralAlerts: QtObject {
         property var pending: []
+        property var visibleDevices: world.batteryStatus.devices
         signal alertsRaised()
     }
 

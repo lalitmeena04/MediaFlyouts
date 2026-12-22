@@ -22,6 +22,7 @@ class TrayControllerQtTest : public QObject {
         void retranslateSwitchesMenuTexts();
         void languageChangedSignalDrivesRetranslate();
         void tooltipIsRetranslatedWithTheMenu();
+        void quitActionRequestsConfirmation();
 
     private:
         static QList<QAction*> menuActions(TrayController& controller);
@@ -115,6 +116,16 @@ void TrayControllerQtTest::tooltipIsRetranslatedWithTheMenu() {
     translator.apply(QStringLiteral("de"));
     controller.retranslate();
     QCOMPARE(tray->toolTip(), QStringLiteral("MediaFlyouts\nNicht verfügbar: Audiogeräte"));
+}
+
+void TrayControllerQtTest::quitActionRequestsConfirmation() {
+    Settings settings;
+    TrayController controller(QString(), &settings);
+    const auto actions = menuActions(controller);
+    QVERIFY(!actions.isEmpty());
+    QSignalSpy spy(&controller, &TrayController::quitRequested);
+    actions.last()->trigger();
+    QCOMPARE(spy.count(), 1);
 }
 
 QTEST_MAIN(TrayControllerQtTest)

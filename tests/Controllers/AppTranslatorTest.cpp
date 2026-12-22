@@ -71,6 +71,19 @@ TEST_F(AppTranslatorTest, ApplyLoadsTheRequestedLanguageAndTranslatesCppStrings)
     EXPECT_EQ(QCoreApplication::translate("TrayController", "Settings"), QStringLiteral("Einstellungen"));
 }
 
+TEST_F(AppTranslatorTest, RepairedDashboardTextLoadsFromEmbeddedCatalogs) {
+    AppTranslator translator;
+    const char* source = "All settings will return to their factory values when you save.";
+    for(const char* code : {"ar", "de", "es", "fr", "hi", "ja", "ko", "pt_BR", "zh_CN", "id"}) {
+        ASSERT_EQ(translator.apply(QString::fromLatin1(code)), QString::fromLatin1(code));
+        const QString text = QCoreApplication::translate("Dashboard", source);
+        EXPECT_FALSE(text.isEmpty()) << code;
+        EXPECT_NE(text, QString::fromLatin1(source)) << code;
+        EXPECT_FALSE(text.contains(QLatin1Char('?'))) << code;
+        EXPECT_FALSE(text.contains(QChar::ReplacementCharacter)) << code;
+    }
+}
+
 TEST_F(AppTranslatorTest, SwitchingBackToEnglishRestoresSourceText) {
     AppTranslator translator;
     translator.apply(QStringLiteral("fr"));
