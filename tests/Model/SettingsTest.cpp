@@ -81,6 +81,30 @@ TEST_F(SettingsTest, DraftPreservesOtherLiveChangesAndDetectsConflicts) {
     EXPECT_EQ(draft->saveDraft(), 0);
     EXPECT_EQ(live.flyoutDuration(), 6000);
     EXPECT_FALSE(live.mediaFlyoutEnabled());
+    EXPECT_FALSE(draft->mediaFlyoutEnabled());
+    EXPECT_FALSE(draft->hasPendingChanges());
+}
+
+TEST_F(SettingsTest, ImportedValueIsNotTreatedAsAnImplicitDefault) {
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QUrl path = QUrl::fromLocalFile(dir.filePath(QStringLiteral("import.ini")));
+    {
+        QSettings imported(path.toLocalFile(), QSettings::IniFormat);
+        imported.setValue(QStringLiteral("flyoutDuration"), 7000);
+        imported.sync();
+        ASSERT_EQ(imported.status(), QSettings::NoError);
+    }
+
+    Settings live;
+    auto* draft = qobject_cast<Settings*>(live.createDraft());
+    ASSERT_NE(draft, nullptr);
+    ASSERT_TRUE(draft->importFrom(path));
+    draft->setFlyoutDuration(5000);
+    draft->setFlyoutDuration(7000);
+    EXPECT_TRUE(draft->hasPendingChanges());
+    EXPECT_EQ(draft->saveDraft(), 0);
+    EXPECT_EQ(live.flyoutDuration(), 7000);
 }
 
 TEST_F(SettingsTest, DiscardingDraftDoesNotChangeLiveSettings) {

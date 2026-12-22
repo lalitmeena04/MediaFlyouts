@@ -92,6 +92,7 @@ void BatteryStatusController::refreshQuick() {
         refresh();
         return;
     }
+    ++m_quickGeneration;
     m_snapshots[m_quickProviderIndex] = m_providers[m_quickProviderIndex]->poll();
     if(m_quickWiredProviderIndex >= 0)
         m_snapshots[m_quickWiredProviderIndex] = m_providers[m_quickWiredProviderIndex]->poll();
@@ -116,7 +117,8 @@ void BatteryStatusController::refresh() {
         m_refreshing = true;
 
         auto* providers = &m_providers;
-        QThread* thread = QThread::create([this, providers] {
+        const quint64 quickGeneration = m_quickGeneration;
+        QThread* thread = QThread::create([this, providers, quickGeneration] {
             winrt::init_apartment(winrt::apartment_type::multi_threaded);
             QVector<QVector<BatteryDeviceInfo>> polled;
             for(auto& provider : *providers)
@@ -125,13 +127,22 @@ void BatteryStatusController::refresh() {
 
             QMetaObject::invokeMethod(
                 this,
-                [this, polled] {
+                [this, polled, quickGeneration] {
                     m_refreshing = false;
+                    const bool quickChanged = m_quickGeneration != quickGeneration;
+                    QVector<BatteryDeviceInfo> quickSnapshot;
+                    if(m_quickProviderIndex >= 0 && quickChanged)
+                        quickSnapshot = m_snapshots[m_quickProviderIndex];
+                    QVector<BatteryDeviceInfo> wiredSnapshot;
+                    if(m_quickWiredProviderIndex >= 0 && quickChanged)
+                        wiredSnapshot = m_snapshots[m_quickWiredProviderIndex];
                     m_snapshots = polled;
-                    if(m_quickProviderIndex >= 0)
-                        m_snapshots[m_quickProviderIndex] = m_providers[m_quickProviderIndex]->poll();
-                    if(m_quickWiredProviderIndex >= 0)
-                        m_snapshots[m_quickWiredProviderIndex] = m_providers[m_quickWiredProviderIndex]->poll();
+                    if(quickChanged) {
+                        if(m_quickProviderIndex >= 0)
+                            m_snapshots[m_quickProviderIndex] = quickSnapshot;
+                        if(m_quickWiredProviderIndex >= 0)
+                            m_snapshots[m_quickWiredProviderIndex] = wiredSnapshot;
+                    }
                     for(int index : {m_quickProviderIndex, m_quickWiredProviderIndex})
                         if(index >= 0)
                             for(const auto& device : m_snapshots[index])

@@ -53,4 +53,5 @@ class BatteryStatusController : public QObject {
         bool m_hasRefreshed = false;
         bool m_refreshing = false;
         bool m_refreshPending = false;
+        quint64 m_quickGeneration = 0;
 };

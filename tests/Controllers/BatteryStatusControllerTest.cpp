@@ -187,3 +187,23 @@ TEST(BatteryStatusControllerTest, QuickProviderUpdatesWhileAnotherProviderIsBloc
     EXPECT_EQ(devices[0].toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Mouse"));
     EXPECT_EQ(controller.devices().size(), 1);
 }
+
+TEST(BatteryStatusControllerTest, WorkerRefreshDoesNotPollQuickProvidersAgain) {
+    std::atomic<int> quickPolls{0};
+    std::vector<std::unique_ptr<IBatteryProvider>> providers;
+    providers.push_back(std::make_unique<FakeProvider>([&quickPolls] {
+        ++quickPolls;
+        return QVector<BatteryDeviceInfo>{{"Keyboard", -1, "wireless"}};
+    }));
+
+    BatteryStatusController controller(std::move(providers), nullptr, true, 0, {QStringLiteral("Keyboard")});
+    QTRY_VERIFY_WITH_TIMEOUT(controller.hasRefreshed(), 6000);
+    EXPECT_EQ(quickPolls.load(), 1);
+
+    controller.refreshQuick();
+    EXPECT_EQ(quickPolls.load(), 2);
+
+    controller.refresh();
+    QTRY_VERIFY_WITH_TIMEOUT(quickPolls.load() >= 3, 6000);
+    EXPECT_EQ(quickPolls.load(), 3);
+}

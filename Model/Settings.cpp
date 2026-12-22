@@ -177,9 +177,19 @@ int Settings::saveDraft() {
         emit live->changed();
         return 2;
     }
-    m_draftBaseline = edited;
-    m_draftImplicitValues.clear();
     live->reload();
+    const QVariantMap merged = settingsSnapshot(live->m_store);
+    m_store.clear();
+    for(auto it = merged.cbegin(); it != merged.cend(); ++it)
+        m_store.setValue(it.key(), it.value());
+    m_store.sync();
+    if(m_store.status() != QSettings::NoError) {
+        LOG_ERROR("settings: cannot refresh draft after save (status={})", static_cast<int>(m_store.status()));
+        return 2;
+    }
+    reload();
+    m_draftBaseline = settingsSnapshot(m_store);
+    m_draftImplicitValues.clear();
     emit live->changed();
     emit changed();
     LOG_INFO("settings: saved {} draft keys", changedKeys.size());
@@ -305,7 +315,8 @@ void Settings::assign(const char* key, T& field, const T& value) {
     if(field == value)
         return;
     const QString name = QString::fromLatin1(key);
-    if(m_liveSettings && !m_draftBaseline.contains(name) && !m_draftImplicitValues.contains(name))
+    if(m_liveSettings && !m_draftBaseline.contains(name) && !m_store.contains(name)
+       && !m_draftImplicitValues.contains(name))
         m_draftImplicitValues.insert(name, QVariant::fromValue(field));
     field = value;
     if(m_draftImplicitValues.contains(name) && m_draftImplicitValues.value(name) == QVariant::fromValue(value))
