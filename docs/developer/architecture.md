@@ -1,8 +1,8 @@
 # Architecture Overview
 
-MediaFlyouts is a Qt 6 application split into three layers, plus a QML UI. The
-guiding principle is that all portable domain logic lives in a small, testable
-core, while Windows-specific integration is isolated in controllers.
+MediaFlyouts is a Qt 6 application with three layers: Model, Controllers, and
+Views. Portable domain logic lives in a small, testable core. Controllers and
+platform adapters connect it to Windows and the QML UI.
 
 ## Layers
 
@@ -42,7 +42,7 @@ Qt objects that wire the model to Windows and to QML:
 - **ThemeController** — theme/accent palette exposed to QML.
 - **FlyoutPlacement** — screen placement from settings.
 - **SingleInstance** — single-instance guard (surfaces the dashboard on relaunch
-  only when the tray icon is hidden).
+  only when the tray icon is hidden), using `QLocalServer` and `QLocalSocket`.
 - **UpdateChecker** — GitHub release checks; Store installs first verify that
   the matching package update is available in Microsoft Store.
 - **EntitlementController** — the Pro paywall as seen by QML (`entitlement`);
@@ -79,6 +79,12 @@ to the taskbar widget and clamps it to the screen.
 Flyout windows share `FlyoutBase.qml`, while taskbar widgets share
 `DockableWidget.qml`. This keeps auto-hide, monitor-aware positioning,
 fullscreen suppression and taskbar z-order behavior consistent.
+
+## Threading
+
+The Qt main thread owns the QML engine. Windows media and audio callbacks
+queue UI-facing updates back to that thread. Peripheral battery polling runs
+off the UI thread, then posts its results back to `BatteryStatusController`.
 
 ## Windows APIs used
 - **Media:** `GlobalSystemMediaTransportControlsSessionManager` (WinRT SMTC).

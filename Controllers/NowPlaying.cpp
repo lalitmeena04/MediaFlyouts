@@ -52,7 +52,7 @@ NowPlaying::NowPlaying(QObject* parent) : QObject(parent) {
     m_timer.setInterval(500);
     connect(&m_timer, &QTimer::timeout, this, [this] {
         if(m_track.state == mf::PlaybackState::Playing)
-            emit changed();
+            emit progressChanged();
     });
     m_timer.start();
 }
@@ -309,6 +309,7 @@ void NowPlaying::applyTrack(const mf::TrackInfo& track) {
     updateArtwork();
     m_sinceUpdate.restart();
     emit changed();
+    emit progressChanged();
 
     if(stateChanged && track.state == mf::PlaybackState::Playing)
         m_pausedByAll.clear();

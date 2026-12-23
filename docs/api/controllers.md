@@ -11,7 +11,9 @@ title/artist/art/progress and transport `Q_INVOKABLE`s, and decides whether a
 change requests controls or Now Playing content in the shared media flyout. Forwards transport
 commands to an `IPlaybackController`. Windows media sessions are matched by app
 ID and refreshed through queued hooks, which keeps source and playback changes
-reliable during rapid switching.
+reliable during rapid switching. Elapsed time, duration, and seekbar progress
+use `progressChanged`; the 500 ms playback tick does not notify metadata or
+artwork bindings. New track snapshots still notify progress immediately.
 
 ### MediaSourceRouter
 Sits between the media sources and `NowPlaying` as its `IPlaybackController`.
