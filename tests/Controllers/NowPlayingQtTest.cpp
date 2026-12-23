@@ -58,6 +58,8 @@ class NowPlayingQtTest : public QObject {
         void manualSkipRaisesTrackUpdated();
         void stateChangeRaisesTrackUpdated();
         void stoppingRaisesTrackUpdated();
+        void playingTimerNotifiesOnlyProgress();
+        void pausedTimelineUpdatesNotifyProgressImmediately();
         void transportForwardsToController();
         void transportSafeWithoutController();
         void pauseAllThenPlayAllRoundTrip();
@@ -121,6 +123,40 @@ void NowPlayingQtTest::stoppingRaisesTrackUpdated() {
     np.applyTrack(makeTrack(QString(), QString(), PlaybackState::Stopped));
     QCOMPARE(trackUpdated.count(), 1);
     QCOMPARE(nextUp.count(), 0);
+}
+
+void NowPlayingQtTest::playingTimerNotifiesOnlyProgress() {
+    NowPlaying np;
+    auto track = makeTrack(QStringLiteral("Song"), QStringLiteral("Band"));
+    track.durationMs = 60000;
+    np.applyTrack(track);
+    const double initialProgress = np.progress();
+    QSignalSpy changed(&np, &NowPlaying::changed);
+    QSignalSpy progress(&np, &NowPlaying::progressChanged);
+
+    QTRY_VERIFY_WITH_TIMEOUT(!progress.isEmpty(), 2000);
+    QVERIFY(np.progress() > initialProgress);
+    QCOMPARE(changed.count(), 0);
+}
+
+void NowPlayingQtTest::pausedTimelineUpdatesNotifyProgressImmediately() {
+    NowPlaying np;
+    QSignalSpy progress(&np, &NowPlaying::progressChanged);
+    auto track = makeTrack(QStringLiteral("Song"), QStringLiteral("Band"), PlaybackState::Paused);
+    track.durationMs = 60000;
+    np.applyTrack(track);
+    QCOMPARE(progress.count(), 1);
+    QCOMPARE(np.duration(), QStringLiteral("1:00"));
+
+    track.positionMs = 30000;
+    np.applyTrack(track);
+    QCOMPARE(progress.count(), 2);
+    QCOMPARE(np.elapsed(), QStringLiteral("0:30"));
+    QCOMPARE(np.progress(), 0.5);
+
+    np.applyTrack({});
+    QCOMPARE(progress.count(), 3);
+    QCOMPARE(np.progress(), 0.0);
 }
 
 void NowPlayingQtTest::transportForwardsToController() {

@@ -18,9 +18,9 @@ class NowPlaying : public QObject {
         Q_OBJECT
         Q_PROPERTY(QString title READ title NOTIFY changed)
         Q_PROPERTY(QString artist READ artist NOTIFY changed)
-        Q_PROPERTY(QString elapsed READ elapsed NOTIFY changed)
-        Q_PROPERTY(QString duration READ duration NOTIFY changed)
-        Q_PROPERTY(double progress READ progress NOTIFY changed)
+        Q_PROPERTY(QString elapsed READ elapsed NOTIFY progressChanged)
+        Q_PROPERTY(QString duration READ duration NOTIFY progressChanged)
+        Q_PROPERTY(double progress READ progress NOTIFY progressChanged)
         Q_PROPERTY(bool isPlaying READ isPlaying NOTIFY changed)
         Q_PROPERTY(bool hasMedia READ hasMedia NOTIFY changed)
         Q_PROPERTY(QString artSource READ artSource NOTIFY changed)
@@ -86,6 +86,7 @@ class NowPlaying : public QObject {
 
     signals:
         void changed();
+        void progressChanged();
         void trackUpdated();
         void nextUpRequested();
         void seekDetected();
